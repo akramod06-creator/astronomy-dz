@@ -1,4 +1,4 @@
-const CACHE_NAME = "astronomydz-v125-pwa-mobile-tts-20261218";
+const CACHE_NAME = "astronomydz-v126-orbit-f13-quality-20261219";
 
 const ASSETS = [
   "./",
