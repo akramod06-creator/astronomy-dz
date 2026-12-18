@@ -866,7 +866,7 @@
       backdrop-filter: blur(16px) saturate(1.2);
       box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
       padding: 14px 16px 16px;
-      transition: transform 0.22s ease, opacity 0.22s ease;
+      transition: transform 0.22s ease, opacity 0.22s ease, bottom 0.22s ease;
     }
 
     .bottom-sheet.collapsed {
@@ -1618,10 +1618,13 @@
 
     @media (max-width: 640px) {
       body {
-        padding: 8px;
+        padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+          max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
       }
 
       .app {
+        width: 100%;
+        margin-inline: auto;
         border-radius: 12px;
       }
 
@@ -1632,6 +1635,7 @@
       .viewport {
         height: 62vh;
         min-height: 390px;
+        overflow: hidden;
       }
 
       .hud-top {
@@ -1652,6 +1656,19 @@
 
       body.mobile-simple .bottom-sheet {
         bottom: 142px;
+      }
+
+      body.mobile-simple .bottom-sheet.collapsed {
+        bottom: 82px;
+        transform: translateY(100%);
+      }
+
+      body.mobile-simple .se-grid {
+        margin-bottom: 32px;
+      }
+
+      body.mobile-simple .controls-help-btn {
+        display: none;
       }
     }
 

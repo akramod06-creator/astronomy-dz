@@ -538,8 +538,6 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     && (
       (mobileMemoryGb > 0 && mobileMemoryGb <= 3)
       || mobileCpuCores <= 4
-      || isBudgetMobileGpu
-      || isGalaxyF13
       || forceSafeMobileProfile
     )
   );
@@ -2849,6 +2847,9 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     ui.uiDensityBtn.disabled = true;
     ui.uiDensityBtn.title = "وضع الهاتف المبسط مفعّل تلقائياً";
     if (mobileProfile.applied) return;
+
+    if (worldUi.planetSheet) worldUi.planetSheet.classList.add("collapsed");
+    if (worldUi.sheetCloseBtn) worldUi.sheetCloseBtn.textContent = "فتح";
 
     settings.showAsteroids = false;
     settings.showComets = false;
