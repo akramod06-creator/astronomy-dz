@@ -53,6 +53,42 @@ body.dz-identity-body:not(.ui-compact) {
   color: var(--dz-ivory);
 }
 
+/* Keep shared page shells inside narrow screens and let long pages scroll. */
+body.dz-identity-body .app,
+body.dz-identity-body main,
+body.dz-identity-body section,
+body.dz-identity-body article,
+body.dz-identity-body aside {
+  min-width: 0;
+}
+
+body.dz-identity-body img,
+body.dz-identity-body video,
+body.dz-identity-body canvas,
+body.dz-identity-body svg {
+  max-width: 100%;
+}
+
+@media (max-width: 740px) {
+  body.dz-identity-body:not(.ui-compact) {
+    background-attachment: scroll !important;
+  }
+
+  body.dz-identity-body .top,
+  body.dz-identity-body .top-nav,
+  body.dz-identity-body .top-links {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  body.dz-identity-body input,
+  body.dz-identity-body select,
+  body.dz-identity-body textarea,
+  body.dz-identity-body button {
+    max-width: 100%;
+  }
+}
+
 /* Subtle Astrolabe Watermark Ring behind main containers */
 .dz-astrolabe-shell {
   position: relative;
