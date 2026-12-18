@@ -66,6 +66,14 @@
   let originalPlaceholder = userInput.placeholder;
   let inputPrefix = "";
   let reviewSendTimer = null;
+  let localeFallbackIndex = 0;
+
+  const getLocaleChain = () => {
+    const docLang = document.documentElement.lang || "ar";
+    if (docLang.startsWith("en")) return ["en-US", "en-GB", "en"];
+    if (docLang.startsWith("fr")) return ["fr-FR", "fr"];
+    return ["ar-DZ", "ar-SA", "ar-EG", "ar"];
+  };
 
   const cancelReviewSend = () => {
     if (reviewSendTimer) {
@@ -185,8 +193,24 @@
 
   recognition.onerror = (event) => {
     console.warn("Speech recognition notice:", event.error);
+    if (event.error === "language-not-supported") {
+      const chain = getLocaleChain();
+      if (localeFallbackIndex + 1 < chain.length) {
+        localeFallbackIndex += 1;
+        stopListening(true);
+        setTimeout(() => {
+          try {
+            recognition.lang = chain[localeFallbackIndex];
+            recognition.start();
+          } catch (e) {}
+        }, 200);
+        return;
+      }
+    }
     if (event.error === "not-allowed") {
       alert("⚠️ تم حظر إذن الميكروفون. يرجى السماح للمتصفح باستخدام الميكروفون لإجراء الإملاء الصوتي.");
+    } else if (event.error === "service-not-allowed") {
+      alert("⚠️ التعرف الصوتي غير متاح في هذا المتصفح. افتح الرابط في Google Chrome على أندرويد أو Safari على آيفون.");
     }
     stopListening(false);
   };
@@ -240,7 +264,8 @@
         inputPrefix = userInput.value.trim();
         const editBtn = document.getElementById("micEditBtn");
         if (editBtn) editBtn.style.display = "none";
-        recognition.lang = getActiveLang();
+        const chain = getLocaleChain();
+        recognition.lang = chain[Math.min(localeFallbackIndex, chain.length - 1)] || getActiveLang();
         recognition.start();
       } catch (e) {
         console.error("Recognition start error:", e);

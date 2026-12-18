@@ -7,8 +7,28 @@
   let currentLang = localStorage.getItem("astro_voice_lang") || "ar-DZ";
   let currentState = "idle"; // 'idle' | 'listening' | 'thinking' | 'speaking' | 'paused'
   let recognition = null;
+  let recognitionSessionId = 0;
+  let capturedTranscript = "";
+  let localeFallbackIndex = 0;
   let chimeAudioCtx = null;
   let loopTimeout = null;
+  let startDelayTimeout = null;
+  let thinkingWatchdog = null;
+
+  const getLocaleChain = (lang) => {
+    if (lang.startsWith("fr")) return [lang, "fr-FR", "fr"];
+    if (lang.startsWith("en")) return [lang, "en-US", "en-GB", "en"];
+    return [lang, "ar-SA", "ar-EG", "ar"];
+  };
+
+  const unlockAudioContext = () => {
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!chimeAudioCtx) chimeAudioCtx = new AudioContextClass();
+      if (chimeAudioCtx.state === "suspended") chimeAudioCtx.resume();
+    } catch (e) {}
+  };
 
   const playSpacePing = (freq1 = 520, freq2 = 880, duration = 0.22) => {
     try {
@@ -80,6 +100,52 @@
     };
   };
 
+  const getErrorMessages = (lang) => {
+    if (lang.startsWith("fr")) {
+      return {
+        unsupportedTitle: "Reconnaissance vocale non prise en charge ⚠️",
+        unsupportedBody: "Ouvrez ce lien dans Google Chrome (Android) ou Safari (iPhone/iPad) pour utiliser la conversation vocale en direct.",
+        deniedTitle: "Accès au microphone bloqué 🎙️",
+        deniedBody: "Autorisez le microphone dans les paramètres du navigateur puis appuyez sur l'orbe pour réessayer.",
+        micBusyTitle: "Microphone indisponible ⚠️",
+        micBusyBody: "Vérifiez qu'aucune autre application n'utilise le micro puis appuyez sur l'orbe pour réessayer."
+      };
+    }
+    if (lang.startsWith("en")) {
+      return {
+        unsupportedTitle: "Voice recognition unavailable here ⚠️",
+        unsupportedBody: "Please open this link in Google Chrome (Android) or Safari (iOS) to use Live Voice Conversation.",
+        deniedTitle: "Microphone permission blocked 🎙️",
+        deniedBody: "Allow microphone access in your browser site settings, then tap the orb to retry.",
+        micBusyTitle: "Microphone unavailable ⚠️",
+        micBusyBody: "Make sure no other app is using the microphone, then tap the orb to retry."
+      };
+    }
+    return {
+      unsupportedTitle: "المحادثة الصوتية غير مدعومة في هذا المتصفح ⚠️",
+      unsupportedBody: "افتح الرابط في متصفح Google Chrome على أندرويد أو Safari على آيفون (وليس متصفح التطبيقات الداخلي) لتعمل المحادثة الحية.",
+      deniedTitle: "إذن الميكروفون محظور 🎙️",
+      deniedBody: "اسمح للموقع باستخدام الميكروفون من إعدادات المتصفح ثم اضغط على الدائرة المضيئة لإعادة المحاولة.",
+      micBusyTitle: "تعذّر الوصول إلى الميكروفون ⚠️",
+      micBusyBody: "تأكد من عدم استخدام الميكروفون في تطبيق آخر ثم اضغط على الدائرة لإعادة المحاولة."
+    };
+  };
+
+  const showInlineVoiceNotice = (title, body) => {
+    setState("paused", title);
+    const ui = getUI();
+    if (ui.transcriptBox) {
+      ui.transcriptBox.textContent = body;
+      ui.transcriptBox.classList.add("has-text");
+    }
+  };
+
+  const clearTimers = () => {
+    if (loopTimeout) { clearTimeout(loopTimeout); loopTimeout = null; }
+    if (startDelayTimeout) { clearTimeout(startDelayTimeout); startDelayTimeout = null; }
+    if (thinkingWatchdog) { clearTimeout(thinkingWatchdog); thinkingWatchdog = null; }
+  };
+
   const setState = (state, customText = "") => {
     currentState = state;
     const ui = getUI();
@@ -109,7 +175,7 @@
     }
   };
 
-  const initRecognition = () => {
+  const initRecognition = (sessionId, recognitionLocale) => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) return null;
 
@@ -117,13 +183,15 @@
     rec.continuous = false;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
+    rec.lang = recognitionLocale;
 
     rec.onstart = () => {
-      playSpacePing(480, 840, 0.18);
+      if (sessionId !== recognitionSessionId || !isVoiceMode || isMuted) return;
       setState("listening");
     };
 
     rec.onresult = (event) => {
+      if (sessionId !== recognitionSessionId || !isVoiceMode) return;
       let interim = "";
       let final = "";
 
@@ -135,82 +203,166 @@
         }
       }
 
-      const text = final || interim;
-      const ui = getUI();
-      if (text && ui.transcriptBox) {
-        ui.transcriptBox.textContent = `🗣️ "${text}"`;
-        ui.transcriptBox.classList.add("has-text");
+      const text = (final || interim).trim();
+      if (text) {
+        capturedTranscript = text;
+        const ui = getUI();
+        if (ui.transcriptBox) {
+          ui.transcriptBox.textContent = `🗣️ "${text}"`;
+          ui.transcriptBox.classList.add("has-text");
+        }
       }
     };
 
     rec.onerror = (event) => {
-      console.warn("Voice chat recognition error:", event.error);
+      if (sessionId !== recognitionSessionId || !isVoiceMode) return;
+      console.warn("Voice chat recognition error:", event.error, "locale:", recognitionLocale);
+      const msgs = getErrorMessages(currentLang);
+
       if (event.error === "not-allowed") {
-        alert("⚠️ يرجى السماح للمتصفح بصلاحية الميكروفون لإجراء المحادثة الصوتية.");
-        stopVoiceMode();
+        isMuted = true;
+        updateMuteBtnUi();
+        showInlineVoiceNotice(msgs.deniedTitle, msgs.deniedBody);
         return;
       }
-      if (isVoiceMode && currentState === "listening") {
-        // If silence or no speech, prompt gently after short interval
+
+      if (event.error === "service-not-allowed") {
+        isMuted = true;
+        updateMuteBtnUi();
+        showInlineVoiceNotice(msgs.unsupportedTitle, msgs.unsupportedBody);
+        return;
+      }
+
+      if (event.error === "audio-capture") {
+        isMuted = true;
+        updateMuteBtnUi();
+        showInlineVoiceNotice(msgs.micBusyTitle, msgs.micBusyBody);
+        return;
+      }
+
+      if (event.error === "language-not-supported") {
+        const chain = getLocaleChain(currentLang);
+        if (localeFallbackIndex + 1 < chain.length) {
+          localeFallbackIndex += 1;
+          if (loopTimeout) clearTimeout(loopTimeout);
+          loopTimeout = setTimeout(() => {
+            if (isVoiceMode && !isMuted && currentState === "listening") {
+              startListening(true);
+            }
+          }, 250);
+          return;
+        }
+        isMuted = true;
+        updateMuteBtnUi();
+        showInlineVoiceNotice(msgs.unsupportedTitle, msgs.unsupportedBody);
+        return;
+      }
+
+      // Transient errors like 'no-speech', 'aborted', 'network': let onend or backoff retry cleanly
+      if (isVoiceMode && !isMuted && currentState === "listening") {
         if (loopTimeout) clearTimeout(loopTimeout);
         loopTimeout = setTimeout(() => {
-          if (isVoiceMode && currentState !== "speaking" && currentState !== "thinking") {
-            startListening();
+          if (isVoiceMode && !isMuted && currentState === "listening") {
+            startListening(true);
           }
-        }, 800);
+        }, 850);
       }
     };
 
     rec.onend = () => {
+      if (sessionId !== recognitionSessionId) return;
       const ui = getUI();
-      const rawText = ui.transcriptBox ? ui.transcriptBox.textContent.replace(/^🗣️\s*["“']?|["”']?\s*$/g, "").trim() : "";
-      
-      // If we captured a valid question, send it!
-      if (rawText && rawText !== getPrompts(currentLang).placeholder && rawText.length > 1) {
-        setState("thinking");
-        playSpacePing(740, 520, 0.16);
+      const finalSpeech = capturedTranscript.trim();
+      capturedTranscript = "";
 
-        // Populate input and trigger send
-        if (ui.userInput) ui.userInput.value = rawText;
+      if (!isVoiceMode) return;
+
+      // Submit only genuinely captured user speech (never placeholder/listening status text)
+      if (finalSpeech.length > 1) {
+        setState("thinking");
+        playSpacePing(740, 520, 0.14);
+
+        if (ui.userInput) ui.userInput.value = finalSpeech;
+        if (thinkingWatchdog) clearTimeout(thinkingWatchdog);
+        thinkingWatchdog = setTimeout(() => {
+          if (isVoiceMode && currentState === "thinking" && !isMuted) {
+            startListening(true);
+          }
+        }, 35000);
+
         if (ui.sendBtn) {
           setTimeout(() => {
-            ui.sendBtn.click();
-          }, 200);
+            if (isVoiceMode) ui.sendBtn.click();
+          }, 120);
         }
-      } else if (isVoiceMode && currentState === "listening") {
-        // Restart listening if no speech was detected yet
+      } else if (isVoiceMode && !isMuted && currentState === "listening") {
         if (loopTimeout) clearTimeout(loopTimeout);
         loopTimeout = setTimeout(() => {
-          if (isVoiceMode && currentState === "listening") {
-            startListening();
+          if (isVoiceMode && !isMuted && currentState === "listening") {
+            startListening(true);
           }
-        }, 500);
+        }, 650);
       }
     };
 
     return rec;
   };
 
-  const startListening = () => {
+  const startListening = (skipDelay = false) => {
     if (!isVoiceMode || isMuted) return;
-    if (window.astroIsSpeaking) {
-      if (window.astroStopSpeaking) window.astroStopSpeaking();
+    if (loopTimeout) { clearTimeout(loopTimeout); loopTimeout = null; }
+    if (startDelayTimeout) { clearTimeout(startDelayTimeout); startDelayTimeout = null; }
+
+    const wasSpeaking = Boolean(window.astroIsSpeaking);
+    if (wasSpeaking && window.astroStopSpeaking) {
+      window.astroStopSpeaking();
     }
 
-    if (!recognition) {
-      recognition = initRecognition();
-    }
-    if (!recognition) {
-      alert("متصفحك لا يدعم التعرف على الصوت. يرجى استخدام Google Chrome أو Microsoft Edge.");
-      stopVoiceMode();
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      isMuted = true;
+      updateMuteBtnUi();
+      const msgs = getErrorMessages(currentLang);
+      showInlineVoiceNotice(msgs.unsupportedTitle, msgs.unsupportedBody);
       return;
     }
 
-    try {
-      recognition.lang = currentLang;
-      recognition.start();
-    } catch (e) {
-      // If already started, ignore
+    const launch = () => {
+      if (!isVoiceMode || isMuted) return;
+      if (recognition) {
+        try { recognition.abort(); } catch (e) {}
+        recognition = null;
+      }
+
+      recognitionSessionId += 1;
+      const mySession = recognitionSessionId;
+      capturedTranscript = "";
+
+      const chain = getLocaleChain(currentLang);
+      const chosenLocale = chain[Math.min(localeFallbackIndex, chain.length - 1)] || "ar-SA";
+
+      const rec = initRecognition(mySession, chosenLocale);
+      if (!rec) return;
+      recognition = rec;
+
+      try {
+        setState("listening");
+        rec.start();
+      } catch (e) {
+        console.warn("SpeechRecognition start retry:", e);
+        loopTimeout = setTimeout(() => {
+          if (isVoiceMode && !isMuted && mySession === recognitionSessionId) {
+            startListening(true);
+          }
+        }, 450);
+      }
+    };
+
+    // Wait briefly after stopping TTS so mobile audio focus switches cleanly to mic
+    if (wasSpeaking && !skipDelay) {
+      startDelayTimeout = setTimeout(launch, 240);
+    } else {
+      launch();
     }
   };
 
@@ -230,8 +382,16 @@
   const startVoiceMode = () => {
     isVoiceMode = true;
     isMuted = false;
+    localeFallbackIndex = 0;
+    capturedTranscript = "";
     window.astroVoiceMode = true;
     updateMuteBtnUi();
+
+    // Unlock audio + mobile SpeechSynthesis synchronously within user tap
+    unlockAudioContext();
+    if (window.astroUnlockSpeech) {
+      window.astroUnlockSpeech(true);
+    }
 
     const ui = getUI();
     if (ui.modal) {
@@ -259,21 +419,23 @@
       ui.transcriptBox.classList.remove("has-text");
     }
 
-    // Direct listen without any intro delay or unwanted audio greeting
-    startListening();
+    startListening(true);
   };
 
   const stopVoiceMode = () => {
     isVoiceMode = false;
     isMuted = false;
+    capturedTranscript = "";
+    recognitionSessionId += 1;
     window.astroVoiceMode = false;
     updateMuteBtnUi();
-    if (loopTimeout) clearTimeout(loopTimeout);
+    clearTimers();
 
     if (recognition) {
       try {
-        recognition.stop();
+        recognition.abort();
       } catch (e) {}
+      recognition = null;
     }
     if (window.astroStopSpeaking) {
       window.astroStopSpeaking();
@@ -295,22 +457,27 @@
   // Called automatically when bot speech ends
   const onBotSpeechFinished = () => {
     if (!isVoiceMode) return;
+    if (thinkingWatchdog) { clearTimeout(thinkingWatchdog); thinkingWatchdog = null; }
 
-    playSpacePing(540, 920, 0.2);
     const ui = getUI();
     const prompts = getPrompts(currentLang);
     if (ui.transcriptBox) {
-      ui.transcriptBox.textContent = prompts.listening;
+      ui.transcriptBox.textContent = isMuted ? prompts.paused : prompts.listening;
       ui.transcriptBox.classList.remove("has-text");
     }
 
-    // Give a 500ms pause for natural conversational pacing, then open mic
+    if (isMuted) {
+      setState("paused");
+      return;
+    }
+
+    // Give mobile audio hardware ~450ms to release speaker focus before opening mic
     if (loopTimeout) clearTimeout(loopTimeout);
     loopTimeout = setTimeout(() => {
-      if (isVoiceMode) {
-        startListening();
+      if (isVoiceMode && !isMuted) {
+        startListening(true);
       }
-    }, 550);
+    }, 450);
   };
 
   // Setup DOM event listeners
@@ -346,9 +513,11 @@
         isMuted = !isMuted;
         updateMuteBtnUi();
         if (isMuted) {
-          if (loopTimeout) clearTimeout(loopTimeout);
+          clearTimers();
+          recognitionSessionId += 1;
           if (recognition) {
-            try { recognition.stop(); } catch (e) {}
+            try { recognition.abort(); } catch (e) {}
+            recognition = null;
           }
           setState("paused");
         } else {
@@ -357,14 +526,22 @@
       });
     }
 
-    // Clicking the visualizer orb also triggers interrupt or listening
+    // Clicking the visualizer orb also triggers interrupt or listening / retry
     if (ui.orb) {
       ui.orb.addEventListener("click", () => {
+        if (!isVoiceMode) return;
+        unlockAudioContext();
+        if (window.astroUnlockSpeech) window.astroUnlockSpeech(true);
         if (currentState === "speaking") {
           if (window.astroStopSpeaking) window.astroStopSpeaking();
+          isMuted = false;
+          updateMuteBtnUi();
           startListening();
         } else if (currentState === "paused" || currentState === "idle") {
-          startListening();
+          isMuted = false;
+          updateMuteBtnUi();
+          localeFallbackIndex = 0;
+          startListening(true);
         }
       });
     }
@@ -375,19 +552,24 @@
         const selected = btn.getAttribute("data-lang");
         if (!selected) return;
         currentLang = selected;
+        localeFallbackIndex = 0;
         localStorage.setItem("astro_voice_lang", selected);
 
         ui.langBtns.forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
 
         if (isVoiceMode) {
+          recognitionSessionId += 1;
           if (recognition) {
-            try { recognition.stop(); } catch (e) {}
+            try { recognition.abort(); } catch (e) {}
+            recognition = null;
           }
           if (window.astroStopSpeaking) window.astroStopSpeaking();
+          isMuted = false;
+          updateMuteBtnUi();
           setTimeout(() => {
-            if (isVoiceMode) startListening();
-          }, 300);
+            if (isVoiceMode && !isMuted) startListening(true);
+          }, 250);
         }
       });
     });
@@ -411,8 +593,12 @@
     start: startVoiceMode,
     stop: stopVoiceMode,
     isActive: () => isVoiceMode,
-    setThinkingState: () => setState("thinking"),
+    setThinkingState: () => {
+      if (thinkingWatchdog) clearTimeout(thinkingWatchdog);
+      setState("thinking");
+    },
     setSpeakingState: (previewText = "") => {
+      if (thinkingWatchdog) { clearTimeout(thinkingWatchdog); thinkingWatchdog = null; }
       setState("speaking");
       const ui = getUI();
       if (previewText && ui.transcriptBox) {

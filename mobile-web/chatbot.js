@@ -597,6 +597,19 @@ async function handleSend(inputText = "") {
       };
 
       const finalContent = typeof result === "object" ? (result.html || result.text) : result;
+      const voiceModeActive = Boolean(window.astroVoiceMode && window.astroVoiceConversationEngine);
+      if (voiceModeActive) {
+        const previewSource = typeof result === "object" ? (result.text || finalContent) : finalContent;
+        const cleanPreview = String(previewSource || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+        window.astroVoiceConversationEngine.setSpeakingState(cleanPreview);
+        if (window.astroSpeak) {
+          const speechHtml = (typeof result === "object" && result.html) ? result.html : formatMarkdown(finalContent);
+          window.astroSpeak(speechHtml, onSpeechDone);
+        } else {
+          onSpeechDone();
+        }
+      }
+
       const botBubble = streamBotMessage(ui.messages, finalContent, {
         speed: 12,
         lang: promptLang,
@@ -604,10 +617,7 @@ async function handleSend(inputText = "") {
           bubble.dataset.historyIndex = String(sessionContext.history.length);
           bindPromptButtons(bubble);
           appendToHistory("assistant", finalContent, bubble.innerHTML, promptLang);
-          if (window.astroVoiceMode && window.astroVoiceConversationEngine) {
-            window.astroVoiceConversationEngine.setSpeakingState();
-          }
-          if (window.astroSpeak) {
+          if (!voiceModeActive && window.astroSpeak) {
             window.astroSpeak(bubble, onSpeechDone);
           }
         }

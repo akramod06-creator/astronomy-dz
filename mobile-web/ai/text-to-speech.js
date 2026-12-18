@@ -12,6 +12,34 @@
   let activeAudio = null;
   let activeUtterances = [];
   let keepAliveTimer = null;
+  let speechWatchdogTimer = null;
+  let speechUnlocked = false;
+
+  const isMobileBrowser = () => {
+    try {
+      return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+    } catch {
+      return false;
+    }
+  };
+
+  const isPrivateOrLocalHost = () => {
+    try {
+      const { protocol, hostname } = window.location;
+      if (protocol === "file:") return false;
+      if (!hostname || hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1") {
+        return true;
+      }
+      if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.)/.test(hostname)) {
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  };
+
+  let ttsBackendUnavailable = !isPrivateOrLocalHost();
 
   const ttsBtn = document.getElementById("ttsBtn");
 
@@ -47,6 +75,10 @@
     if (keepAliveTimer) {
       clearInterval(keepAliveTimer);
       keepAliveTimer = null;
+    }
+    if (speechWatchdogTimer) {
+      clearTimeout(speechWatchdogTimer);
+      speechWatchdogTimer = null;
     }
     activeUtterances = [];
     window.astroIsSpeaking = false;
@@ -296,9 +328,11 @@
         if (run === speechRun) playNext();
       };
 
+      // Audio cue/TTS backend unavailable on static hosts without local Python server
       audio.onerror = (e) => {
         preloadedAudios.delete(currIndex);
         console.warn("Audio load error on chunk:", e);
+        ttsBackendUnavailable = true;
 
         // If local 5500 failed, try port 8000
         const audioUrl = audio.src || "";
@@ -308,8 +342,7 @@
           activeAudio = retryAudio;
           retryAudio.onended = () => { if (run === speechRun) playNext(); };
           retryAudio.onerror = () => {
-            const fallbackVoice = getBestVoice(lang);
-            if (synth && fallbackVoice) {
+            if (synth) {
               speakWithSynthesis(chunks.slice(currIndex), lang, run, onComplete);
             } else if (run === speechRun) {
               playNext();
@@ -317,14 +350,19 @@
           };
           const p = retryAudio.play();
           if (p !== undefined) {
-            p.catch(() => { if (run === speechRun) playNext(); });
+            p.catch(() => {
+              if (synth) {
+                speakWithSynthesis(chunks.slice(currIndex), lang, run, onComplete);
+              } else if (run === speechRun) {
+                playNext();
+              }
+            });
           }
           return;
         }
 
-        // Fallback to browser SpeechSynthesis (male preferred, neutral/deeper pitch if unavailable)
-        const fallbackVoice = getBestVoice(lang);
-        if (synth && (fallbackVoice || availableVoices.length > 0)) {
+        // Fallback to browser SpeechSynthesis (works on mobile even before getVoices() finishes populating)
+        if (synth) {
           speakWithSynthesis(chunks.slice(currIndex), lang, run, onComplete);
           return;
         }
@@ -335,7 +373,11 @@
       if (promise !== undefined) {
         promise.catch((err) => {
           console.warn("Audio play prevented or interrupted:", err);
-          if (run === speechRun) playNext();
+          if (synth) {
+            speakWithSynthesis(chunks.slice(currIndex), lang, run, onComplete);
+          } else if (run === speechRun) {
+            playNext();
+          }
         });
       }
     };
@@ -346,26 +388,39 @@
     playNext();
   };
 
-  // SpeechSynthesis Utterance Player with Male Voice & Fluent Documentary Cadence (Fallback)
+  // SpeechSynthesis Utterance Player with Male Voice & Mobile-Safe Watchdog
   const speakWithSynthesis = (chunks, lang, run, onComplete) => {
+    if (!synth) {
+      stopAllSpeech();
+      if (onComplete) onComplete();
+      return;
+    }
+
     let index = 0;
     const voice = getBestVoice(lang);
-    const selectedLang = lang === "fr" ? "fr-FR" : (lang === "en" ? "en-US" : "ar-DZ");
+    const selectedLang = lang === "fr" ? "fr-FR" : (lang === "en" ? "en-US" : "ar-SA");
+    const mobile = isMobileBrowser();
 
     if (keepAliveTimer) clearInterval(keepAliveTimer);
-    keepAliveTimer = setInterval(() => {
-      if (run !== speechRun || !synth.speaking) {
-        clearInterval(keepAliveTimer);
-        keepAliveTimer = null;
-        return;
-      }
-      try {
-        synth.pause();
-        synth.resume();
-      } catch (e) {}
-    }, 10000);
+    if (!mobile) {
+      keepAliveTimer = setInterval(() => {
+        if (run !== speechRun || !synth.speaking) {
+          clearInterval(keepAliveTimer);
+          keepAliveTimer = null;
+          return;
+        }
+        try {
+          synth.pause();
+          synth.resume();
+        } catch (e) {}
+      }, 10000);
+    }
 
     const speakNext = () => {
+      if (speechWatchdogTimer) {
+        clearTimeout(speechWatchdogTimer);
+        speechWatchdogTimer = null;
+      }
       if (run !== speechRun || !voiceEnabled || index >= chunks.length) {
         stopAllSpeech();
         if (onComplete) onComplete();
@@ -387,20 +442,61 @@
       utterance.rate = 1.0;
       utterance.pitch = voice && isMaleVoice(voice) ? 0.95 : 0.84;
 
-      utterance.onend = () => {
+      let settled = false;
+      const finishChunk = () => {
+        if (settled) return;
+        settled = true;
+        if (speechWatchdogTimer) {
+          clearTimeout(speechWatchdogTimer);
+          speechWatchdogTimer = null;
+        }
         if (run === speechRun) speakNext();
       };
 
+      utterance.onend = finishChunk;
       utterance.onerror = (err) => {
         console.warn("Speech synthesis error, skipping chunk:", err);
-        if (run === speechRun) speakNext();
+        finishChunk();
       };
 
-      synth.speak(utterance);
+      const maxWaitMs = Math.max(5000, Math.min(22000, currentChunkText.length * 145 + 2500));
+      speechWatchdogTimer = setTimeout(() => {
+        if (run === speechRun && !settled) {
+          console.warn("Speech synthesis watchdog advancing stalled mobile utterance.");
+          finishChunk();
+        }
+      }, maxWaitMs);
+
+      try {
+        synth.speak(utterance);
+      } catch (e) {
+        console.warn("Speech synthesis speak exception:", e);
+        finishChunk();
+      }
     };
 
     window.astroIsSpeaking = true;
     speakNext();
+  };
+
+  // Unlock SpeechSynthesis synchronously inside a mobile tap/click handler
+  window.astroUnlockSpeech = (forceEnable = false) => {
+    if (forceEnable && !voiceEnabled) {
+      voiceEnabled = true;
+      localStorage.setItem(VOICE_PREF_KEY, "true");
+      updateButton();
+    }
+    if (!synth) return false;
+    loadVoices();
+    if (speechUnlocked) return true;
+    try {
+      const primer = new SpeechSynthesisUtterance(" ");
+      primer.volume = 0;
+      primer.rate = 10;
+      synth.speak(primer);
+      speechUnlocked = true;
+    } catch (e) {}
+    return true;
   };
 
   // Expose global function to speak full content
@@ -454,7 +550,13 @@
       return;
     }
 
-    // Always prefer Authentic Male Neural Audio Stream (Hamed/Christopher/Henri)
+    // On static hosts without Python /api/tts (e.g., GitHub Pages), use browser SpeechSynthesis directly
+    if (ttsBackendUnavailable && synth) {
+      speakWithSynthesis(chunks, detectedLang, run, onComplete);
+      return;
+    }
+
+    // Otherwise prefer Authentic Male Neural Audio Stream (Hamed/Christopher/Henri)
     playChunksWithAudio(chunks, detectedLang, run, onComplete);
   };
 
@@ -506,6 +608,15 @@
       window.astroVoiceConversationEngine.onSpeakingChunk(normalized);
     }
 
+    if (ttsBackendUnavailable && synth) {
+      speakWithSynthesis([normalized], detectedLang, q.run, () => {
+        if (!streamQueue || q.run !== speechRun) return;
+        q.playing = false;
+        pumpStreamQueue();
+      });
+      return;
+    }
+
     let audio = q.preloaded.get(nextItem);
     q.preloaded.delete(nextItem);
     if (!audio) {
@@ -534,7 +645,8 @@
     audio.onended = advance;
     audio.onerror = () => {
       if (!streamQueue || q.run !== speechRun) return;
-      if (synth && (getBestVoice(detectedLang) || availableVoices.length > 0)) {
+      ttsBackendUnavailable = true;
+      if (synth) {
         speakWithSynthesis([normalized], detectedLang, q.run, advance);
       } else {
         advance();
@@ -542,7 +654,14 @@
     };
     const p = audio.play();
     if (p !== undefined) {
-      p.catch(() => advance());
+      p.catch(() => {
+        if (!streamQueue || q.run !== speechRun) return;
+        if (synth) {
+          speakWithSynthesis([normalized], detectedLang, q.run, advance);
+        } else {
+          advance();
+        }
+      });
     }
   };
 
