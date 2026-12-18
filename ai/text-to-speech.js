@@ -60,9 +60,13 @@
 
   const stopAllSpeech = () => {
     speechRun += 1;
+    let canceledSynth = false;
     if (synth) {
       try {
-        synth.cancel();
+        if (synth.speaking || synth.pending) {
+          synth.cancel();
+          canceledSynth = true;
+        }
       } catch (e) {}
     }
     if (activeAudio) {
@@ -83,6 +87,7 @@
     activeUtterances = [];
     window.astroIsSpeaking = false;
     resetAllSpeakButtons();
+    return canceledSynth;
   };
 
   if (ttsBtn) {
@@ -152,22 +157,26 @@
 
     const prefix = lang === "fr" ? "fr" : (lang === "en" ? "en" : "ar");
     const langVoices = availableVoices.filter((v) => {
-      const l = (v.lang || "").toLowerCase();
-      return l.startsWith(prefix) || l.includes(`${prefix}-`);
+      const l = (v.lang || "").toLowerCase().replace(/_/g, "-");
+      return l.startsWith(prefix) || l.includes(`-${prefix}`);
     });
     if (!langVoices.length) return null;
 
-    const naturalMale = langVoices.find((v) => {
+    const mobile = isMobileBrowser();
+    const localPool = mobile ? langVoices.filter((v) => v.localService) : [];
+    const pool = localPool.length ? localPool : langVoices;
+
+    const naturalMale = pool.find((v) => {
       const n = (v.name || "").toLowerCase();
       return (n.includes("natural") || n.includes("online") || n.includes("christopher") || n.includes("guy")) && isMaleVoice(v) && !isFemaleVoice(v);
     });
     if (naturalMale) return naturalMale;
 
-    const male = langVoices.find((v) => isMaleVoice(v) && !isFemaleVoice(v));
+    const male = pool.find((v) => isMaleVoice(v) && !isFemaleVoice(v));
     if (male) return male;
 
-    const neutral = langVoices.find((v) => !isFemaleVoice(v));
-    return neutral || langVoices[0] || null;
+    const neutral = pool.find((v) => !isFemaleVoice(v));
+    return neutral || pool[0] || null;
   };
 
   // Splits complete text into natural, digestible narrative sentences
@@ -388,8 +397,8 @@
     playNext();
   };
 
-  // SpeechSynthesis Utterance Player with Male Voice & Mobile-Safe Watchdog
-  const speakWithSynthesis = (chunks, lang, run, onComplete) => {
+  // SpeechSynthesis Utterance Player with Mobile-Safe Audio Handoff & Watchdog
+  const speakWithSynthesis = (chunks, lang, run, onComplete, delayMs = 0) => {
     if (!synth) {
       stopAllSpeech();
       if (onComplete) onComplete();
@@ -397,9 +406,13 @@
     }
 
     let index = 0;
-    const voice = getBestVoice(lang);
-    const selectedLang = lang === "fr" ? "fr-FR" : (lang === "en" ? "en-US" : "ar-SA");
+    const preferredVoice = getBestVoice(lang);
+    const fallbackLangs = lang === "fr"
+      ? ["fr-FR", "fr"]
+      : (lang === "en" ? ["en-US", "en"] : ["ar-SA", "ar-EG", "ar"]);
     const mobile = isMobileBrowser();
+    let anyChunkStarted = false;
+    let lastErrorReason = "";
 
     if (keepAliveTimer) clearInterval(keepAliveTimer);
     if (!mobile) {
@@ -416,33 +429,33 @@
       }, 10000);
     }
 
-    const speakNext = () => {
+    const speakAttempt = (currentChunkText, useVoiceObj, langAttemptIdx) => {
       if (speechWatchdogTimer) {
         clearTimeout(speechWatchdogTimer);
         speechWatchdogTimer = null;
       }
-      if (run !== speechRun || !voiceEnabled || index >= chunks.length) {
+      if (run !== speechRun || !voiceEnabled) {
         stopAllSpeech();
         if (onComplete) onComplete();
         return;
       }
 
-      const currentChunkText = chunks[index];
       const utterance = new SpeechSynthesisUtterance(currentChunkText);
       activeUtterances.push(utterance);
-      index++;
 
-      if (window.astroVoiceConversationEngine?.onSpeakingChunk) {
-        window.astroVoiceConversationEngine.onSpeakingChunk(currentChunkText);
+      if (useVoiceObj && preferredVoice) {
+        utterance.voice = preferredVoice;
+        utterance.lang = preferredVoice.lang || fallbackLangs[0];
+      } else {
+        utterance.lang = fallbackLangs[Math.min(langAttemptIdx, fallbackLangs.length - 1)] || "ar-SA";
       }
 
-      if (voice) utterance.voice = voice;
-      utterance.lang = voice?.lang || selectedLang;
-      // Fluent natural rate & pitch (deepen slightly if browser lacks native male voice)
       utterance.rate = 1.0;
-      utterance.pitch = voice && isMaleVoice(voice) ? 0.95 : 0.84;
+      utterance.pitch = mobile ? 1.0 : ((useVoiceObj && preferredVoice && isMaleVoice(preferredVoice)) ? 0.95 : 0.88);
 
       let settled = false;
+      let chunkStarted = false;
+
       const finishChunk = () => {
         if (settled) return;
         settled = true;
@@ -453,33 +466,107 @@
         if (run === speechRun) speakNext();
       };
 
+      utterance.onstart = () => {
+        chunkStarted = true;
+        anyChunkStarted = true;
+        if (speechWatchdogTimer) {
+          clearTimeout(speechWatchdogTimer);
+          const readWatchMs = Math.max(6000, Math.min(26000, currentChunkText.length * 140 + 3000));
+          speechWatchdogTimer = setTimeout(() => {
+            if (run === speechRun && !settled) finishChunk();
+          }, readWatchMs);
+        }
+      };
+
       utterance.onend = finishChunk;
+
       utterance.onerror = (err) => {
-        console.warn("Speech synthesis error, skipping chunk:", err);
+        lastErrorReason = err?.error || "synthesis-error";
+        console.warn("Speech synthesis error:", lastErrorReason, "voice:", Boolean(useVoiceObj));
+        if (settled || run !== speechRun) return;
+
+        // If custom voice failed, retry once with default system voice
+        if (useVoiceObj && preferredVoice) {
+          settled = true;
+          speakAttempt(currentChunkText, false, 0);
+          return;
+        }
+        // Try next locale tag before giving up on chunk
+        if (langAttemptIdx + 1 < fallbackLangs.length && (lastErrorReason === "language-unavailable" || lastErrorReason === "voice-unavailable")) {
+          settled = true;
+          speakAttempt(currentChunkText, false, langAttemptIdx + 1);
+          return;
+        }
         finishChunk();
       };
 
-      const maxWaitMs = Math.max(5000, Math.min(22000, currentChunkText.length * 145 + 2500));
+      // Quick stall detector on first chunk if Android TTS never even starts speaking
+      const initialWaitMs = !anyChunkStarted ? 3800 : Math.max(5500, Math.min(22000, currentChunkText.length * 145 + 2500));
       speechWatchdogTimer = setTimeout(() => {
-        if (run === speechRun && !settled) {
-          console.warn("Speech synthesis watchdog advancing stalled mobile utterance.");
-          finishChunk();
+        if (run !== speechRun || settled) return;
+        if (!chunkStarted && !synth.speaking && !synth.pending) {
+          if (useVoiceObj && preferredVoice) {
+            settled = true;
+            speakAttempt(currentChunkText, false, 0);
+            return;
+          }
+          if (!anyChunkStarted) {
+            lastErrorReason = lastErrorReason || "mobile-tts-silent";
+            stopAllSpeech();
+            window.astroVoiceConversationEngine?.onTtsSilentFallback?.(lastErrorReason);
+            if (onComplete) onComplete();
+            return;
+          }
         }
-      }, maxWaitMs);
+        finishChunk();
+      }, initialWaitMs);
 
       try {
+        if (synth.paused) synth.resume();
         synth.speak(utterance);
       } catch (e) {
         console.warn("Speech synthesis speak exception:", e);
+        lastErrorReason = e?.message || "speak-exception";
         finishChunk();
       }
     };
 
+    const speakNext = () => {
+      if (speechWatchdogTimer) {
+        clearTimeout(speechWatchdogTimer);
+        speechWatchdogTimer = null;
+      }
+      if (run !== speechRun || !voiceEnabled || index >= chunks.length) {
+        const hadAudio = anyChunkStarted;
+        stopAllSpeech();
+        if (!hadAudio && lastErrorReason) {
+          window.astroVoiceConversationEngine?.onTtsSilentFallback?.(lastErrorReason);
+        }
+        if (onComplete) onComplete();
+        return;
+      }
+
+      const currentChunkText = chunks[index];
+      index++;
+
+      if (window.astroVoiceConversationEngine?.onSpeakingChunk) {
+        window.astroVoiceConversationEngine.onSpeakingChunk(currentChunkText);
+      }
+
+      speakAttempt(currentChunkText, Boolean(preferredVoice), 0);
+    };
+
     window.astroIsSpeaking = true;
-    speakNext();
+    if (delayMs > 0) {
+      setTimeout(() => {
+        if (run === speechRun && voiceEnabled) speakNext();
+      }, delayMs);
+    } else {
+      speakNext();
+    }
   };
 
-  // Unlock SpeechSynthesis synchronously inside a mobile tap/click handler
+  // Unlock SpeechSynthesis safely inside a mobile tap/click handler
   window.astroUnlockSpeech = (forceEnable = false) => {
     if (forceEnable && !voiceEnabled) {
       voiceEnabled = true;
@@ -488,12 +575,15 @@
     }
     if (!synth) return false;
     loadVoices();
-    if (speechUnlocked) return true;
     try {
-      const primer = new SpeechSynthesisUtterance(" ");
-      primer.volume = 0;
-      primer.rate = 10;
-      synth.speak(primer);
+      if (synth.paused) synth.resume();
+      const ua = navigator.userAgent || "";
+      if (/iPhone|iPad|iPod/i.test(ua) && !speechUnlocked) {
+        const primer = new SpeechSynthesisUtterance("");
+        primer.volume = 0;
+        primer.rate = 1;
+        synth.speak(primer);
+      }
       speechUnlocked = true;
     } catch (e) {}
     return true;
@@ -526,7 +616,7 @@
       "button, script, style, sup, svg"
     ).forEach(el => el.remove());
 
-    stopAllSpeech();
+    const canceledPrior = stopAllSpeech();
 
     const rawText = (speechRoot.textContent || speechRoot.innerText || "").trim();
     if (!rawText) {
@@ -552,7 +642,8 @@
 
     // On static hosts without Python /api/tts (e.g., GitHub Pages), use browser SpeechSynthesis directly
     if (ttsBackendUnavailable && synth) {
-      speakWithSynthesis(chunks, detectedLang, run, onComplete);
+      const mobileDelay = canceledPrior ? 180 : (isMobileBrowser() ? 80 : 0);
+      speakWithSynthesis(chunks, detectedLang, run, onComplete, mobileDelay);
       return;
     }
 

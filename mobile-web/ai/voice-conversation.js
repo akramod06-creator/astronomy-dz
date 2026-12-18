@@ -14,6 +14,7 @@
   let loopTimeout = null;
   let startDelayTimeout = null;
   let thinkingWatchdog = null;
+  let holdNoticeUntil = 0;
 
   const getLocaleChain = (lang) => {
     if (lang.startsWith("fr")) return [lang, "fr-FR", "fr"];
@@ -293,7 +294,7 @@
         if (ui.sendBtn) {
           setTimeout(() => {
             if (isVoiceMode) ui.sendBtn.click();
-          }, 120);
+          }, 300);
         }
       } else if (isVoiceMode && !isMuted && currentState === "listening") {
         if (loopTimeout) clearTimeout(loopTimeout);
@@ -461,7 +462,8 @@
 
     const ui = getUI();
     const prompts = getPrompts(currentLang);
-    if (ui.transcriptBox) {
+    const keepNotice = Date.now() < holdNoticeUntil;
+    if (ui.transcriptBox && !keepNotice) {
       ui.transcriptBox.textContent = isMuted ? prompts.paused : prompts.listening;
       ui.transcriptBox.classList.remove("has-text");
     }
@@ -472,12 +474,13 @@
     }
 
     // Give mobile audio hardware ~450ms to release speaker focus before opening mic
+    const listenDelay = keepNotice ? 2600 : 450;
     if (loopTimeout) clearTimeout(loopTimeout);
     loopTimeout = setTimeout(() => {
       if (isVoiceMode && !isMuted) {
         startListening(true);
       }
-    }, 450);
+    }, listenDelay);
   };
 
   // Setup DOM event listeners
@@ -615,6 +618,21 @@
       }
     },
     setListeningState: () => setState("listening"),
+    onTtsSilentFallback: (reason = "") => {
+      if (!isVoiceMode) return;
+      holdNoticeUntil = Date.now() + 4000;
+      const ui = getUI();
+      const notice = currentLang.startsWith("fr")
+        ? "🔇 Le moteur vocal de cet appareil n'a pas émis de son. Vérifiez le volume multimédia ou les voix TTS du téléphone."
+        : (currentLang.startsWith("en")
+          ? "🔇 Your device speech engine produced no sound. Check media volume or Android/iOS TTS language voices."
+          : "🔇 تعذّر إخراج الصوت من محرك النطق في الهاتف — ارفع صوت الوسائط أو تأكد من تفعيل صوت اللغة العربية في إعدادات النص إلى كلام (TTS) بالهاتف.");
+      if (ui.transcriptBox) {
+        ui.transcriptBox.textContent = notice;
+        ui.transcriptBox.classList.add("has-text");
+      }
+      console.warn("Voice mode TTS silent fallback:", reason);
+    },
     onBotSpeechFinished: onBotSpeechFinished
   };
 })();
