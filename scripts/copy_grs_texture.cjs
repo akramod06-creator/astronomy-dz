@@ -1,7 +1,11 @@
 const fs = require('fs');
 const path = require('path');
 
-const src = 'C:\\Users\\DATA NET\\.gemini\\antigravity-ide\\brain\\da54b4f5-c35e-4349-8d28-734a719f4e21\\.user_uploaded\\media_1793126445370.jpg';
+const src = process.argv[2];
+if (!src) {
+  console.error('Usage: node scripts/copy_grs_texture.cjs <source-image-path>');
+  process.exit(1);
+}
 const dest1 = path.join(__dirname, '..', 'assets', 'textures', 'jupiter_grs.jpg');
 const dest2 = path.join(__dirname, '..', 'mobile-web', 'assets', 'textures', 'jupiter_grs.jpg');
 

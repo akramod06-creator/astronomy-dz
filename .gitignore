@@ -11,7 +11,7 @@ mobile-audit/
 __pycache__/
 *.log
 npm-debug.log*
-dist/
-build/
+/dist/
+/build/
 .DS_Store
 Thumbs.db

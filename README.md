@@ -42,3 +42,8 @@ APK commands:
 npm run mobile:apk:debug
 npm run mobile:apk:release
 ```
+
+## License & Credits
+
+- Original code, UI, and Astronomy DZ branding: see [LICENSE](./LICENSE).
+- Third-party libraries (Three.js), NASA audio/data sources, textures, and fonts: see [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md).
