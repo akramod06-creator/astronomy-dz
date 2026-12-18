@@ -544,8 +544,8 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
   const immersiveRestrictedMobile = lowEndMobile;
   const PERF = mobileLiteMode
     ? {
-        starCount: ultraLowEndMobile ? 1500 : (lowEndMobile ? 2400 : 4200),
-        milkyWayCount: ultraLowEndMobile ? 220 : (lowEndMobile ? 460 : 1100),
+        starCount: ultraLowEndMobile ? 1500 : (lowEndMobile ? (isGalaxyF13 ? 1600 : 2400) : 4200),
+        milkyWayCount: ultraLowEndMobile ? 220 : (lowEndMobile ? (isGalaxyF13 ? 320 : 460) : 1100),
         starLabelCount: ultraLowEndMobile ? 3 : (lowEndMobile ? 4 : 7),
         orbitSegments: ultraLowEndMobile ? 96 : 120,
         dustCount: ultraLowEndMobile ? 120 : (lowEndMobile ? 260 : 1100),
@@ -572,7 +572,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
         targetLodBoost: ultraLowEndMobile ? 18 : 26,
         targetLodCapBalanced: ultraLowEndMobile ? 132 : (lowEndMobile ? 156 : 192),
         targetLodCapUltra: ultraLowEndMobile ? 176 : (lowEndMobile ? 208 : 242),
-        heavyUpdateDivider: ultraLowEndMobile ? 4 : (lowEndMobile ? 3 : 2),
+        heavyUpdateDivider: ultraLowEndMobile || isGalaxyF13 ? 4 : (lowEndMobile ? 3 : 2),
         antialias: false,
         powerPreference: "low-power"
       }
@@ -978,6 +978,12 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
 
   function getPixelRatioCap(quality) {
     if (mobileLiteMode) {
+      if (isGalaxyF13) {
+        if (quality === "high") return 1.0;
+        if (quality === "balanced") return 0.95;
+        if (quality === "low") return 0.88;
+        return 0.92;
+      }
       if (quality === "high") return ultraLowEndMobile ? 0.82 : (lowEndMobile ? 0.9 : 1.08);
       if (quality === "balanced") return ultraLowEndMobile ? 0.74 : (lowEndMobile ? 0.82 : 0.95);
       if (quality === "low") return ultraLowEndMobile ? 0.66 : (lowEndMobile ? 0.72 : 0.82);
@@ -1409,9 +1415,9 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     if (mobileLiteMode) {
       const mobileProfiles = lowEndMobile
         ? {
-            high: { pixel: 0.82, star: 0.58, weather: 0.32, audioTick: 0.28, hideDust: true, hideLabels: true, hideTech: true },
-            balanced: { pixel: 0.72, star: 0.46, weather: 0.22, audioTick: 0.34, hideDust: true, hideLabels: true, hideTech: true },
-            eco: { pixel: 0.62, star: 0.34, weather: 0, audioTick: 0.42, hideDust: true, hideLabels: true, hideTech: true }
+            high: { pixel: isGalaxyF13 ? 0.96 : 0.82, star: isGalaxyF13 ? 0.34 : 0.58, weather: 0.18, audioTick: 0.28, hideDust: true, hideLabels: true, hideTech: true },
+            balanced: { pixel: isGalaxyF13 ? 0.92 : 0.72, star: isGalaxyF13 ? 0.28 : 0.46, weather: 0.12, audioTick: 0.34, hideDust: true, hideLabels: true, hideTech: true },
+            eco: { pixel: isGalaxyF13 ? 0.82 : 0.62, star: isGalaxyF13 ? 0.18 : 0.34, weather: 0, audioTick: 0.42, hideDust: true, hideLabels: true, hideTech: true }
           }
         : {
             high: { pixel: 0.95, star: 0.84, weather: 0.62, audioTick: 0.22, hideDust: false, hideLabels: false, hideTech: false },
@@ -1422,8 +1428,8 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
       if (mobilePerfGuard.emergency) {
         profile = {
           ...profile,
-          pixel: Math.min(profile.pixel, lowEndMobile ? 0.6 : 0.7),
-          star: Math.min(profile.star, 0.32),
+          pixel: Math.min(profile.pixel, lowEndMobile ? (isGalaxyF13 ? 0.82 : 0.6) : 0.7),
+          star: Math.min(profile.star, isGalaxyF13 ? 0.18 : 0.32),
           weather: 0,
           audioTick: Math.max(profile.audioTick, 0.42),
           hideDust: true,
@@ -9881,7 +9887,9 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     updateFollow(dt);
     updateFlightComputer();
     applyFloatingOrigin();
-    updateSpacecraftTelemetrySnapshot(dt);
+    if (!mobileLiteMode || runHeavyUpdate) {
+      updateSpacecraftTelemetrySnapshot(dt * (mobileLiteMode ? PERF.heavyUpdateDivider : 1));
+    }
     updateSceneVisibility();
     if (runHeavyUpdate) updateBodyOrbitalVisuals(dt * PERF.heavyUpdateDivider);
     if (mobileLiteMode) {
@@ -9980,8 +9988,10 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
         });
       }
     }
-    updateStats();
-    updateSpaceNavHud();
+    if (!mobileLiteMode || runHeavyUpdate) {
+      updateStats();
+      updateSpaceNavHud();
+    }
     updateAdaptiveQuality(dt);
     audioProbe += dt;
     if (audioProbe > adaptiveQuality.audioUpdateInterval) {
