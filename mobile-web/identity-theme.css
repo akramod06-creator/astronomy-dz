@@ -1,0 +1,152 @@
+/* ============================================================================
+   ASTRONOMY DZ — UNIFIED CELESTIAL GOLD & OBSIDIAN IDENTITY THEME
+   Inspired by the official Astronomy DZ circular emblem:
+   Obsidian Void (#020308), Burnished Gold (#d4af37 / #f3c669 / #ffe4a3),
+   and subtle Spiral Galaxy Nebula Sapphire (#6fa8ff).
+   ============================================================================ */
+
+@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap");
+
+:root {
+  --dz-obsidian: #020308;
+  --dz-void: #070b14;
+  --dz-deep: #0b1222;
+  --dz-gold: #d4af37;
+  --dz-gold-bright: #f3c669;
+  --dz-gold-pale: #ffe4a3;
+  --dz-gold-line: rgba(212, 175, 55, 0.30);
+  --dz-gold-line-strong: rgba(243, 198, 105, 0.58);
+  --dz-nebula-blue: rgba(74, 126, 232, 0.16);
+  --dz-amber-glow: rgba(226, 152, 52, 0.14);
+  --dz-ivory: #fff6e5;
+  --dz-champagne: #c4b18d;
+}
+
+/* Custom Burnished Gold Scrollbars */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: rgba(6, 9, 16, 0.72);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(243, 198, 105, 0.72), rgba(164, 114, 30, 0.72));
+  border-radius: 999px;
+  border: 1px solid rgba(255, 228, 163, 0.22);
+}
+
+/* Unified Cosmic Backdrop Aura + Custom Spiral-Gold Astrolabe Wallpaper */
+body.dz-identity-body:not(.ui-compact) {
+  background-color: var(--dz-obsidian) !important;
+  background-image:
+    radial-gradient(920px 620px at 14% 8%, rgba(36, 72, 152, 0.16), transparent 64%),
+    radial-gradient(840px 560px at 88% 90%, rgba(212, 142, 42, 0.12), transparent 66%),
+    linear-gradient(162deg, rgba(5, 8, 16, 0.72), rgba(2, 3, 8, 0.84) 68%),
+    url("./assets/images/space-bg.jpg") !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-attachment: fixed !important;
+  color: var(--dz-ivory);
+}
+
+/* Subtle Astrolabe Watermark Ring behind main containers */
+.dz-astrolabe-shell {
+  position: relative;
+}
+
+.dz-astrolabe-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 86% 12%, rgba(243, 198, 105, 0.07) 0%, transparent 44%),
+    radial-gradient(circle at 14% 88%, rgba(88, 142, 240, 0.07) 0%, transparent 46%);
+  box-shadow: inset 0 1px 0 rgba(255, 228, 163, 0.14);
+  z-index: 0;
+}
+
+/* Official Astronomy DZ Emblem Crest */
+.dz-crest-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(243, 198, 105, 0.36);
+  background:
+    radial-gradient(circle at 15% 50%, rgba(243, 198, 105, 0.14), transparent 65%),
+    rgba(6, 10, 18, 0.86);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(255, 228, 163, 0.08);
+}
+
+.dz-crest-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid rgba(243, 198, 105, 0.78);
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.16), 0 0 18px rgba(212, 175, 55, 0.34);
+  background: #04070f;
+  flex-shrink: 0;
+}
+
+.dz-crest-wordmark {
+  font-family: "Cinzel", Georgia, "Times New Roman", serif !important;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  background: linear-gradient(180deg, #fff1c2 0%, #f3c669 52%, #b87e22 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Ornamental Gold Divider */
+.dz-gold-rule {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, transparent, rgba(243, 198, 105, 0.55), transparent);
+  margin: 4px 0;
+}
+
+/* Shared Gold-Accented Interactive Surfaces */
+body.dz-identity-body .topbar,
+body.dz-identity-body .top,
+body.dz-identity-body .panel,
+body.dz-identity-body .card,
+body.dz-identity-body .box {
+  border-color: var(--dz-gold-line);
+}
+
+body.dz-identity-body h1,
+body.dz-identity-body .title {
+  color: var(--dz-gold-pale);
+  text-shadow: 0 0 22px rgba(212, 175, 55, 0.24);
+}
+
+body.dz-identity-body button:not(.quiz-option-btn):not(.stop-gen-btn):not(.voice-interrupt-btn):not(.voice-close-btn):not(.mic-cancel-btn),
+body.dz-identity-body .btn,
+body.dz-identity-body .nav-btn,
+body.dz-identity-body .top a {
+  border-color: rgba(212, 175, 55, 0.36);
+}
+
+body.dz-identity-body button:hover,
+body.dz-identity-body .btn:hover,
+body.dz-identity-body .nav-btn:hover,
+body.dz-identity-body .top a:hover {
+  border-color: var(--dz-gold-line-strong);
+  box-shadow: 0 0 0 1px rgba(243, 198, 105, 0.28), 0 8px 22px rgba(0, 0, 0, 0.42);
+}
+
+body.dz-identity-body select:focus,
+body.dz-identity-body input:focus,
+body.dz-identity-body textarea:focus {
+  border-color: var(--dz-gold-bright);
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.16);
+}

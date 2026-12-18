@@ -1,0 +1,21 @@
+[
+  {
+    "id": "sagittarius_a_star",
+    "nameAr": "ساتورنغيوس A*",
+    "nameEn": "Sagittarius A*",
+    "category": "black_hole",
+    "type": "ثقب أسود فائق الكتلة",
+    "mass_kg": 8.5427e36,
+    "distance_from_earth_ly": 26000,
+    "temperature_c": null,
+    "age_years": null,
+    "description": "ثقب أسود فائق الكتلة في مركز درب التبانة، تبلغ كتلته نحو 4.3 مليون مرة كتلة الشمس.",
+    "facts": [
+      "لا ينبعث منه الضوء مباشرة لأن جاذبيته تمنع الضوء من الهروب.",
+      "أفق الحدث يحدد الحد الذي لا يعود منه أي جسم."
+    ],
+    "sources": ["ESO", "NASA"],
+    "images": ["./assets/images/sagittarius-a.jpg"],
+    "aliases": ["Sgr A*", "الثقب الأسود المركزي"]
+  }
+]

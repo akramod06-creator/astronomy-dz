@@ -4,6 +4,9 @@ android/build/
 android/app/build/
 .tmp-chrome-profile/
 .tmp-chrome-profile*/
+.tmp-sky-chrome/
+scratch/
+.venv/
 mobile-audit/
 __pycache__/
 *.log

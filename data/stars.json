@@ -1,0 +1,22 @@
+[
+  {
+    "id": "sun",
+    "nameAr": "الشمس",
+    "nameEn": "Sun",
+    "category": "star",
+    "type": "نجم قزم أصفر",
+    "diameter_km": 1391016,
+    "mass_kg": 1.989e30,
+    "distance_from_earth_km": 149600000,
+    "temperature_c": 5778,
+    "age_years": 4600000000,
+    "description": "نجم قزم أصفر في مركز النظام الشمسي يزود الأرض بالطاقة والضوء.",
+    "facts": [
+      "سطح الشمس تبلغ حرارته حوالي 5778 كلفن.",
+      "هيكلها يتكون من طبقات مثل الغلاف الضوئي والتاج الشمسي."
+    ],
+    "sources": ["NASA", "ESA"],
+    "images": ["./assets/images/sun.jpg"],
+    "aliases": ["النجم الرئيسي"]
+  }
+]

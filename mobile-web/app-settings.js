@@ -1,17 +1,35 @@
 (() => {
   const STORAGE_KEY = "astronomydz_settings_v1";
+  const CITY_COORDS = Object.freeze({
+    algiers: { lat: 36.7538, lon: 3.0588, ar: "الجزائر", en: "Algiers" },
+    oran: { lat: 35.6981, lon: -0.6348, ar: "وهران", en: "Oran" },
+    constantine: { lat: 36.365, lon: 6.6147, ar: "قسنطينة", en: "Constantine" },
+    tamanrasset: { lat: 22.785, lon: 5.5228, ar: "تمنراست", en: "Tamanrasset" },
+    mecca: { lat: 21.4225, lon: 39.8262, ar: "مكة", en: "Mecca" },
+    greenwich: { lat: 51.4769, lon: 0, ar: "غرينتش", en: "Greenwich" }
+  });
+
   const DEFAULTS = Object.freeze({
     lang: "ar",
     quality: "auto",
     soundMode: "cinematic",
     soundVolume: 0.45,
     soundEnabled: true,
-    motion: "full"
+    motion: "full",
+    city: "algiers",
+    customCityName: "",
+    customLat: 36.7538,
+    customLon: 3.0588,
+    tempUnit: "c",
+    distUnit: "km",
+    orbitInstantMode: true,
+    narratorRate: 1.0
   });
 
-  const QUALITY_SET = new Set(["auto", "high", "balanced", "low"]);
+  const QUALITY_SET = new Set(["auto", "ultra", "high", "balanced", "low"]);
   const SOUND_SET = new Set(["cinematic", "nasa", "deep", "orbital", "off"]);
   const MOTION_SET = new Set(["full", "reduced", "minimal"]);
+  const LANG_SET = new Set(["ar", "en", "fr"]);
 
   function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
@@ -30,13 +48,25 @@
       : (typeof raw.sound === "string" ? raw.sound : DEFAULTS.soundMode);
 
     const normalized = {
-      lang: raw.lang === "en" ? "en" : "ar",
+      lang: LANG_SET.has(raw.lang) ? raw.lang : DEFAULTS.lang,
       quality: QUALITY_SET.has(raw.quality) ? raw.quality : DEFAULTS.quality,
       soundMode: SOUND_SET.has(migratedSoundMode) ? migratedSoundMode : DEFAULTS.soundMode,
       soundVolume: clamp(Number(raw.soundVolume), 0, 1),
       soundEnabled: typeof raw.soundEnabled === "boolean" ? raw.soundEnabled : DEFAULTS.soundEnabled,
-      motion: MOTION_SET.has(raw.motion) ? raw.motion : DEFAULTS.motion
+      motion: MOTION_SET.has(raw.motion) ? raw.motion : DEFAULTS.motion,
+      city: (raw.city === "custom" || Object.prototype.hasOwnProperty.call(CITY_COORDS, raw.city)) ? raw.city : DEFAULTS.city,
+      customCityName: typeof raw.customCityName === "string" ? raw.customCityName.slice(0, 48).trim() : "",
+      customLat: Number.isFinite(Number(raw.customLat)) ? clamp(Number(raw.customLat), -90, 90) : DEFAULTS.customLat,
+      customLon: Number.isFinite(Number(raw.customLon)) ? clamp(Number(raw.customLon), -180, 180) : DEFAULTS.customLon,
+      tempUnit: raw.tempUnit === "k" ? "k" : "c",
+      distUnit: raw.distUnit === "au" ? "au" : "km",
+      orbitInstantMode: typeof raw.orbitInstantMode === "boolean" ? raw.orbitInstantMode : DEFAULTS.orbitInstantMode,
+      narratorRate: clamp(Number(raw.narratorRate), 0.85, 1.25)
     };
+
+    if (!Number.isFinite(normalized.narratorRate)) {
+      normalized.narratorRate = DEFAULTS.narratorRate;
+    }
 
     if (!Number.isFinite(normalized.soundVolume)) {
       normalized.soundVolume = DEFAULTS.soundVolume;
@@ -102,9 +132,21 @@
   const initial = load();
   applyToDocument(initial);
 
+  function getCityCoords(cityId) {
+    const cfg = load();
+    const id = cityId || cfg.city;
+    if (id === "custom") {
+      const label = cfg.customCityName || `${cfg.customLat.toFixed(2)}°, ${cfg.customLon.toFixed(2)}°`;
+      return { lat: cfg.customLat, lon: cfg.customLon, ar: label, en: label };
+    }
+    return CITY_COORDS[id] || CITY_COORDS.algiers;
+  }
+
   window.ADZSettings = {
     STORAGE_KEY,
     DEFAULTS,
+    CITY_COORDS,
+    getCityCoords,
     normalize,
     load,
     save,

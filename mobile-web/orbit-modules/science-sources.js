@@ -1,4 +1,4 @@
-﻿// Curated mission/source links for each target.
+// Curated mission/source links for each target.
 
 export const SCIENCE_GLOBAL_SOURCES = [
     { label: "NASA Planetary Fact Sheet", url: "https://nssdc.gsfc.nasa.gov/planetary/factsheet/" },
@@ -45,6 +45,12 @@ export const SCIENCE_BY_ID = {
     ],
     europa: [
       { label: "Europa Clipper", url: "https://europa.nasa.gov/" }
+    ],
+    ceres: [
+      { label: "NASA Dawn — Ceres", url: "https://science.nasa.gov/dwarf-planets/ceres/" }
+    ],
+    vesta: [
+      { label: "NASA Dawn — Vesta", url: "https://science.nasa.gov/solar-system/asteroids/4-vesta/" }
     ],
     titan: [
       { label: "Dragonfly Mission", url: "https://dragonfly.jhuapl.edu/" }

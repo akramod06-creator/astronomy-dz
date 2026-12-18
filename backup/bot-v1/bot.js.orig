@@ -1,0 +1,242 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const ui = {
+    botTitle: $("botTitle"),
+    botSubtitle: $("botSubtitle"),
+    messages: $("messages"),
+    userInput: $("userInput"),
+    sendBtn: $("sendBtn"),
+    clearBtn: $("clearBtn"),
+    langBtn: $("langBtn"),
+    quickActions: $("quickActions")
+  };
+
+  if (Object.values(ui).some((node) => !node)) {
+    console.error("Missing DOM elements");
+    return;
+  }
+
+  const YEAR = new Date().getUTCFullYear();
+  const MAX_HISTORY = 60;
+
+  const T = {
+    ar: {
+      title: "الموسوعة الفلكية الذكية",
+      subtitle: "مساعد فلكي عربي يشرح بأسلوب مبسط أو عميق، مع دعم أحدث أخبار الاستكشافات الفضائية.",
+      inputPlaceholder: "اكتب سؤالك الفلكي هنا...",
+      send: "إرسال",
+      clear: "مسح المحادثة",
+      welcome: "مرحبًا، أنا البوت الفلكي. اسألني أي سؤال فلكي وسأشرح لك.",
+      cleared: "مرحبًا. اسألني في الفيزياء الفلكية.",
+      unclear: "اكتب السؤال بصيغة أوضح قليلًا وسأجيبك مباشرة.",
+      partial: "فهمت جزءًا من السؤال. أعد صياغته مع الموضوع العلمي بدقة لأعطيك إجابة أوضح.",
+      direct: "لم ألتقط محور السؤال بدقة. جرّب صيغة مباشرة مثل: اشرح الثقوب السوداء.",
+      error: "حدث خطأ أثناء تجهيز الإجابة. حاول مرة أخرى."
+    },
+    en: {
+      title: "Smart Astronomy Encyclopedia",
+      subtitle: "An astronomy assistant that explains concepts in simple or deep physics style.",
+      inputPlaceholder: "Ask your astronomy question...",
+      send: "Send",
+      clear: "Clear Chat",
+      welcome: "Hello, I am your astro bot. Ask me any astronomy question and I will explain it.",
+      cleared: "Hi. Ask me about astrophysics.",
+      unclear: "Please rephrase your question a bit more clearly and I will answer directly.",
+      partial: "I understood part of your question. Rephrase it with a clearer scientific target and I will give a better answer.",
+      direct: "I could not detect the exact topic. Try: Explain black holes.",
+      error: "An error occurred while preparing the answer. Please try again."
+    }
+  };
+
+  let settings = { lang: "ar" };
+
+  function updateUI() {
+    const t = tt();
+    ui.botTitle.textContent = t.title;
+    ui.botSubtitle.textContent = t.subtitle;
+    ui.userInput.placeholder = t.inputPlaceholder;
+    ui.sendBtn.textContent = t.send;
+    ui.clearBtn.textContent = t.clear;
+    ui.langBtn.textContent = lang === "ar" ? "English" : "العربية";
+  }
+  let lang = settings.lang;
+
+  const tt = () => T[lang];
+  const norm = (s) => (s || "").toLowerCase().replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+  const has = (q, arr) => arr.some((w) => norm(q).includes(norm(w)));
+  const hasStrict = (q, arr) => {
+    const source = norm(q);
+    if (!source) return false;
+    const sourceTokens = source.split(" ").filter(Boolean);
+    const padded = ` ${source} `;
+    return arr.some((w) => {
+      const term = norm(w);
+      if (!term) return false;
+      if (term.includes(" ")) return padded.includes(` ${term} `);
+      return sourceTokens.includes(term);
+    });
+  };
+
+  const KB = [
+    { k: ["كوكب", "planet"], arT: "الكواكب", enT: "Planets", ar: "الكواكب هي أجرام سماوية تدور حول الشمس وتكون كروية الشكل بسبب جاذبيتها. النظام الشمسي يحتوي على 8 كواكب: عطارد، الزهرة، الأرض، المريخ، المشتري، زحل، أورانوس، نبتون.", en: "Planets are celestial bodies that orbit the Sun and are spherical due to their gravity. The solar system has 8 planets: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune.", suggestions: { ar: ["كيف يختلف حجم المريخ عن حجم الأرض؟", "ما هو أسرع كوكب في النظام الشمسي؟"], en: ["How does Mars compare to Earth in size?", "Which planet is the fastest in the solar system?"] } },
+    { k: ["نجم", "star"], arT: "النجوم", enT: "Stars", ar: "النجوم هي كرات من الغاز الساخن المنصهر التي تنتج الطاقة من خلال الاندماج النووي. الشمس هي نجم في مركز نظامنا الشمسي، بكتلة 1.989 × 10^30 كغ، ودرجة حرارة سطح 5778 كلفن.", en: "Stars are hot, glowing balls of gas that produce energy through nuclear fusion. The Sun is a star at the center of our solar system, with mass 1.989 × 10^30 kg, and surface temperature 5778 K.", suggestions: { ar: ["ما هي أهم مراحل حياة النجم؟", "لماذا تختلف ألوان النجوم؟"], en: ["What are the main life stages of a star?", "Why do stars have different colors?"] } },
+    { k: ["قمر", "moon"], arT: "الأقمار", enT: "Moons", ar: "الأقمار هي أجرام سماوية تدور حول الكواكب. قمر الأرض له قطر 3474 كم، ومسافة متوسطة 384,400 كم من الأرض، وفترة مدارية 27.3 يوم.", en: "Moons are celestial bodies that orbit planets. Earth's Moon has a diameter of 3474 km, average distance 384,400 km from Earth, and orbital period 27.3 days.", suggestions: { ar: ["كم عدد الأقمار لديك الأرض والمشتري؟", "كيف يؤثر القمر على المد والجزر؟"], en: ["How many moons does Earth and Jupiter have?", "How does the Moon affect tides?"] } },
+    { k: ["ثقب أسود", "black hole"], arT: "الثقوب السوداء", enT: "Black Holes", ar: "الثقوب السوداء هي مناطق في الفضاء حيث تكون الجاذبية قوية جدًا بحيث لا يمكن لأي شيء الهروب منها. نصف قطر شفارتزشيلد لثقب أسود بكتلة شمسية واحدة هو 2.95 كم.", en: "Black holes are regions in space where gravity is so strong that nothing can escape. The Schwarzschild radius for a 1 solar mass black hole is 2.95 km.", suggestions: { ar: ["ما الفرق بين الثقب الأسود والثقب الدودي؟", "كيف نرصد الثقوب السوداء؟"], en: ["What is the difference between a black hole and a wormhole?", "How do we observe black holes?"] } },
+    { k: ["مجرة", "galaxy"], arT: "المجرات", enT: "Galaxies", ar: "المجرات هي مجموعات كبيرة من النجوم والغاز والغبار مرتبطة ببعضها بجاذبية. مجرة درب التبانة تحتوي على حوالي 100-400 مليار نجم، وقطرها 100,000 سنة ضوئية.", en: "Galaxies are large collections of stars, gas, and dust held together by gravity. The Milky Way contains about 100-400 billion stars, with a diameter of 100,000 light-years.", suggestions: { ar: ["كم عدد المجرات المتوقع وجودها في الكون؟", "ما الفرق بين المجرة والمجموعات النجمية؟"], en: ["How many galaxies are estimated in the universe?", "What is the difference between a galaxy and a star cluster?"] } },
+    { k: ["انفجار كبير", "big bang"], arT: "الانفجار الكبير", enT: "Big Bang", ar: "الانفجار الكبير هو نظرية تفسر بداية الكون منذ حوالي 13.8 مليار سنة. درجة حرارة الكون الأولى كانت حوالي 10^32 كلفن.", en: "The Big Bang is the theory that explains the beginning of the universe about 13.8 billion years ago. The initial temperature of the universe was about 10^32 K.", suggestions: { ar: ["ما هي الأدلة الرئيسية على الانفجار الكبير؟", "كيف بدأ الكون بعد الانفجار الكبير؟"], en: ["What are the main evidences for the Big Bang?", "How did the universe begin after the Big Bang?"] } },
+    { k: ["الشمس", "sun"], arT: "الشمس", enT: "The Sun", ar: "الشمس هي نجم في مركز النظام الشمسي، بكتلة 1.989 × 10^30 كغ، وقطر 1,392,700 كم، ودرجة حرارة مركزية 15 مليون كلفن. تنتج طاقتها من اندماج الهيدروجين إلى الهيليوم.", en: "The Sun is the star at the center of the solar system, with mass 1.989 × 10^30 kg, diameter 1,392,700 km, and core temperature 15 million K. It produces energy from hydrogen fusion to helium.", suggestions: { ar: ["ما هو الفرق بين حرارة السطح وحرارة المركز؟", "كيف تؤثر الشمس على المناخ على الأرض؟"], en: ["What is the difference between surface temperature and core temperature?", "How does the Sun affect Earth's climate?"] } },
+    { k: ["الأرض", "earth"], arT: "الأرض", enT: "Earth", ar: "الأرض هي الكوكب الثالث من الشمس، بقطر 12,742 كم، وكتلة 5.972 × 10^24 كغ. لها غلاف جوي يحتوي على 78% نيتروجين و21% أكسجين، ودرجة حرارة سطح متوسطة 15 درجة مئوية.", en: "Earth is the third planet from the Sun, with diameter 12,742 km, mass 5.972 × 10^24 kg. It has an atmosphere with 78% nitrogen and 21% oxygen, average surface temperature 15°C.", suggestions: { ar: ["ما هو طول اليوم على الأرض؟", "ما هي خصائص الغلاف الجوي الأرضي؟"], en: ["How long is a day on Earth?", "What are the main features of Earth's atmosphere?"] } },
+    { k: ["المريخ", "mars"], arT: "المريخ", enT: "Mars", ar: "المريخ هو الكوكب الرابع، بقطر 6,779 كم، وكتلة 6.39 × 10^23 كغ. مسافته من الشمس 227.9 مليون كم، وفترة مدارية 687 يوم أرضي. درجة حرارته السطحية -65 درجة مئوية.", en: "Mars is the fourth planet, diameter 6,779 km, mass 6.39 × 10^23 kg. Distance from Sun 227.9 million km, orbital period 687 Earth days. Surface temperature -65°C.", suggestions: { ar: ["ما هي مواصفات الغلاف الجوي للمريخ؟", "كيف تختلف جاذبية المريخ عن الأرض؟"], en: ["What are the characteristics of Mars' atmosphere?", "How does Mars' gravity differ from Earth's?"] } },
+    { k: ["المشتري", "jupiter"], arT: "المشتري", enT: "Jupiter", ar: "المشتري هو أكبر كوكب في النظام الشمسي، بقطر 139,822 كم، وكتلة 1.898 × 10^27 كغ. له 95 قمراً معروفاً، ويحتوي على عاصفة كبيرة تُدعى البقعة الحمراء الكبرى.", en: "Jupiter is the largest planet in the solar system, diameter 139,822 km, mass 1.898 × 10^27 kg. It has 95 known moons and contains a large storm called the Great Red Spot.", suggestions: { ar: ["ما هي أسرار البقعة الحمراء الكبرى؟", "هل يمكن للإنسان أن يهبط على المشتري؟"], en: ["What are the secrets of the Great Red Spot?", "Can humans land on Jupiter?"] } },
+    { k: ["زحل", "saturn"], arT: "زحل", enT: "Saturn", ar: "زحل هو الكوكب السادس، بقطر 116,464 كم، وكتلة 5.683 × 10^26 كغ. معروف بحلقاته المكونة من الجليد والصخور، وله 146 قمراً.", en: "Saturn is the sixth planet, diameter 116,464 km, mass 5.683 × 10^26 kg. Known for its rings made of ice and rock, with 146 moons.", suggestions: { ar: ["ما هي مكونات حلقات زحل؟", "كيف تقارن كثافة زحل بالأرض؟"], en: ["What are Saturn's rings made of?", "How does Saturn's density compare to Earth's?"] } },
+    { k: ["الزهرة", "venus"], arT: "الزهرة", enT: "Venus", ar: "الزهرة هي الكوكب الثاني، بقطر 12,104 كم، وكتلة 4.867 × 10^24 كغ. درجة حرارته السطحية تصل إلى 462 درجة مئوية بسبب تأثير الدفيئة.", en: "Venus is the second planet, diameter 12,104 km, mass 4.867 × 10^24 kg. Surface temperature reaches 462°C due to greenhouse effect." },
+    { k: ["عطارد", "mercury"], arT: "عطارد", enT: "Mercury", ar: "عطارد هو الكوكب الأقرب للشمس، بقطر 4,879 كم، وكتلة 3.301 × 10^23 كغ. يدور حول الشمس في 88 يوم أرضي، ودرجة حرارته السطحية تتراوح بين -173 و427 درجة مئوية.", en: "Mercury is the closest planet to the Sun, diameter 4,879 km, mass 3.301 × 10^23 kg. Orbits the Sun in 88 Earth days, surface temperature ranges from -173 to 427°C." },
+    { k: ["أورانوس", "uranus"], arT: "أورانوس", enT: "Uranus", ar: "أورانوس هو الكوكب السابع، بقطر 50,724 كم، وكتلة 8.681 × 10^25 كغ. يدور على جانبه، وله 28 قمراً معروفاً.", en: "Uranus is the seventh planet, diameter 50,724 km, mass 8.681 × 10^25 kg. Rotates on its side, with 28 known moons." },
+    { k: ["نبتون", "neptune"], arT: "نبتون", enT: "Neptune", ar: "نبتون هو الكوكب الثامن، بقطر 49,244 كم، وكتلة 1.024 × 10^26 كغ. له رياح تصل سرعتها إلى 2,100 كم/ساعة، و28 قمراً.", en: "Neptune is the eighth planet, diameter 49,244 km, mass 1.024 × 10^26 kg. Has winds up to 2,100 km/h, with 28 moons." },
+    { k: ["مذنب", "comet"], arT: "المذنبات", enT: "Comets", ar: "المذنبات هي أجرام جليدية تتكون من الغاز والغبار والجليد. عند الاقتراب من الشمس، تتبخر وتشكل ذيل غازي. مذنب هالي يعود كل 76 سنة.", en: "Comets are icy bodies made of gas, dust, and ice. When approaching the Sun, they vaporize and form a gaseous tail. Halley's Comet returns every 76 years." },
+    { k: ["كويكب", "asteroid"], arT: "الكويكبات", enT: "Asteroids", ar: "الكويكبات هي أجرام صخرية تدور حول الشمس، معظمها في حزام الكويكبات بين المريخ والمشتري. أكبرها سيريس بقطر 939 كم.", en: "Asteroids are rocky bodies orbiting the Sun, mostly in the asteroid belt between Mars and Jupiter. The largest is Ceres with diameter 939 km." },
+    { k: ["كوكب خارجي", "exoplanet"], arT: "الكواكب الخارجية", enT: "Exoplanets", ar: "الكواكب الخارجية تدور حول نجوم أخرى. حتى الآن، اكتشف أكثر من 5,000 كوكب خارجي، معظمها باستخدام طريقة العبور.", en: "Exoplanets orbit other stars. Over 5,000 exoplanets have been discovered so far, most using the transit method." },
+    { k: ["مادة مظلمة", "dark matter"], arT: "المادة المظلمة", enT: "Dark Matter", ar: "المادة المظلمة تشكل حوالي 27% من كتلة الكون، ولا تتفاعل مع الضوء. وجودها يُستدل عليه من تأثيرها الجاذبي على المجرات.", en: "Dark matter makes up about 27% of the universe's mass and does not interact with light. Its existence is inferred from its gravitational effect on galaxies." },
+    { k: ["طاقة مظلمة", "dark energy"], arT: "الطاقة المظلمة", enT: "Dark Energy", ar: "الطاقة المظلمة تشكل 68% من كثافة الطاقة في الكون، وتسبب تسارع تمدد الكون. طبيعتها غير معروفة تماماً.", en: "Dark energy makes up 68% of the universe's energy density and causes the accelerated expansion of the universe. Its nature is not fully understood." }
+  ];
+
+  function getSuggestionHTML(items) {
+    const list = items || [];
+    if (!list.length) return "";
+    const prompt = lang === "ar" ? "أسئلة مقترحة:" : "Suggested questions:";
+    return `<div style="margin-top:10px;padding:10px 12px;border:1px solid rgba(111,219,255,0.18);border-radius:12px;background:rgba(4,10,21,0.7);font-size:13px;line-height:1.75;color:#e9f7ff;"><strong>${prompt}</strong><br>${list.map((q) => `• ${q}`).join("<br>")}</div>`;
+  }
+
+  function kbAnswer(question) {
+    const tokens = norm(question).split(" ").filter(Boolean);
+    if (!tokens.length) return tt().unclear;
+    let best = null;
+    let bestScore = 0;
+    KB.forEach((entry) => {
+      let s = 0;
+      const text = norm(`${entry.arT} ${entry.enT} ${entry.k.join(" ")} ${entry.ar} ${entry.en}`);
+      tokens.forEach((tk) => {
+        if (tk.length > 1 && text.includes(tk)) s += 2;
+      });
+      if (s > bestScore) {
+        bestScore = s;
+        best = entry;
+      }
+    });
+    if (!best || bestScore < 2) return tt().direct;
+    const title = lang === "en" ? best.enT : best.arT;
+    const ans = lang === "en" ? best.en : best.ar;
+    const lessonIntro = lang === "ar" ? "في هذا الدرس القصير ستجد أهم الحقائق بالأرقام:" : "In this short lesson you will find the key facts with numbers:";
+    const suggestions = best.suggestions?.[lang] || [];
+    return `<strong>${title}</strong><br><em style="color:#b8e6ff;">${lessonIntro}</em><br>${ans}${getSuggestionHTML(suggestions)}`;
+  }
+
+  let aiConfig = { endpoint: "https://api.openai.com/v1/images/generations", apiKey: "" };
+
+  function detectSpecialCommand(question) {
+    const q = norm(question);
+    if (q.startsWith("/image ") || q === "/image") return { type: "image", prompt: q.replace("/image", "").trim() };
+    if (q.startsWith("/setkey ") ) return { type: "setkey", key: q.replace("/setkey", "").trim() };
+    return null;
+  }
+
+  async function generateImage(prompt) {
+    if (!aiConfig.apiKey) return "يرجى تعيين مفتاح API للذكاء الاصطناعي لتوليد الصور. استخدم /setkey YOUR_API_KEY";
+    try {
+      const response = await fetch(aiConfig.endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${aiConfig.apiKey}`
+        },
+        body: JSON.stringify({
+          prompt: prompt || "صورة فلكية جميلة",
+          n: 1,
+          size: "512x512"
+        })
+      });
+      if (!response.ok) throw new Error("فشل في توليد الصورة");
+      const data = await response.json();
+      const url = data.data[0].url;
+      return `<img src="${url}" alt="${prompt}" style="max-width:100%;border-radius:8px;">`;
+    } catch (error) {
+      return "حدث خطأ في توليد الصورة: " + error.message;
+    }
+  }
+
+  function applySpecialCommand(cmd, question) {
+    if (!cmd) return "";
+    if (cmd.type === "image") return generateImage(cmd.prompt);
+    if (cmd.type === "setkey") {
+      aiConfig.apiKey = cmd.key;
+      return "تم تعيين مفتاح API بنجاح.";
+    }
+    return "";
+  }
+
+  function answer(question) {
+    const cmd = detectSpecialCommand(question);
+    if (cmd) return applySpecialCommand(cmd, question);
+    if (hasStrict(question, ["السلام", "مرحبا", "اهلا", "hi", "hello", "hey"])) return tt().greeting;
+    return kbAnswer(question);
+  }
+
+  function addMessage(role, html) {
+    const div = document.createElement("div");
+    div.className = `message ${role}`;
+    div.innerHTML = html;
+    ui.messages.appendChild(div);
+    ui.messages.scrollTop = ui.messages.scrollHeight;
+  }
+
+  function clearChat() {
+    ui.messages.innerHTML = "";
+    addMessage("bot", tt().cleared);
+  }
+
+  function send(forcedPrompt = "") {
+    const prompt = forcedPrompt && forcedPrompt.preventDefault ? "" : forcedPrompt;
+    const text = prompt || ui.userInput.value.trim();
+    if (!text) return;
+    if (!prompt) ui.userInput.value = "";
+    addMessage("user", text);
+    const html = answer(text);
+    addMessage("bot", html);
+  }
+
+  function applyTexts() {
+    const t = tt();
+    ui.botTitle.textContent = t.title;
+    ui.botSubtitle.textContent = t.subtitle;
+    ui.userInput.placeholder = t.inputPlaceholder;
+    ui.sendBtn.textContent = t.send;
+    ui.clearBtn.textContent = t.clear;
+    ui.langBtn.textContent = lang === "ar" ? "English" : "العربية";
+  }
+
+  function init() {
+    applyTexts();
+    addMessage("bot", tt().welcome);
+    ui.sendBtn.addEventListener("click", send);
+    ui.clearBtn.addEventListener("click", clearChat);
+    ui.langBtn.addEventListener("click", () => {
+      lang = lang === "ar" ? "en" : "ar";
+      settings.lang = lang;
+      applyTexts();
+      // Optionally clear and restart welcome
+      clearChat();
+    });
+    ui.userInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        send();
+      }
+    });
+    // Add event listeners for quick action buttons
+    ui.quickActions.querySelectorAll("button[data-prompt]").forEach((btn) => {
+      btn.addEventListener("click", () => send(btn.dataset.prompt));
+    });
+  }
+
+  init();
+})();

@@ -79,7 +79,7 @@ export const createEphemerisEngine = (options = {}) => {
   const getBodyPosition = (def, day) => computeOrbitalPosition(def, day, settings);
 
   const getMoonPosition = (def, day, hostPosition) => {
-    const a = day * (TWO_PI / def.period) + def.phase;
+    const a = day * (TWO_PI / def.period) + (def.phase || 0);
     return {
       x: hostPosition.x + Math.cos(a) * def.orbitR,
       y: hostPosition.y + Math.sin(a * def.tilt) * (def.orbitR * settings.preset.moonInclinationMul),

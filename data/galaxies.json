@@ -1,0 +1,20 @@
+[
+  {
+    "id": "milky_way",
+    "nameAr": "درب التبانة",
+    "nameEn": "Milky Way",
+    "category": "galaxy",
+    "type": "مجرة حلزونية",
+    "diameter_ly": 100000,
+    "star_count": 250000000000,
+    "distance_from_earth_ly": 0,
+    "description": "مجرة حلزونية تحتوي على النظام الشمسي، وتضم مئات المليارات من النجوم.",
+    "facts": [
+      "تحتوي على نحو 100-400 مليار نجم.",
+      "تشكلت قبل نحو 13.6 مليار سنة تقريباً."
+    ],
+    "sources": ["NASA", "ESA"],
+    "images": ["./assets/images/milky-way.jpg"],
+    "aliases": ["مجرة درب التبانة"]
+  }
+]

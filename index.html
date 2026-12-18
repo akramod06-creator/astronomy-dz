@@ -16,11 +16,13 @@
         }
       })();
     </script>
-    <meta name="theme-color" content="#06142f">
+    <meta name="theme-color" content="#070b14">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="identity-theme.css">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
-<body>
-    <div class="app">
+<body class="dz-identity-body">
+    <div class="app dz-astrolabe-shell">
         <section class="welcome-billboard" aria-label="لوحة ترحيب">
             <p class="billboard-text">مرحبا بك في تطبيق Astronomy DZ</p>
             <span class="billboard-sub">استعد لرحلة فلكية بصرية تفاعلية</span>
@@ -28,10 +30,10 @@
 
         <header class="header">
             <div class="logo-shell">
-                <img src="assets/logo.png" alt="Astronomy DZ Logo">
+                <img src="assets/images/astro-dz-identity.jpg" alt="Astronomy DZ Identity">
             </div>
             <div class="brand">
-                <h1>Astronomy DZ</h1>
+                <h1 style="font-family: 'Cinzel', Georgia, 'Times New Roman', serif;">ASTRONOMY DZ</h1>
                 <p>بوابة فلكية تفاعلية بتجربة سينيمائية حديثة للاستكشاف والتعلّم.</p>
             </div>
         </header>
@@ -92,13 +94,24 @@
                 <span class="menu-arrow">↗</span>
             </a>
 
+            <a class="menu-card" href="./astrophysics-lab.html">
+                <span class="menu-icon">
+                    <img src="./assets/menu-icons/astrophysics-lab.png" alt="أيقونة مختبر الفيزياء الفلكية">
+                </span>
+                <span class="menu-copy">
+                    <strong>مختبر الفيزياء الفلكية</strong>
+                    <small>مقاييس الكون، الأطياف، حياة النجوم، والثقوب السوداء بتدرج مبسط.</small>
+                </span>
+                <span class="menu-arrow">↗</span>
+            </a>
+
             <a class="menu-card" href="./space-explorer.html">
                 <span class="menu-icon">
                     <img src="./assets/menu-icons/space-explorer.png" alt="أيقونة المستكشف الفضائي">
                 </span>
                 <span class="menu-copy">
-                    <strong>Space Explorer XR</strong>
-                    <small>هبوط ومشي واستكشاف كوكبي أعمق.</small>
+                    <strong>المرصد التفاعلي</strong>
+                    <small>مواكبة حية للأحداث الفلكية بالتاريخ والوقت ورصدها في القبة.</small>
                 </span>
                 <span class="menu-arrow">↗</span>
             </a>
@@ -139,5 +152,6 @@
 	      })();
 	    </script>
     <script src="./pwa-register.js"></script>
+    <script src="./scripts/audio-manager.js"></script>
 </body>
 </html>

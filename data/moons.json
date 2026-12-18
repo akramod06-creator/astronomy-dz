@@ -1,0 +1,22 @@
+[
+  {
+    "id": "moon",
+    "nameAr": "القمر",
+    "nameEn": "Moon",
+    "category": "moon",
+    "type": "قمر طبيعي للأرض",
+    "diameter_km": 3474,
+    "mass_kg": 7.35e22,
+    "distance_from_earth_km": 384400,
+    "surface_temperature_c": "-20 إلى 120",
+    "age_years": 4533000000,
+    "description": "القمر هو القمر الطبيعي الوحيد للأرض ويؤثر على المد والجزر والليل الأرضي.",
+    "facts": [
+      "يدور حول الأرض في حوالي 27.3 يومًا بالنسبة إلى النجوم الثابتة.",
+      "سطحه مغطى بحفر ناتجة عن تصادمات نيزكية."
+    ],
+    "sources": ["NASA"],
+    "images": ["./assets/images/moon.jpg"],
+    "aliases": ["القمر الطبيعي"]
+  }
+]

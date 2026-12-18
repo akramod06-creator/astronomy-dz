@@ -1,0 +1,1120 @@
+import { UI_TEXTS, PERSONALITY, ASTRONOMY_MODULES, DAILY_FACTS, SPACE_QUOTES, PLANET_STATS, getRandom, normalizeText, getSuggestedAnswer, getModuleById, findTopic } from "./astronomyData.js";
+import { matchCommand, handleCommand } from "./commands.js";
+import { setOpenAIKey, generateImage, fetchMoonPhase, fetchSunriseSunset, fetchVisiblePlanets, fetchMeteorShowers, fetchISSTracker, fetchEclipseAlerts } from "./apiService.js";
+import { renderMessage, showTyping, removeTyping, updateTexts } from "./uiEffects.js";
+import { loadKnowledgeBase } from "./ai/knowledgeBase.js";
+import { normalizeArabic } from "./ai/utils.js";
+import { detectIntent } from "./ai/intentDetection.js";
+import { classifyTopic, isAstronomyRelated } from "./ai/topicClassifier.js";
+import { extractEntities } from "./ai/entityExtraction.js";
+import { updateContext, getCurrentTopicId, resolveFollowUp } from "./ai/contextMemory.js";
+import { buildTopicCard, buildClarificationMessage, buildOutsideAstronomyMessage } from "./ai/responseBuilder.js";
+import { validateAnswer } from "./ai/validation.js";
+
+const $ = (id) => document.getElementById(id);
+const ui = {
+  botTitle: $("botTitle"),
+  botSubtitle: $("botSubtitle"),
+  messages: $("messages"),
+  userInput: $("userInput"),
+  sendBtn: $("sendBtn"),
+  clearBtn: $("clearBtn"),
+  langBtn: $("langBtn"),
+  quickActions: $("quickActions"),
+  dailyFact: $("dailyFact")
+};
+
+window.addEventListener("error", (event) => {
+  console.error("Runtime error:", event.error || event.message, event.filename, event.lineno);
+  if (ui.messages) {
+    renderMessage(ui.messages, "bot", "حدث خطأ في البوت. يرجى فتح وحدة تحكم المطور لمعرفة التفاصيل.");
+  }
+});
+
+window.addEventListener("unhandledrejection", (event) => {
+  console.error("Unhandled rejection:", event.reason);
+  if (ui.messages) {
+    renderMessage(ui.messages, "bot", "حدث خطأ غير متوقع في البوت. حاول إعادة تحميل الصفحة.");
+  }
+});
+
+const MAX_HISTORY = 80;
+let lang = "ar";
+const sessionContext = {
+  history: [],
+  topicId: null,
+  currentTopicId: null,
+  previousIntent: null,
+  recentQuestions: [],
+  interests: new Set(),
+  lastFallbackIndex: -1,
+  lastResponse: ""
+};
+
+let knowledgeBase = null;
+
+const ASSISTANT_REQUEST_PHRASES = [
+  "اشرح لي",
+  "حدثني عن",
+  "أريد معلومات عن",
+  "ما هو",
+  "ما هي",
+  "هل صحيح أن",
+  "لماذا",
+  "كم عدد",
+  "كيف",
+  "هل يمكن",
+  "أخبرني عن",
+  "tell me about",
+  "what is",
+  "why is",
+  "how does",
+  "give me info"
+];
+
+const INTENT_DEFINITIONS = [
+  {
+    id: "mars",
+    keywords: ["المريخ", "mars", "الكوكب الأحمر", "red planet", "المريخي", "معلومات عن المريخ", "ما هو المريخ", "mars facts"],
+    phrases: ["حدثني عن المريخ", "tell me about mars", "what is mars", "لماذا المريخ أحمر"]
+  },
+  {
+    id: "moon_phases",
+    keywords: ["القمر", "moon", "طور القمر", "moon phase", "بدر", "هلال", "محاق", "أقمار"],
+    phrases: ["ما هو القمر", "tell me about the moon", "كيف يتغير القمر"]
+  },
+  {
+    id: "moon_phase",
+    keywords: ["طور القمر", "مراحل القمر", "moon phase", "phase of the moon", "phase", "متى يكون البدر"],
+    phrases: ["ما هي مراحل القمر", "tell me about moon phases", "ما هو طور القمر", "كيف يتغير القمر"]
+  },
+  {
+    id: "sun_times",
+    keywords: ["شروق الشمس", "غروب الشمس", "sunrise", "sunset", "وقت الشمس", "أوقات الشمس"],
+    phrases: ["ما هو وقت شروق الشمس", "tell me sunrise and sunset times", "متى تغرب الشمس"]
+  },
+  {
+    id: "visible_planets",
+    keywords: ["الكواكب المرئية", "visible planets", "مشاهدة الكواكب", "planets tonight", "planets visible"],
+    phrases: ["ما هي الكواكب المرئية الليلة", "tell me visible planets", "أي كواكب أستطيع أن أرى" ]
+  },
+  {
+    id: "meteors",
+    keywords: ["شهاب", "شهب", "مذنب", "meteor", "meteor shower", "shooting star", "نيزك"],
+    phrases: ["أريد معلومات عن الشهب", "tell me about meteor showers", "ما هو شهاب" ]
+  },
+  {
+    id: "iss_tracker",
+    keywords: ["محطة الفضاء الدولية", "ISS", "international space station", "تتبع محطة الفضاء", "إطارات محطة الفضاء"],
+    phrases: ["أين محطة الفضاء الدولية", "tell me about the ISS", "هل يمكنني متابعة محطة الفضاء الدولية", "متى تمر محطة الفضاء الدولية فوقي" ]
+  },
+  {
+    id: "eclipses",
+    keywords: ["كسوف", "خسوف", "eclipse", "solar eclipse", "lunar eclipse"],
+    phrases: ["متى يحدث الكسوف", "tell me about eclipses", "ما الفرق بين الكسوف والخسوف" ]
+  },
+  {
+    id: "solar_system",
+    keywords: ["الشمس", "sun", "النظام الشمسي", "solar system", "الشمسية"],
+    phrases: ["ما هو الشمس", "tell me about the sun", "how does the sun work"]
+  },
+  {
+    id: "planets",
+    keywords: ["كوكب", "planets", "planet", "الكواكب", "ما هي الكواكب", "planet facts", "معلومات عن الكواكب"],
+    phrases: ["tell me about planets", "what are planets", "أريد معلومات عن الكواكب"]
+  },
+  {
+    id: "stars",
+    keywords: ["نجم", "star", "النجوم", "stars", "stellar", "النجمي"],
+    phrases: ["tell me about stars", "what are stars", "كيف تتكون النجوم"]
+  },
+  {
+    id: "black_holes",
+    keywords: ["ثقب أسود", "black hole", "الثقوب السوداء", "black holes", "singularity", "ثقب", "الثقب"],
+    phrases: ["tell me about black holes", "how do black holes work", "لماذا الثقب الأسود"]
+  },
+  {
+    id: "galaxies",
+    keywords: ["مجرة", "galaxy", "المجرات", "galaxies", "درب التبانة", "milky way", "أندروميدا", "andromeda"],
+    phrases: ["tell me about galaxies", "what is a galaxy", "المجرات" ]
+  },
+  {
+    id: "space_missions",
+    keywords: ["مهمة فضائية", "space mission", "المهمات الفضائية", "مهمات", "missions", "الفضاء", "ناسا", "spacex", "رواد الفضاء"],
+    phrases: ["tell me about space missions", "what is artemis", "أريد معلومات عن المهمة الفضائية"]
+  },
+  {
+    id: "telescopes",
+    keywords: ["تلسكوب", "telescope", "التلسكوبات", "telescopes", "مرصد", "observatory", "المنظار الفلكي"],
+    phrases: ["ما هو التلسكوب", "tell me about telescopes", "كيف يعمل التلسكوب", "أنواع التلسكوبات"]
+  },
+  {
+    id: "astronauts",
+    keywords: ["رائد فضاء", "رواد فضاء", "astronaut", "astronauts", "رواد الفضاء"],
+    phrases: ["tell me about astronauts", "who are astronauts", "ما هو رائد فضاء"]
+  },
+  {
+    id: "satellites",
+    keywords: ["قمر صناعي", "satellite", "الأقمار الصناعية", "satellites", "سبوتنيك", "sputnik"],
+    phrases: ["tell me about satellites", "what are satellites", "الأقمار الصناعية"]
+  },
+  {
+    id: "cosmology",
+    keywords: ["علم الكون", "cosmology", "الكون", "cosmos", "انفجار كبير", "big bang", "مادة مظلمة", "dark matter"],
+    phrases: ["what is cosmology", "tell me about cosmology", "علم الكون"]
+  },
+  {
+    id: "astrophysics",
+    keywords: ["فيزياء فلكية", "astrophysics", "الفيزياء الفلكية", "gravity", "جاذبية", "relativity", "نسبية"],
+    phrases: ["what is astrophysics", "tell me about astrophysics", "فيزياء الفلكية"]
+  },
+  {
+    id: "quran_verses",
+    keywords: ["القرآن", "quran", "آيات", "verse", "آيات قرآنية", "إعجاز"],
+    phrases: ["what are the quranic verses about space", "tell me about quran verses", "آيات قرآنية كونية", "ما معنى آية الفضاء"]
+  }
+];
+
+const FOLLOW_UP_TERMS = [
+  "عليه",
+  "عليها",
+  "أقماره",
+  "أقمارها",
+  "أقمار",
+  "ذلك",
+  "هذه",
+  "هذا",
+  "هو",
+  "هي",
+  "كم",
+  "كيف",
+  "لماذا",
+  "أين",
+  "هل",
+  "حجمه",
+  "مداره",
+  "مسافته",
+  "درجة",
+  "it",
+  "its",
+  "that",
+  "this"
+];
+
+const ARABIC_SHORTCUTS = {
+  اش: "ما",
+  ايش: "ما",
+  وش: "ما",
+  ليش: "لماذا",
+  ليه: "لماذا",
+  شلون: "كيف",
+  معليش: "لا بأس",
+  كدا: "هكذا",
+  اشو: "ما",
+  امتى: "متى",
+  كم: "كم"
+};
+
+const STRICT_TOPIC_PATTERNS = {
+  black_holes: [
+    "ثقب اسود",
+    "الثقوب السوداء",
+    "الثقوب السود",
+    "black hole",
+    "black holes",
+    "الثقب الاسود",
+    "الثقب السود"
+  ],
+  mars: [
+    "المريخ",
+    "mars",
+    "red planet",
+    "الكوكب الاحمر",
+    "الكوكب الأحمر"
+  ],
+  moon_phases: [
+    "القمر",
+    "moon",
+    "طور القمر",
+    "مراحل القمر",
+    "phase of the moon",
+    "moon phase"
+  ],
+  solar_system: [
+    "الشمس",
+    "sun",
+    "النظام الشمسي",
+    "solar system"
+  ],
+  galaxies: [
+    "مجرة",
+    "galaxy",
+    "المجرات",
+    "درب التبانة",
+    "andromeda"
+  ],
+  stars: [
+    "نجم",
+    "star",
+    "النجوم",
+    "stars"
+  ],
+  planets: [
+    "كوكب",
+    "planet",
+    "الكواكب",
+    "planets"
+  ],
+  satellites: [
+    "قمر صناعي",
+    "satellite",
+    "الاقمار الصناعية",
+    "satellites"
+  ],
+  cosmology: [
+    "علم الكون",
+    "cosmology",
+    "الكون",
+    "big bang",
+    "dark matter"
+  ]
+};
+
+function getIntentKeywordWeight(pattern) {
+  const normalizedPattern = normalizeArabic(pattern);
+  const strongPatterns = {
+    "ثقب اسود": 1.6,
+    "الثقوب السوداء": 1.6,
+    "black hole": 1.6,
+    "black holes": 1.6,
+    "المريخ": 1.5,
+    "mars": 1.5,
+    "الكوكب الاحمر": 1.45,
+    "red planet": 1.45,
+    "الشمس": 1.4,
+    "sun": 1.4,
+    "الشمسية": 1.3,
+    "القمر": 1.35,
+    "moon": 1.35,
+    "مجرة": 1.45,
+    "galaxy": 1.45,
+    "نجم": 1.4,
+    "star": 1.4,
+    "قمر صناعي": 1.5,
+    "satellite": 1.5,
+    "علم الكون": 1.45,
+    "cosmology": 1.45,
+    "فيزياء فلكية": 1.45,
+    "astrophysics": 1.45
+  };
+  return strongPatterns[normalizedPattern] || 1;
+}
+
+function findStrictTopicMatch(message) {
+  const normalized = normalizeArabic(message);
+  const scores = Object.entries(STRICT_TOPIC_PATTERNS).map(([id, patterns]) => {
+    const best = patterns.reduce((max, pattern) => {
+      const score = fuzzyMatch(normalized, pattern);
+      return Math.max(max, score);
+    }, 0);
+    return { id, score: best };
+  });
+
+  const bestMatch = scores.sort((a, b) => b.score - a.score)[0];
+  return bestMatch && bestMatch.score >= 0.78 ? bestMatch : null;
+}
+
+function splitWords(text) {
+  return normalizeArabic(text).split(" ").filter(Boolean);
+}
+
+function compactText(text) {
+  return normalizeArabic(text).replace(/\s+/g, "");
+}
+
+function levenshtein(a, b) {
+  const source = a || "";
+  const target = b || "";
+  if (source === target) return 0;
+  const sourceLen = source.length;
+  const targetLen = target.length;
+  if (sourceLen === 0) return targetLen;
+  if (targetLen === 0) return sourceLen;
+
+  let prevRow = Array.from({ length: targetLen + 1 }, (_, i) => i);
+  let currRow = new Array(targetLen + 1);
+
+  for (let i = 0; i < sourceLen; i += 1) {
+    currRow[0] = i + 1;
+    for (let j = 0; j < targetLen; j += 1) {
+      const cost = source[i] === target[j] ? 0 : 1;
+      currRow[j + 1] = Math.min(
+        currRow[j] + 1,
+        prevRow[j + 1] + 1,
+        prevRow[j] + cost
+      );
+    }
+    [prevRow, currRow] = [currRow, prevRow];
+  }
+
+  return prevRow[targetLen];
+}
+
+function similarityScore(a, b) {
+  const source = normalizeArabic(a);
+  const target = normalizeArabic(b);
+  if (!source || !target) return 0;
+  if (source === target) return 1;
+  if (source.includes(target) || target.includes(source)) {
+    return Math.max(0.92, 1 - levenshtein(source, target) / Math.max(source.length, target.length));
+  }
+
+  const distance = levenshtein(source, target);
+  const base = Math.max(0, 1 - distance / Math.max(source.length, target.length));
+  const sourceTokens = splitWords(source);
+  const targetTokens = splitWords(target);
+  const shared = sourceTokens.filter((token) => token && targetTokens.includes(token)).length;
+  const tokenBoost = (shared / Math.max(sourceTokens.length, targetTokens.length, 1)) * 0.22;
+  return Math.max(0, Math.min(1, base + tokenBoost));
+}
+
+function fuzzyMatch(query, target) {
+  const normalizedQuery = normalizeArabic(query);
+  const normalizedTarget = normalizeArabic(target);
+  if (!normalizedQuery || !normalizedTarget) return 0;
+  if (normalizedQuery === normalizedTarget) return 1;
+
+  const compactQuery = compactText(normalizedQuery);
+  const compactTarget = compactText(normalizedTarget);
+
+  let score = similarityScore(normalizedQuery, normalizedTarget);
+  score = Math.max(score, similarityScore(compactQuery, compactTarget));
+
+  const queryTokens = splitWords(normalizedQuery);
+  const targetTokens = splitWords(normalizedTarget);
+  let tokenScore = 0;
+
+  queryTokens.forEach((qt) => {
+    targetTokens.forEach((tt) => {
+      tokenScore = Math.max(tokenScore, similarityScore(qt, tt));
+    });
+  });
+
+  const tokenOverlap = queryTokens.filter((qt) => targetTokens.some((tt) => similarityScore(qt, tt) > 0.82)).length;
+  if (tokenOverlap > 0) {
+    tokenScore = Math.max(tokenScore, 0.8 + (tokenOverlap / Math.max(targetTokens.length, 1)) * 0.18);
+  }
+
+  if (queryTokens.some((qt) => targetTokens.includes(qt))) {
+    tokenScore = Math.max(tokenScore, 0.9);
+  }
+
+  const substringScore = similarityScore(normalizedQuery, normalizedTarget);
+  tokenScore = Math.max(tokenScore, substringScore);
+  const compactScore = similarityScore(compactQuery, compactTarget);
+  tokenScore = Math.max(tokenScore, compactScore);
+
+  score = Math.max(score, tokenScore);
+  return Math.min(1, score);
+}
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function isExactPhraseMatch(source, pattern) {
+  const normalizedSource = normalizeArabic(source);
+  const normalizedPattern = normalizeArabic(pattern);
+  if (!normalizedSource || !normalizedPattern) return false;
+  const compactSource = compactText(normalizedSource);
+  const compactPattern = compactText(normalizedPattern);
+
+  if (normalizedSource === normalizedPattern || compactSource === compactPattern) {
+    return true;
+  }
+  if (normalizedSource.includes(normalizedPattern) || compactSource.includes(compactPattern)) {
+    const boundary = new RegExp(`(?:^|\\s)${escapeRegExp(normalizedPattern)}(?:$|\\s)`);
+    return boundary.test(normalizedSource);
+  }
+  return false;
+}
+
+function getBestModuleHint(message) {
+  const normalized = normalizeArabic(message);
+  if (!normalized) return null;
+
+  let best = null;
+  let bestScore = 0;
+  ASTRONOMY_MODULES.forEach((module) => {
+    const patterns = [module.arTitle, module.enTitle, ...(module.keywords || [])];
+    patterns.forEach((pattern) => {
+      const normalizedPattern = normalizeArabic(pattern);
+      if (!normalizedPattern) return;
+      const exact = isExactPhraseMatch(normalized, normalizedPattern);
+      const score = exact ? 0.96 : fuzzyMatch(normalized, normalizedPattern);
+      if (score > bestScore) {
+        bestScore = score;
+        best = module;
+      }
+    });
+  });
+
+  return bestScore >= 0.56 ? { id: best.id, score: bestScore, topic: best } : null;
+}
+
+function getSuggestedAnswerSmart(message) {
+  const corrected = correctTypos(message);
+  return getSuggestedAnswer(message, lang) || getSuggestedAnswer(corrected, lang);
+}
+
+function getExactIntentMatch(message) {
+  const normalized = normalizeArabic(message);
+  if (!normalized) return null;
+  return INTENT_DEFINITIONS.find((definition) => {
+    const patterns = [...(definition.phrases || []), ...(definition.keywords || [])];
+    return patterns.some((pattern) => isExactPhraseMatch(normalized, pattern));
+  }) || null;
+}
+
+function isAstronomyRelated(message) {
+  const normalized = normalizeArabic(message);
+  if (!normalized) return false;
+
+  const astronomyTerms = [
+    ...INTENT_DEFINITIONS.flatMap((definition) => [...(definition.keywords || []), ...(definition.phrases || [])]),
+    "ثقب أسود",
+    "مجرة",
+    "نجم",
+    "قمر",
+    "كوكب",
+    "تلسكوب",
+    "انفجار نجمي",
+    "فيزياء فلكية",
+    "علم الكون",
+    "الفضاء",
+    "فلك"
+  ];
+
+  return astronomyTerms.some((term) => {
+    const normalizedTerm = normalizeArabic(term);
+    return normalizedTerm && normalized.includes(normalizedTerm);
+  });
+
+
+function formatTopicResponse(topic) {
+  const summary = lang === "ar" ? topic.summaryAr : topic.summaryEn;
+  const facts = lang === "ar" ? topic.factsAr : topic.factsEn;
+  const firstFact = facts[0] || "";
+  const secondFact = facts[1] || "";
+  const labels = {
+    definition: lang === "ar" ? "التعريف" : "Definition",
+    quick: lang === "ar" ? "حقائق سريعة" : "Quick facts",
+    surprise: lang === "ar" ? "معلومة مدهشة" : "Amazing fact"
+  };
+
+  return `<strong>${labels.definition}:</strong> ${summary}<br><strong>${labels.quick}:</strong> ${firstFact}${secondFact ? `<br><strong>${labels.surprise}:</strong> ${secondFact}` : ""}`;
+}
+
+function getTopicHint(message) {
+  const directTopic = findTopic(message);
+  if (directTopic) {
+    return { id: directTopic.id, score: 0.92, topic: directTopic };
+  }
+
+  const fuzzyTopic = getBestModuleHint(message);
+  if (fuzzyTopic) {
+    return fuzzyTopic;
+  }
+
+  return null;
+}
+
+function evaluateIntentScore(definition, message, source) {
+  const normalizedSource = normalizeArabic(source);
+  const compactSource = compactText(source);
+  const sourceTokens = splitWords(normalizedSource);
+  let score = 0;
+
+  const patterns = [
+    ...(definition.phrases || []),
+    ...(definition.keywords || []),
+    definition.arTitle || "",
+    definition.enTitle || ""
+  ];
+
+  patterns.forEach((pattern) => {
+    const normalizedPattern = normalizeArabic(pattern);
+    if (!normalizedPattern) return;
+    const compactPattern = compactText(normalizedPattern);
+
+    let match = fuzzyMatch(normalizedSource, normalizedPattern);
+    if (isExactPhraseMatch(normalizedSource, normalizedPattern)) {
+      match = Math.max(match, 0.96);
+    } else if (normalizedSource.includes(normalizedPattern) || compactSource.includes(compactPattern)) {
+      match = Math.max(match, 0.9);
+    }
+    if (normalizedSource === normalizedPattern || compactSource === compactPattern) {
+      match = 1;
+    }
+
+    score = Math.max(score, match);
+    if (pattern.length > 12 && match > 0.78) {
+      score = Math.max(score, Math.min(1, match + 0.03));
+    }
+
+    const patternTokens = splitWords(normalizedPattern);
+    const overlap = sourceTokens.filter((token) => token && patternTokens.some((pt) => similarityScore(token, pt) > 0.80)).length;
+    if (overlap > 0) {
+      score = Math.max(score, 0.82 + (Math.min(overlap, patternTokens.length) / Math.max(patternTokens.length, 1)) * 0.18);
+    }
+  });
+
+  return Math.min(1, score);
+}
+
+function correctTypos(message) {
+  const normalized = normalizeArabic(message);
+  if (!normalized) return "";
+
+  const candidates = [
+    ...INTENT_DEFINITIONS.flatMap((definition) => [
+      ...definition.phrases,
+      ...definition.keywords
+    ]),
+    ...ASTRONOMY_MODULES.flatMap((module) => [module.arTitle, module.enTitle, ...(module.keywords || [])])
+  ];
+
+  let bestCandidate = message;
+  let bestScore = 0;
+
+  candidates.forEach((candidate) => {
+    const normalizedCandidate = normalizeArabic(candidate);
+    if (!normalizedCandidate) return;
+
+    let score = fuzzyMatch(normalized, normalizedCandidate);
+    if (isExactPhraseMatch(normalized, normalizedCandidate) || isExactPhraseMatch(normalizedCandidate, normalized)) {
+      score = Math.max(score, 0.95);
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestCandidate = candidate;
+    }
+  });
+
+  return bestScore >= 0.62 ? bestCandidate : message;
+}
+
+function detectClosestIntent(message, correctedMessage = null) {
+  const normalized = normalizeArabic(message);
+  const corrected = correctedMessage || correctTypos(message);
+  const sourceCandidates = [message];
+  if (corrected && corrected !== message) sourceCandidates.unshift(corrected);
+  const source = sourceCandidates[0];
+
+  let bestIntent = "unknown";
+  let bestScore = 0;
+  let bestTopic = null;
+
+  const exactIntent = getExactIntentMatch(message) || getExactIntentMatch(corrected);
+  if (exactIntent) {
+    return { id: exactIntent.id, score: 0.98, topic: getModuleById(exactIntent.id) || null };
+  }
+
+  const hint = getTopicHint(message) || getTopicHint(corrected);
+  if (hint && hint.score > bestScore) {
+    bestScore = hint.score;
+    bestIntent = hint.id;
+    bestTopic = hint.topic || null;
+  }
+
+  INTENT_DEFINITIONS.forEach((definition) => {
+    const sourceScore = Math.max(
+      evaluateIntentScore(definition, message, source),
+      evaluateIntentScore(definition, corrected, source)
+    );
+
+    const keywordScore = evaluateIntentScore(definition, message, definition.keywords.join(" "));
+    let score = Math.max(sourceScore, keywordScore);
+
+    if (hint && hint.id === definition.id) {
+      score = Math.max(score, Math.min(1, hint.score + 0.04));
+    }
+    if (sessionContext.topicId === definition.id) score += 0.05;
+    if (sessionContext.currentTopicId === definition.id) score += 0.08;
+    if (sessionContext.previousIntent === definition.id) score += 0.03;
+    score = Math.min(1, score);
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestIntent = definition.id;
+      bestTopic = getModuleById(definition.id) || bestTopic;
+    }
+  });
+
+  return { id: bestIntent, score: bestScore, topic: bestTopic };
+}
+
+function isFollowUp(message) {
+  const normalized = normalizeArabic(message);
+  if (!normalized) return false;
+  const terms = FOLLOW_UP_TERMS.map(normalizeArabic).filter(Boolean);
+  if (terms.some((term) => normalized.includes(term))) return true;
+  const followUpStart = /^(ما|ماذا|كيف|لماذا|هل|أين|اين|كم|من|لم|طب|اش)/;
+  return followUpStart.test(normalized);
+}
+
+function getContextTopic() {
+  return getModuleById(sessionContext.currentTopicId || sessionContext.topicId);
+}
+
+function buildContextualAnswer(topic, message) {
+  const title = lang === "ar" ? topic.arTitle : topic.enTitle;
+  const summary = lang === "ar" ? topic.summaryAr : topic.summaryEn;
+  const suggestions = lang === "ar" ? topic.suggestionsAr : topic.suggestionsEn;
+  const statsHtml = topic.stats ? createPlanetStatsHtml(topic.stats) : "";
+  const pronounHint = lang === "ar" ? "نستمر في الحديث عن" : "Let's continue our discussion about";
+  const relatedTopic = getRelatedTopic();
+  const relatedHtml = `<div class="assistant-related-topic"><strong>${relatedTopic.icon} ${lang === "ar" ? "معلومة إضافية:" : "Bonus fact:"}</strong> ${relatedTopic.text}</div>`;
+  const outro = createPersonaOutro();
+
+  const responseBody = `${pronounHint} ${title}. ${summary}${statsHtml}`;
+  const response = `${createIntelligentResponse(responseBody, topic, suggestions)}${relatedHtml}<div class="assistant-mission">${outro}</div>`;
+  sessionContext.lastResponse = response;
+  return response;
+}
+
+function storeUserQuestion(question, intent) {
+  const trimmed = question.trim();
+  if (!trimmed) return;
+  sessionContext.recentQuestions.unshift(trimmed);
+  if (sessionContext.recentQuestions.length > 5) {
+    sessionContext.recentQuestions.pop();
+  }
+  sessionContext.previousIntent = intent;
+}
+
+function detectIntent(message) {
+  const normalized = normalizeArabic(message);
+  if (!normalized) return "unknown";
+
+  const command = matchCommand(message);
+  if (command) return "command";
+
+  const corrected = correctTypos(message);
+  const { id, score, topic } = detectClosestIntent(message, corrected);
+  const isFollow = isFollowUp(message);
+  const sameTopic = sessionContext.currentTopicId || sessionContext.topicId;
+
+  if (score >= 0.65) return id;
+  if (topic && score >= 0.58) return id;
+  if (score >= 0.56 && normalized.length > 7) return id;
+  if (isFollow && sameTopic) return sessionContext.currentTopicId || sessionContext.topicId;
+  if (score >= 0.52 && (sessionContext.topicId === id || sessionContext.currentTopicId === id)) return id;
+
+  return "unknown";
+}
+
+function generateResponse(message) {
+  const suggestedAnswer = getSuggestedAnswerSmart(message);
+  if (suggestedAnswer) {
+    return createIntelligentResponse(suggestedAnswer);
+  }
+
+  const intent = detectIntent(message);
+  storeUserQuestion(message, intent);
+
+  if (intent === "unknown") {
+    if (!isAstronomyRelated(message)) {
+      return lang === "ar" ? "أنا متخصص في علم الفلك والفضاء فقط." : "I am specialized in astronomy and space only.";
+    }
+    return lang === "ar" ? "لم أفهم سؤالك الفلكي بشكل كافٍ، هل يمكنك التوضيح؟" : "I did not understand your astronomy question well enough; can you clarify?";
+  }
+
+  if (intent === "command") {
+    const command = matchCommand(message);
+    if (command.command === "/setkey") {
+      setOpenAIKey(command.args);
+      return lang === "ar" ? "تم تعيين مفتاح OpenAI بنجاح." : "OpenAI key set successfully.";
+    }
+    if (command.command === "/image") {
+      return generateImage(command.args || (lang === "ar" ? "مشهد فضائي مستقبلي" : "futuristic astronomy scene"));
+    }
+    return handleCommand(command.command, lang);
+  }
+
+  if (intent === "moon_phase") {
+    const moonTopic = getModuleById("moon_phases");
+    if (moonTopic) {
+      updateTopicContext(moonTopic);
+      return buildTopicAnswer(moonTopic);
+    }
+    return fetchMoonPhase();
+  }
+  if (intent === "sun_times") return fetchSunriseSunset();
+  if (intent === "iss_tracker") return fetchISSTracker();
+  if (intent === "meteors") return fetchMeteorShowers();
+  if (intent === "visible_planets") return fetchVisiblePlanets();
+  if (intent === "eclipses") return fetchEclipseAlerts();
+
+  const topic = getModuleById(intent);
+  if (topic) {
+    updateTopicContext(topic);
+    return buildTopicAnswer(topic);
+  }
+
+  if ((sessionContext.currentTopicId || sessionContext.topicId) && isFollowUp(message)) {
+    const contextTopic = getContextTopic();
+    if (contextTopic) {
+      return buildContextualAnswer(contextTopic, message);
+    }
+  }
+
+  let fallbackResponse = getSmartFallback(message);
+  while (fallbackResponse === sessionContext.lastResponse && sessionContext.history.length > 0) {
+    fallbackResponse = getSmartFallback(message);
+  }
+  return fallbackResponse;
+}
+
+// Enhanced smart fallback system with 25+ astronomy-related responses
+function getSmartFallback(message) {
+  const normalized = normalizeArabic(message);
+  const corrected = correctTypos(message);
+  const detected = detectClosestIntent(message, corrected);
+  const candidateResponses = [];
+
+  if (detected.score >= 0.52 && detected.id !== "unknown") {
+    const topic = getModuleById(detected.id);
+    if (topic) {
+      candidateResponses.push(
+        lang === "ar"
+          ? `يبدو أنك تبحث عن ${topic.arTitle}. هل تريد أن أشرح هذا الموضوع خطوة بخطوة؟`
+          : `It seems you are asking about ${topic.enTitle}. Would you like me to explain that topic step by step?`
+      );
+    }
+  }
+
+  if (sessionContext.currentTopicId || sessionContext.topicId) {
+    const contextTopic = getContextTopic();
+    if (contextTopic && normalized.length <= 12) {
+      candidateResponses.push(
+        lang === "ar"
+          ? `هل تريد المزيد من المعلومات عن ${contextTopic.arTitle}؟`
+          : `Would you like more information about ${contextTopic.enTitle}?`
+      );
+    }
+  }
+
+  if (candidateResponses.length) {
+    const response = getRandom(candidateResponses);
+    sessionContext.lastResponse = response;
+    return response;
+  }
+
+  if (detected.score >= 0.52 && detected.id !== "unknown") {
+    const topic = getModuleById(detected.id);
+    if (topic) {
+      const questionHint = lang === "ar"
+        ? `أعتقد أنك تسأل عن ${topic.arTitle}. هل تريد أن أشرح هذا الموضوع أكثر؟`
+        : `I think you're asking about ${topic.enTitle}. Should I explain that topic more?`;
+      sessionContext.lastResponse = questionHint;
+      return questionHint;
+    }
+  }
+
+  const fallbacks = lang === "ar" ? [
+    "هذا السؤال مثير للفضول! 🌌 هل تقصد موضوعًا محددًا في الفلك؟",
+    "لم أفهم بوضوح، لكن دعني أساعدك! أنا متخصص في النجوم والكواكب والمجرات 🚀",
+    "سؤال جميل! ربما تريد معرفة المزيد عن النظام الشمسي أو الثقوب السوداء؟ ✨",
+    "أشعر أنك تستكشف الكون معي! 🌙 ما المجال الذي يهمك أكثر؟",
+    "الفضاء مليء بالأسرار! 🪐 هل تريد معلومات عن الكواكب أو المجرات البعيدة؟",
+    "أحب فضولك! 🔭 جرّب سؤالًا عن كوكب معين أو نجم أو قمر.",
+    "هذا موضوع شيق! 💫 ربما تريد فهم كيف تتشكل النجوم؟",
+    "دعني أستكشف الكون معك! ⚫ هل أنت فضولي بشأن الثقوب السوداء؟",
+    "رحلتك عبر الفضاء مستمرة! 🌠 ما الذي يثير اهتمامك أكثر؟",
+    "أنا جاهز لشرح أسرار الكون! 🛰️ اختر موضوعًا من الفلك يهمك.",
+    "الكون لا نهائي ومليء بالعجائب! 🚀 هل تريد معرفة المزيد؟",
+    "سؤالك يدفعني للتفكير! 🌍 هل يتعلق بالأرض أم بالفضاء الخارجي؟",
+    "فلسفة الفضاء عميقة! ✨ دعنا نستكشف معًا مجالًا من الفلك.",
+    "هناك الكثير لنتعلمه عن الكون! 🔴 ما رأيك في سؤال عن المريخ؟",
+    "الحقائق الفلكية مذهلة! 📖 هل تريد معلومة غريبة عن الفضاء؟",
+    "أنت على المسار الصحيح! 🌟 دعنا نتعمق أكثر في موضوع فلكي.",
+    "الكون ينتظرك! 🪐 ما الذي تود أن تكتشفه اليوم؟",
+    "أحب هذه الأسئلة! 🌙 دعني أساعدك في فهم ظواهر فلكية مذهلة.",
+    "رحلة الاستكشاف لا تنتهي! 💫 أي موضوع فلكي يثير فضولك؟",
+    "الفيزياء الفلكية رائعة! 🔬 هل تريد فهم كيفية عمل الكون؟",
+    "العلوم الفضائية تقدم آفاقًا جديدة! 🚀 دعنا نستكشف معًا.",
+    "لديّ معلومات مذهلة عن الكون! ⭐ ما الذي تريد أن تعرفه؟",
+    "الكون أكبر مما نتخيل! 🌌 هل تريد معرفة حقائق مدهشة؟",
+    "كل نجم له قصته الخاصة! ✨ هل تريد سماع إحداها؟",
+    "رحلتك عبر المجرات تبدأ هنا! 🛸 اختر موضوعك المفضل.",
+    "العجائب الفلكية لا حصر لها! 🌠 ما الذي تفضل التعرف عليه؟"
+  ] : [
+    "That's an interesting question! 🌌 Which astronomy topic would you like to explore?",
+    "I didn't quite catch that, but I'm here to help! Let me explain planets, stars, or galaxies 🚀",
+    "Great curiosity! ✨ Would you like to learn about the solar system or distant wonders?",
+    "I sense your cosmic wonder! 🌙 What fascinates you most about space?",
+    "Space is full of mysteries! 🪐 Curious about planets, galaxies, or the cosmos?",
+    "I love your curiosity! 🔭 Try asking about a specific planet, star, or moon.",
+    "That's a fascinating topic! 💫 Want to understand how stars are formed?",
+    "Let's explore the cosmos together! ⚫ Are you curious about black holes?",
+    "Your space journey continues! 🌠 What aspect interests you most?",
+    "I'm ready to unveil cosmic secrets! 🛰️ Pick an astronomy topic to explore.",
+    "The universe is infinite and wondrous! 🚀 Shall we dive deeper?",
+    "Your question makes me think! 🌍 Is it about Earth or outer space?",
+    "Space philosophy is profound! ✨ Let's explore an astronomy topic together.",
+    "There's so much to learn about the cosmos! 🔴 How about Mars?",
+    "Astronomical facts are mind-blowing! 📖 Want to hear something amazing?",
+    "You're on the right track! 🌟 Let's dive deeper into astronomy.",
+    "The cosmos awaits you! 🪐 What would you like to discover today?",
+    "I love these questions! 🌙 Let me help you understand cosmic wonders.",
+    "Exploration never ends! 💫 Which astronomy topic captivates you?",
+    "Astrophysics is fascinating! 🔬 Want to understand how the universe works?",
+    "Space science opens new horizons! 🚀 Let's explore together.",
+    "I have amazing facts about the cosmos! ⭐ What do you want to know?",
+    "The universe is bigger than we imagine! 🌌 Want to learn surprising facts?",
+    "Every star has its own story! ✨ Would you like to hear one?",
+    "Your journey through galaxies starts here! 🛸 Pick your favorite topic.",
+    "Astronomical wonders are endless! 🌠 What would you like to explore?"
+  ];
+
+  let index;
+  do {
+    index = Math.floor(Math.random() * fallbacks.length);
+  } while (index === sessionContext.lastFallbackIndex && fallbacks.length > 1);
+
+  sessionContext.lastFallbackIndex = index;
+  const response = fallbacks[index];
+  sessionContext.lastResponse = response;
+  return response;
+}
+
+function assertDom() {
+  console.log("Checking DOM elements:");
+  for (const [key, node] of Object.entries(ui)) {
+    console.log(`${key}:`, node);
+    if (!node) {
+      console.error(`Missing DOM element: ${key}`);
+      return false;
+    }
+  }
+  console.log("All DOM elements found");
+  return true;
+}
+
+function createPlanetStatsHtml(stats) {
+  if (!stats) return "";
+  return `<div class="planet-stats"><strong>${lang === "ar" ? "إحصائيات سريعة" : "Quick stats"}</strong><div><span>• ${lang === "ar" ? "القطر" : "Diameter"}: ${stats.diameter}</span><span>• ${lang === "ar" ? "المسافة" : "Distance"}: ${stats.distance}</span><span>• ${lang === "ar" ? "عدد الأقمار" : "Moons"}: ${stats.moons}</span><span>• ${lang === "ar" ? "درجة الحرارة" : "Temperature"}: ${stats.temperature}</span></div></div>`;
+}
+
+function createSuggestionsHtml(items) {
+  if (!items?.length) return "";
+  const label = lang === "ar" ? UI_TEXTS.ar.suggestionLabel : UI_TEXTS.en.suggestionLabel;
+  return `<div class="assistant-suggestions"><strong>${label}</strong><br>${items.map((item) => `• ${item}`).join("<br>")}</div>`;
+}
+
+function createRelatedFactHtml(fact) {
+  const label = lang === "ar" ? UI_TEXTS.ar.relatedLabel : UI_TEXTS.en.relatedLabel;
+  return `<div class="assistant-related"><strong>${label}</strong> ${fact}</div>`;
+}
+
+function createPersonaIntro() {
+  return getRandom(PERSONALITY[lang].intro);
+}
+
+function createPersonaOutro() {
+  return getRandom(PERSONALITY[lang].outro);
+}
+
+function getDailyFactText() {
+  const fact = getRandom(DAILY_FACTS[lang]);
+  const quote = getRandom(SPACE_QUOTES[lang]);
+  return `<strong>${lang === "ar" ? "هل تعلم؟" : "Did you know?"}</strong><br>${fact}<br><em>${quote}</em>`;
+}
+
+function appendToHistory(role, text) {
+  sessionContext.history.push({ role, text, timestamp: Date.now() });
+  if (sessionContext.history.length > MAX_HISTORY) {
+    sessionContext.history.shift();
+  }
+}
+
+function updateTopicContext(topic) {
+  if (topic?.id) {
+    sessionContext.topicId = topic.id;
+    sessionContext.currentTopicId = topic.id;
+    sessionContext.interests.add(topic.id);
+    sessionContext.previousIntent = topic.id;
+  }
+}
+
+function getRelatedTopic() {
+  const relatedTopics = [
+    lang === "ar" ? { text: "هل تريد معرفة أكثر عن المجرات؟", icon: "🌌" } : { text: "Want to learn more about galaxies?", icon: "🌌" },
+    lang === "ar" ? { text: "هل تفضل استكشاف الثقوب السوداء؟", icon: "⚫" } : { text: "Curious about black holes?", icon: "⚫" },
+    lang === "ar" ? { text: "هل تود معرفة حقائق عن النجوم؟", icon: "⭐" } : { text: "Want facts about stars?", icon: "⭐" },
+    lang === "ar" ? { text: "هل يهمك فهم النظام الشمسي؟", icon: "🪐" } : { text: "Interested in the solar system?", icon: "🪐" },
+    lang === "ar" ? { text: "هل تريد استكشاف المهمات الفضائية؟", icon: "🚀" } : { text: "Want to explore space missions?", icon: "🚀" }
+  ];
+  return getRandom(relatedTopics);
+}
+
+function createIntelligentResponse(answer, topic = null, suggestions = []) {
+  const base = answer.trim();
+  const extraFact = getRandom(topic ? (lang === "ar" ? topic.factsAr : topic.factsEn) : DAILY_FACTS[lang]);
+  const extraSentence = lang === "ar" ? `بالمناسبة، ${extraFact}` : `By the way, ${extraFact}`;
+  const suggestionHtml = suggestions.length ? `<br><br>${createSuggestionsHtml(suggestions)}` : "";
+  return `${base}<br><br><em>${extraSentence}</em>${suggestionHtml}`;
+}
+
+function buildTopicAnswer(topic) {
+  const title = lang === "ar" ? topic.arTitle : topic.enTitle;
+  const summary = lang === "ar" ? topic.summaryAr : topic.summaryEn;
+  const suggestions = lang === "ar" ? topic.suggestionsAr : topic.suggestionsEn;
+  const statsHtml = topic.stats ? createPlanetStatsHtml(topic.stats) : "";
+  const iconHtml = topic.icon ? `<span class="topic-icon">${topic.icon}</span> ` : "";
+  const outro = createPersonaOutro();
+  const relatedTopic = getRelatedTopic();
+  const relatedHtml = `<div class="assistant-related-topic"><strong>${relatedTopic.icon} ${lang === "ar" ? "معلومة إضافية:" : "Bonus fact:"}</strong> ${relatedTopic.text}</div>`;
+
+  const responseBody = `${iconHtml}<strong>${title}</strong><br>${formatTopicResponse(topic)}${statsHtml}`;
+  const response = `${responseBody}${relatedHtml}<div class="assistant-mission">${outro}</div>`;
+  sessionContext.lastResponse = response;
+  return response;
+}
+
+
+
+async function createAssistantResponse(question) {
+  console.log("createAssistantResponse called with:", question);
+  try {
+    if (!knowledgeBase) {
+      knowledgeBase = await loadKnowledgeBase();
+    }
+
+    const normalized = normalizeArabic(question);
+    if (!normalized) {
+      return buildClarificationMessage(lang);
+    }
+
+  const intent = detectIntent(question);
+  let topicCategory = classifyTopic(question, knowledgeBase);
+  let entities = extractEntities(question, knowledgeBase);
+  let topic = entities.length ? knowledgeBase.getTopicById(entities[0].id) : null;
+
+  const currentTopicId = getCurrentTopicId();
+  if (!topic && resolveFollowUp(question) && currentTopicId) {
+    topic = knowledgeBase.getTopicById(currentTopicId);
+  }
+
+  if (!topic && topicCategory) {
+    const candidates = knowledgeBase.topicsByCategory[topicCategory] || [];
+    topic = candidates[0] || null;
+  }
+
+  if (!topic) {
+    if (!isAstronomyRelated(question, knowledgeBase)) {
+      return buildOutsideAstronomyMessage(lang);
+    }
+    return buildClarificationMessage(lang);
+  }
+
+  const answerHtml = buildTopicCard(topic, intent, lang);
+  const answerText = topic.nameAr || topic.nameEn;
+
+  if (!validateAnswer(answerText, topic)) {
+    return buildClarificationMessage(lang);
+  }
+
+  updateContext({ topicId: topic.id, intentId: intent.id, question });
+  sessionContext.currentTopicId = topic.id;
+  sessionContext.previousIntent = intent.id;
+
+  return answerHtml;
+  } catch (error) {
+    console.error("Assistant response error:", error);
+    return buildClarificationMessage(lang);
+  }
+}
+
+function displayDailyFact() {
+  if (!ui.dailyFact) return;
+  ui.dailyFact.innerHTML = getDailyFactText();
+}
+
+async function handleSend(inputText = "") {
+  console.log("handleSend called with:", inputText);
+  const text = typeof inputText === "string" ? inputText.trim() : "";
+  const content = text || ui.userInput.value.trim();
+  console.log("content:", content);
+  if (!content) return;
+  if (!inputText) ui.userInput.value = "";
+  renderMessage(ui.messages, "user", content);
+  appendToHistory("user", content);
+  const typing = showTyping(ui.messages, lang);
+  console.log("Calling createAssistantResponse...");
+  const response = await createAssistantResponse(content);
+  console.log("Response:", response);
+  removeTyping(typing);
+  renderMessage(ui.messages, "bot", response);
+  appendToHistory("assistant", response);
+}
+
+function setupQuickActions() {
+  ui.quickActions.querySelectorAll("button[data-prompt]").forEach((button) => {
+    button.addEventListener("click", () => handleSend(button.dataset.prompt));
+  });
+}
+
+function setupLanguageToggle() {
+  ui.langBtn.addEventListener("click", () => {
+    lang = lang === "ar" ? "en" : "ar";
+    updateTexts(ui, UI_TEXTS, lang);
+    displayDailyFact();
+    clearConversation(true);
+  });
+}
+
+function clearConversation(skipWelcome = false) {
+  ui.messages.innerHTML = "";
+  sessionContext.history = [];
+  sessionContext.topicId = null;
+  sessionContext.currentTopicId = null;
+  sessionContext.previousIntent = null;
+  sessionContext.recentQuestions = [];
+  sessionContext.interests.clear();
+  sessionContext.lastFallbackIndex = -1;
+  sessionContext.lastResponse = "";
+  if (!skipWelcome) {
+    renderMessage(ui.messages, "bot", UI_TEXTS[lang].welcome);
+  }
+}
+
+function init() {
+  console.log("init called");
+  if (!assertDom()) return;
+  console.log("DOM asserted successfully");
+  ui.sendBtn.type = "button";
+  updateTexts(ui, UI_TEXTS, lang);
+  displayDailyFact();
+  clearConversation();
+
+  ui.sendBtn.addEventListener("click", () => handleSend());
+  ui.clearBtn.addEventListener("click", () => clearConversation());
+  ui.userInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      handleSend();
+    }
+  });
+  setupQuickActions();
+  setupLanguageToggle();
+  console.log("init completed");
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", init);
+} else {
+  init();
+}

@@ -6,11 +6,16 @@ const OUT_DIR = path.join(ROOT, "mobile-web");
 
 const MOBILE_ENTRIES = [
   "404.html",
+  "ai",
   "app-settings.js",
+  "assets",
   "astro-bot-bg.jpg",
+  "astronomyData.js",
   "bot.html",
   "bot.js",
+  "chatbot.js",
   "favicon.ico",
+  "identity-theme.css",
   "index.html",
   "manifest.webmanifest",
   "offline.html",
@@ -21,15 +26,21 @@ const MOBILE_ENTRIES = [
   "planets.js",
   "pwa-register.js",
   "quran.html",
+  "quran.js",
   "scholars.html",
+  "scholars.js",
   "script.js",
+  "scripts",
   "settings.html",
+  "astrophysics-lab.html",
+  "astrophysics-lab.js",
+  "space-events-engine.js",
   "space-explorer.html",
   "space-explorer.js",
   "style.css",
   "sw.js",
   "tabs.js",
-  "assets"
+  "uiEffects.js"
 ];
 
 function ensureDir(dir) {

@@ -1,0 +1,21 @@
+[
+  {
+    "id": "trappist_1e",
+    "nameAr": "ترابيست-1e",
+    "nameEn": "TRAPPIST-1e",
+    "category": "exoplanet",
+    "type": "كوكب خارجي صخري",
+    "diameter_km": 11800,
+    "mass_kg": 3.70384e24,
+    "distance_from_earth_ly": 39.6,
+    "surface_temperature_c": null,
+    "description": "كوكب خارجي صخري داخل نطاق قابلية السكن لنجم القزم الأحمر TRAPPIST-1.",
+    "facts": [
+      "اكتشف مع مجموعة من الكواكب الخارجية في نظام TRAPPIST-1.",
+      "يقع داخل نطاق النجم حيث يمكن أن توجد مياه سائلة."
+    ],
+    "sources": ["NASA"],
+    "images": ["./assets/images/trappist-1e.jpg"],
+    "aliases": ["ترابيست 1e"]
+  }
+]

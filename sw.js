@@ -1,30 +1,93 @@
-const CACHE_NAME = "astronomydz-v80-orbit-mobile-stable-20260406";
+const CACHE_NAME = "astronomydz-v123-pwa-offline-orbit-20261217";
 
 const ASSETS = [
   "./",
   "./index.html",
+  "./identity-theme.css",
   "./orbit.html",
-  "./orbit.js?v=20260406-mobilefix1",
+  "./orbit.js",
   "./orbit-modules/data.js",
   "./orbit-modules/audio-signatures.js",
   "./orbit-modules/science-sources.js",
   "./orbit-modules/adaptive-quality.js",
   "./orbit-modules/ephemeris-engine.js",
+  "./orbit-modules/ephemeris-jpl.js",
   "./orbit-modules/time-system.js",
+  "./orbit-modules/weather-engine.js",
+  "./orbit-modules/world-immersion.js",
+  "./orbit-modules/scientific-data.js",
+  "./orbit-modules/spacecraft-telemetry.js",
+  "./orbit-modules/orbital-trajectory.js",
+  "./orbit-modules/surface-landmarks.js",
+  "./orbit-modules/surface-details.js",
+  "./orbit-modules/surface-sky-engine.js",
+  "./orbit-modules/atmospheric-engine.js",
+  "./orbit-modules/planetary-storms.js",
+  "./orbit-modules/phenomena-engine.js",
+  "./orbit-modules/moon-phenomena.js",
+  "./orbit-modules/navigation-radar.js",
+  "./orbit-modules/n-body-physics.js",
+  "./orbit-modules/post-processing.js",
+  "./orbit-modules/eva-character.js",
+  "./orbit-modules/rover-engine.js",
+  "./orbit-modules/reentry-plasma.js",
+  "./orbit-modules/interstellar-data.js",
+  "./orbit-modules/interstellar-engine.js",
+  "./orbit-modules/black-hole-shader.js",
+  "./orbit-modules/procedural-universe.js",
+  "./orbit-modules/real-sky-engine.js",
+  "./orbit-modules/missions-photo.js",
+  "./orbit-modules/orbital-sandbox-extras.js",
+  "./orbit-modules/hud-controller.js",
+  "./orbit-modules/atmosphere-shader.js",
+  "./orbit-modules/halo-shader.js",
+  "./orbit-modules/terrain-engine.js",
+  "./orbit-modules/terrain-lod-controller.js",
+  "./orbit-modules/surface-transition.js",
+  "./orbit-modules/flight-computer.js",
   "./space-explorer.html",
+  "./space-events-engine.js",
+  "./space-events-engine.js?v=20261213-events1",
   "./space-explorer.js",
-  "./space-explorer.js?v=20260217-cdnthree1",
+  "./space-explorer.js?v=20261213-events1",
+  "./astrophysics-lab.html",
+  "./astrophysics-lab.js",
   "./planets.html",
   "./planets.js",
   "./bot.html",
   "./bot.js",
   "./bot.js?v=20260217-hybrid5-astrochat",
+  "./chatbot.js",
+  "./uiEffects.js",
+  "./astronomyData.js",
+  "./ai/ai-integration.js",
+  "./ai/contextMemory.js",
+  "./ai/conversationMemory.js",
+  "./ai/deepAstronomy.js",
+  "./ai/entityExtraction.js",
+  "./ai/intentDetection.js",
+  "./ai/knowledgeBase.js",
+  "./ai/knowledgeSearch.js",
+  "./ai/physicsCalculator.js",
+  "./ai/pipeline.js",
+  "./ai/planetComparison.js",
+  "./ai/responseBuilder.js",
+  "./ai/responseComposer.js",
+  "./ai/speech-to-text.js",
+  "./ai/staticKnowledge.js",
+  "./ai/text-to-speech.js",
+  "./ai/topicClassifier.js",
+  "./ai/utils.js",
+  "./ai/validation.js",
+  "./ai/voice-conversation.js",
   "./style.css",
   "./script.js",
   "./app-settings.js",
   "./tabs.js",
   "./quran.html",
+  "./quran.js",
   "./scholars.html",
+  "./scholars.js",
   "./settings.html",
   "./offline.html",
   "./404.html",
@@ -32,11 +95,15 @@ const ASSETS = [
   "./pwa-register.js",
   "./favicon.ico",
   "./assets/logo.png",
+  "./assets/astronomy-dz-badge.jpg",
+  "./assets/images/astro-dz-identity.jpg",
+  "./assets/images/astro-dz-identity.png",
   "./assets/menu-icons/bot.jpg",
   "./assets/menu-icons/planets.png",
   "./assets/menu-icons/scholars.png",
   "./assets/menu-icons/quran.png",
   "./assets/menu-icons/orbit.png",
+  "./assets/menu-icons/astrophysics-lab.png",
   "./assets/menu-icons/space-explorer.png",
   "./assets/menu-icons/settings.png",
   "./assets/menu-icons/README.txt",
@@ -47,10 +114,24 @@ const ASSETS = [
   "./assets/images/neptune.png",
   "./assets/images/saturn.png",
   "./assets/images/astro-bot-bg.jpg",
+  "./assets/images/astrophysics-lab-bg.jpg",
   "./assets/images/developer-about-bg.jpg",
   "./assets/images/space-bg.jpg",
   "./assets/images/uranus.png",
   "./assets/images/venus.png",
+  "./assets/images/thumbs/mercury.jpg",
+  "./assets/images/thumbs/venus.jpg",
+  "./assets/images/thumbs/earth.jpg",
+  "./assets/images/thumbs/mars.jpg",
+  "./assets/images/thumbs/jupiter.jpg",
+  "./assets/images/thumbs/saturn.jpg",
+  "./assets/images/thumbs/uranus.jpg",
+  "./assets/images/thumbs/neptune.jpg",
+  "./assets/images/thumbs/pluto.jpg",
+  "./assets/images/thumbs/ceres.jpg",
+  "./assets/images/thumbs/eris.jpg",
+  "./assets/images/thumbs/haumea.jpg",
+  "./assets/images/thumbs/makemake.jpg",
   "./assets/textures/earth.jpg",
   "./assets/textures/jupiter.jpg",
   "./assets/textures/mars.jpg",
@@ -77,11 +158,11 @@ self.addEventListener("message", (event) => {
 });
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(ASSETS))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await Promise.allSettled(ASSETS.map((url) => cache.add(url).catch(() => null)));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (event) => {
@@ -107,13 +188,16 @@ self.addEventListener("fetch", (event) => {
     event.respondWith((async () => {
       try {
         const network = await fetch(event.request);
-        const cache = await caches.open(CACHE_NAME);
-        cache.put(event.request, network.clone());
+        if (network && network.ok) {
+          const cache = await caches.open(CACHE_NAME);
+          cache.put(event.request, network.clone());
+        }
         return network;
       } catch {
-        const cached = await caches.match(event.request);
+        const cached = (await caches.match(event.request, { ignoreSearch: true }))
+          || (await caches.match(url.pathname));
         if (cached) return cached;
-        if (isNavigate) return (await caches.match("./offline.html")) || Response.error();
+        if (isNavigate) return (await caches.match("./offline.html", { ignoreSearch: true })) || Response.error();
         return Response.error();
       }
     })());
@@ -121,12 +205,14 @@ self.addEventListener("fetch", (event) => {
   }
 
   event.respondWith((async () => {
-    const cached = await caches.match(event.request);
+    const cached = await caches.match(event.request, { ignoreSearch: true });
     if (cached) return cached;
     try {
       const network = await fetch(event.request);
-      const cache = await caches.open(CACHE_NAME);
-      cache.put(event.request, network.clone());
+      if (network && network.ok) {
+        const cache = await caches.open(CACHE_NAME);
+        cache.put(event.request, network.clone());
+      }
       return network;
     } catch {
       return cached || Response.error();

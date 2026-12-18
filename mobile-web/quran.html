@@ -13,18 +13,19 @@
       }
     })();
   </script>
-  <meta name="theme-color" content="#07142d" />
-  <title>الإعجاز العلمي | Astronomy DZ</title>
+  <meta name="theme-color" content="#070b14" />
+  <title>الآيات الكونية وعلم الفلك | Astronomy DZ</title>
+  <link rel="stylesheet" href="./identity-theme.css" />
   <style>
     :root {
-      --bg0: #040a16;
-      --bg1: #0a1d3f;
-      --line: rgba(126, 198, 255, 0.3);
-      --panel: rgba(7, 19, 43, 0.78);
-      --text: #e8f3ff;
-      --muted: #a9c4e4;
-      --gold: #f7c172;
-      --cyan: #84d4ff;
+      --bg0: #020308;
+      --bg1: #070b14;
+      --line: rgba(212, 175, 55, 0.30);
+      --panel: rgba(8, 12, 22, 0.86);
+      --text: #fff6e5;
+      --muted: #c2b08e;
+      --gold: #f3c669;
+      --cyan: #9ec5ff;
       --ok: #83ffbe;
     }
 
@@ -48,24 +49,8 @@
       overflow-x: hidden;
     }
 
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      opacity: 0.22;
-      background-image: linear-gradient(
-        to bottom,
-        rgba(132, 212, 255, 0.04) 0,
-        rgba(132, 212, 255, 0.01) 2px,
-        transparent 3px
-      );
-      background-size: 100% 5px;
-      mix-blend-mode: screen;
-    }
-
     .app {
-      width: min(1280px, 100%);
+      width: min(1300px, 100%);
       border: 1px solid var(--line);
       border-radius: 16px;
       background: rgba(5, 13, 29, 0.84);
@@ -88,10 +73,16 @@
       padding: 10px 12px;
     }
 
+    .top-links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .top a {
       text-decoration: none;
       color: #e2f0ff;
-      border: 1px solid rgba(132, 212, 255, 0.34);
+      border: 1px solid rgba(212, 175, 55, 0.34);
       border-radius: 8px;
       padding: 7px 10px;
       background: rgba(8, 21, 46, 0.8);
@@ -110,20 +101,20 @@
       background:
         radial-gradient(600px 260px at 90% 10%, rgba(247, 193, 114, 0.15), transparent 72%),
         rgba(7, 19, 43, 0.76);
-      padding: 13px;
+      padding: 14px;
       display: grid;
-      gap: 8px;
+      gap: 10px;
     }
 
     .hero h1 {
-      font-size: clamp(22px, 2.9vw, 34px);
+      font-size: clamp(22px, 2.9vw, 33px);
       line-height: 1.34;
     }
 
     .hero p {
       color: var(--muted);
       font-size: 14px;
-      line-height: 1.9;
+      line-height: 1.85;
     }
 
     .note {
@@ -133,7 +124,64 @@
       color: #ffe7c4;
       padding: 8px 10px;
       font-size: 13px;
-      line-height: 1.8;
+      line-height: 1.75;
+    }
+
+    .mastery-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      border: 1px solid rgba(212, 175, 55, 0.34);
+      border-radius: 11px;
+      background: rgba(6, 16, 36, 0.84);
+      padding: 9px 11px;
+    }
+
+    .mastery-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge-pill {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 175, 55, 0.38);
+      background: rgba(9, 24, 52, 0.86);
+      color: #d9eeff;
+    }
+
+    .badge-pill.gold {
+      border-color: rgba(247, 193, 114, 0.56);
+      background: rgba(64, 44, 14, 0.48);
+      color: #ffe8bd;
+    }
+
+    .depth-switch {
+      display: inline-flex;
+      border: 1px solid rgba(212, 175, 55, 0.34);
+      border-radius: 9px;
+      overflow: hidden;
+      background: rgba(4, 11, 25, 0.9);
+    }
+
+    .depth-switch button {
+      border: 0;
+      background: transparent;
+      color: #c5e2ff;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .depth-switch button.active {
+      background: rgba(31, 88, 148, 0.92);
+      color: #fff6dc;
     }
 
     .ramadan-box {
@@ -179,7 +227,7 @@
     }
 
     .ramadan-item {
-      border: 1px solid rgba(132, 212, 255, 0.34);
+      border: 1px solid rgba(212, 175, 55, 0.34);
       border-radius: 9px;
       background: rgba(7, 19, 43, 0.72);
       padding: 8px 9px;
@@ -207,7 +255,7 @@
     }
 
     .ramadan-actions button {
-      border: 1px solid rgba(132, 212, 255, 0.38);
+      border: 1px solid rgba(212, 175, 55, 0.38);
       border-radius: 9px;
       padding: 7px 10px;
       background: rgba(7, 19, 43, 0.86);
@@ -228,8 +276,160 @@
       line-height: 1.7;
     }
 
+    .q-filters {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .q-filter-btn {
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      border-radius: 999px;
+      background: rgba(7, 19, 43, 0.85);
+      color: #cde6ff;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .q-filter-btn.active {
+      border-color: rgba(247, 193, 114, 0.72);
+      background: rgba(85, 56, 21, 0.42);
+      color: #ffe8c2;
+    }
+
+    .card.is-hidden {
+      display: none;
+    }
+
+    .visual-lab {
+      border: 1px solid rgba(247, 193, 114, 0.4);
+      border-radius: 12px;
+      background: rgba(5, 14, 30, 0.9);
+      padding: 11px;
+      display: grid;
+      gap: 9px;
+    }
+
+    .vlab-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .vlab-tab {
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      border-radius: 8px;
+      background: rgba(7, 19, 43, 0.82);
+      color: #cce5ff;
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .vlab-tab.active {
+      border-color: rgba(247, 193, 114, 0.72);
+      background: rgba(26, 62, 108, 0.9);
+      color: #fff3d6;
+    }
+
+    #vlabCanvas {
+      width: 100%;
+      height: 205px;
+      border-radius: 10px;
+      background: radial-gradient(circle at center, #0a1b39, #030915 82%);
+      display: block;
+    }
+
+    .vlab-ctrl {
+      display: grid;
+      gap: 5px;
+      font-size: 11.5px;
+      color: #ffe2b3;
+    }
+
+    .vlab-ctrl input[type="range"] {
+      width: 100%;
+      accent-color: #f7c172;
+      cursor: pointer;
+    }
+
+    .vlab-caption {
+      font-size: 12px;
+      color: #b7d4f5;
+      line-height: 1.65;
+    }
+
+    .quest-banner {
+      border: 1px solid rgba(212, 175, 55, 0.34);
+      border-radius: 10px;
+      background: rgba(8, 21, 45, 0.86);
+      padding: 8px 10px;
+      display: grid;
+      gap: 5px;
+    }
+
+    .quest-banner.is-solved {
+      border-color: rgba(131, 255, 190, 0.56);
+      background: rgba(12, 48, 38, 0.44);
+    }
+
+    .quest-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .quest-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffe5a8;
+    }
+
+    .quest-banner.is-solved .quest-title {
+      color: #83ffbe;
+    }
+
+    .quest-desc {
+      font-size: 11.5px;
+      color: #d4e8ff;
+      line-height: 1.6;
+    }
+
+    .quest-hint {
+      font-size: 11.5px;
+      color: #ffde9e;
+      background: rgba(66, 44, 15, 0.38);
+      border: 1px solid rgba(247, 193, 114, 0.35);
+      border-radius: 8px;
+      padding: 5px 8px;
+      line-height: 1.6;
+    }
+
+    .mini-btn {
+      border: 1px solid rgba(212, 175, 55, 0.38);
+      border-radius: 8px;
+      background: rgba(9, 25, 52, 0.9);
+      color: #dff0ff;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mini-btn.gold {
+      border-color: rgba(247, 193, 114, 0.56);
+      background: rgba(68, 46, 15, 0.42);
+      color: #ffe9be;
+    }
+
     .ramadan-plan {
-      border: 1px solid rgba(132, 212, 255, 0.3);
+      border: 1px solid rgba(212, 175, 55, 0.3);
       border-radius: 9px;
       background: rgba(5, 15, 33, 0.74);
       padding: 8px 9px;
@@ -269,7 +469,7 @@
       height: 100%;
       width: 0%;
       border-radius: 999px;
-      background: linear-gradient(90deg, rgba(247, 193, 114, 0.82), rgba(137, 221, 255, 0.82));
+      background: linear-gradient(90deg, rgba(247, 193, 114, 0.82), rgba(212, 175, 55, 0.82));
       transition: width 0.28s ease;
     }
 
@@ -280,7 +480,7 @@
     }
 
     .stat {
-      border: 1px solid rgba(132, 212, 255, 0.34);
+      border: 1px solid rgba(212, 175, 55, 0.34);
       border-radius: 10px;
       background: rgba(7, 19, 43, 0.8);
       padding: 9px 10px;
@@ -303,7 +503,7 @@
 
     .layout {
       display: grid;
-      grid-template-columns: 1.65fr 1fr;
+      grid-template-columns: 1.55fr 1fr;
       gap: 12px;
       align-items: start;
     }
@@ -329,8 +529,20 @@
       color: #f1f8ff;
     }
 
+    .card-epistemic {
+      display: inline-block;
+      width: fit-content;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(247, 193, 114, 0.42);
+      background: rgba(66, 46, 15, 0.34);
+      color: #ffe4af;
+    }
+
     .ayah {
-      border: 1px solid rgba(132, 212, 255, 0.3);
+      border: 1px solid rgba(212, 175, 55, 0.3);
       border-radius: 9px;
       background: rgba(5, 15, 33, 0.8);
       padding: 8px 10px;
@@ -354,20 +566,31 @@
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
+      align-items: center;
     }
 
-    .sources a {
+    .sources a,
+    .card-launch-btn {
       text-decoration: none;
       color: var(--cyan);
-      border: 1px solid rgba(132, 212, 255, 0.34);
+      border: 1px solid rgba(212, 175, 55, 0.34);
       border-radius: 999px;
       padding: 4px 10px;
       background: rgba(5, 16, 35, 0.86);
       font-size: 12px;
+      cursor: pointer;
       transition: border-color 0.18s ease;
     }
 
-    .sources a:hover {
+    .card-launch-btn {
+      border-color: rgba(247, 193, 114, 0.56);
+      color: #ffe6b8;
+      background: rgba(64, 44, 15, 0.38);
+      font-weight: 700;
+    }
+
+    .sources a:hover,
+    .card-launch-btn:hover {
       border-color: rgba(247, 193, 114, 0.76);
     }
 
@@ -388,14 +611,96 @@
     }
 
     .panel h3 {
-      font-size: 18px;
+      font-size: 16px;
       line-height: 1.5;
     }
 
     .panel p {
       color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.75;
+    }
+
+    .mission-list {
+      display: grid;
+      gap: 6px;
+    }
+
+    .mission-row {
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      border-radius: 9px;
+      background: rgba(5, 14, 30, 0.84);
+      padding: 7px 9px;
+      display: grid;
+      gap: 2px;
+    }
+
+    .mission-row.is-done {
+      border-color: rgba(131, 255, 190, 0.45);
+      background: rgba(11, 44, 36, 0.42);
+    }
+
+    .mission-row strong {
+      font-size: 11.5px;
+      color: #ffe3a8;
+    }
+
+    .mission-row.is-done strong {
+      color: #83ffbe;
+    }
+
+    .mission-row span {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .quiz-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .quiz-q {
       font-size: 13px;
-      line-height: 1.85;
+      font-weight: 700;
+      color: #eef6ff;
+      line-height: 1.65;
+    }
+
+    .quiz-opts {
+      display: grid;
+      gap: 6px;
+    }
+
+    .quiz-opt {
+      text-align: right;
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      border-radius: 9px;
+      background: rgba(5, 15, 34, 0.88);
+      color: #e4f2ff;
+      padding: 7px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .quiz-opt.is-correct {
+      border-color: rgba(131, 255, 190, 0.8);
+      background: rgba(14, 68, 48, 0.56);
+    }
+
+    .quiz-opt.is-wrong {
+      border-color: rgba(255, 132, 132, 0.8);
+      background: rgba(84, 22, 28, 0.56);
+    }
+
+    .quiz-feedback {
+      font-size: 12px;
+      color: #b8dcff;
+      line-height: 1.6;
     }
 
     .steps {
@@ -404,13 +709,13 @@
     }
 
     .step {
-      border: 1px solid rgba(132, 212, 255, 0.29);
+      border: 1px solid rgba(212, 175, 55, 0.29);
       border-radius: 9px;
       background: rgba(5, 15, 33, 0.84);
       padding: 8px;
-      font-size: 13px;
+      font-size: 12.5px;
       color: #c4ddf9;
-      line-height: 1.75;
+      line-height: 1.7;
     }
 
     .links {
@@ -421,7 +726,7 @@
     .links a {
       text-decoration: none;
       color: #d6ecff;
-      border: 1px solid rgba(132, 212, 255, 0.3);
+      border: 1px solid rgba(212, 175, 55, 0.3);
       border-radius: 8px;
       padding: 7px 9px;
       background: rgba(5, 15, 33, 0.84);
@@ -440,22 +745,41 @@
     }
   </style>
 </head>
-<body>
+<body class="dz-identity-body">
   <section class="app">
     <div class="top">
-      <a href="./index.html">العودة للرئيسية</a>
-      <strong>Astronomy DZ / Quran & Astronomy</strong>
+      <div class="top-links">
+        <a href="./index.html">العودة للرئيسية</a>
+        <a href="./astrophysics-lab.html">الفيزياء الفلكية</a>
+        <a href="./scholars.html">مستكشفو السماء</a>
+        <a href="./orbit.html">محاكاة المدارات</a>
+      </div>
+      <div class="dz-crest-badge" style="padding:5px 11px;">
+        <img class="dz-crest-avatar" src="./assets/images/astro-dz-identity.jpg" alt="Astronomy DZ Crest" style="width:30px;height:30px;" />
+        <span class="dz-crest-wordmark" style="font-size:12px;">ASTRONOMY DZ</span>
+      </div>
     </div>
 
     <section class="hero">
-      <h1>روابط معرفية بين القرآن الكريم وعلم الفلك</h1>
+      <h1>روابط معرفية وتجارب كونية بين القرآن الكريم وعلم الفلك</h1>
       <p>
-        هذه الواجهة تقدم ربطًا معرفيًا: نص قرآني + ملاحظة فلكية حديثة + مصدر ويب مباشر. الهدف تعليمي
-        وتدبري، مع الحفاظ على أن التفسير التفصيلي للآيات يرجع لأهل التفسير.
+        انتقل من القراءة إلى المعاينة الفيزيائية المباشرة: كل محور يرتبط بآية كريمة وبمحاكاة علمية حية من 6 مختبرات (القمر والمنازل، توازن المدارات، الليل والنهار، الدرع الجوي والشهب، زمن الضوء، والانزياح الأحمر لتوسع الكون).
       </p>
       <div class="note">
-        ملاحظة منهجية: المحتوى أدناه يعرض "تقاطعات معرفية" بين النص والكون، وليس حكمًا نهائيًا على المعنى التفسيري.
+        ملاحظة منهجية: نميّز بوضوح بين «الظاهرة الكونية الرصدية» و«القراءة التدبرية المعاصرة»، ويبقى التفسير التفصيلي من اختصاص أهل التفسير.
       </div>
+
+      <div class="mastery-bar">
+        <div class="mastery-badges">
+          <span class="badge-pill gold" id="quranRankBadge">الرتبة: متأمّل في آفاق السماء</span>
+          <span class="badge-pill" id="quranXpBadge">النقاط المعرفية: 0 XP</span>
+        </div>
+        <div class="depth-switch" id="quranDepthSwitch" role="group" aria-label="مستوى العرض العلمي">
+          <button type="button" class="active" data-depth="simple">تأمل مبسط</button>
+          <button type="button" data-depth="deep">تعمق فيزيائي</button>
+        </div>
+      </div>
+
       <div class="ramadan-box" id="ramadanBox">
         <div class="ramadan-head">
           <strong>نافذة رمضانية فلكية</strong>
@@ -466,13 +790,12 @@
             <span>التاريخ الهجري (تقريبي)</span>
             <strong id="ramadanHijri">--</strong>
           </div>
-          <div class="ramadan-item">
-            <span>طور القمر الليلة</span>
-            <strong id="ramadanMoon">--</strong>
-          </div>
-          <div class="ramadan-item">
-            <span>نسبة الإضاءة القمرية</span>
-            <strong id="ramadanIllum">--</strong>
+          <div class="ramadan-item" style="display:flex; align-items:center; gap:10px;">
+            <canvas id="ramadanMoonCanvas" width="44" height="44" style="border-radius:50%; flex-shrink:0;"></canvas>
+            <div style="display:grid; gap:2px;">
+              <span>طور القمر ونسبة الإضاءة</span>
+              <strong><span id="ramadanMoon">--</span> (<span id="ramadanIllum">--</span>)</strong>
+            </div>
           </div>
         </div>
         <div class="ramadan-plan">
@@ -491,6 +814,7 @@
         </div>
         <div class="ramadan-subnote">يعتمد التقويم هنا على الحساب الفلكي (Hijri civil) وقد يختلف يومًا عن الإعلان المحلي.</div>
       </div>
+
       <div class="hud">
         <div class="stat">
           <div class="v" data-count="13">0</div>
@@ -502,13 +826,21 @@
         </div>
         <div class="stat">
           <div class="v" data-count="13">0</div>
-          <div class="k">بطاقات ربط فلكي تربط النص بالظاهرة</div>
+          <div class="k">بطاقات مرتبطة بمختبر 6 محاكيات</div>
         </div>
       </div>
     </section>
 
     <section class="layout">
-      <div class="cards">
+      <div>
+        <div class="q-filters" id="quranFilters" aria-label="تصفية المحاور">
+          <button type="button" class="q-filter-btn active" data-topic="all">الكل (13)</button>
+          <button type="button" class="q-filter-btn" data-topic="cosmos">الكون والمدارات</button>
+          <button type="button" class="q-filter-btn" data-topic="sunmoon">الشمس والقمر</button>
+          <button type="button" class="q-filter-btn" data-topic="earth">الأرض والغلاف</button>
+          <button type="button" class="q-filter-btn" data-topic="stars">النجوم والشهب</button>
+        </div>
+        <div class="cards">
         <article class="card">
           <h2>1) اتساع الكون</h2>
           <p class="ayah">
@@ -724,17 +1056,98 @@
           </div>
         </article>
       </div>
+      </div>
 
       <aside class="panel">
+        <!-- Upgraded 6-Mode Visual Contemplation Lab -->
+        <div class="visual-lab" id="visualLab">
+          <h3>🔭 مختبر التأمل البصري التفاعلي (6 أنظمة)</h3>
+          <div class="vlab-tabs" id="vlabTabs">
+            <button type="button" class="vlab-tab active" data-mode="moon">أطوار القمر</button>
+            <button type="button" class="vlab-tab" data-mode="orbit">اتزان الفلك</button>
+            <button type="button" class="vlab-tab" data-mode="daynight">الليل والنهار</button>
+            <button type="button" class="vlab-tab" data-mode="shield">السقف والشهب</button>
+            <button type="button" class="vlab-tab" data-mode="lighttime">مواقع النجوم</button>
+            <button type="button" class="vlab-tab" data-mode="expand">اتساع الكون</button>
+          </div>
+
+          <div class="quest-banner" id="vlabQuestBanner">
+            <div class="quest-head">
+              <span class="quest-title">🎯 تحدّي هذا المختبر</span>
+              <button type="button" class="mini-btn" data-vlab-hint="q_moon_cradle">💡 تلميح</button>
+            </div>
+            <div class="quest-desc">حرّك المختبر لإتمام التجربة العلمية.</div>
+            <div class="quest-hint" hidden></div>
+          </div>
+
+          <canvas id="vlabCanvas" width="360" height="205"></canvas>
+
+          <div class="vlab-ctrl" id="vlabMoonSliderWrap">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span>عمر القمر: <strong id="vlabMoonDayLabel">يوم 7</strong></span>
+              <button type="button" class="mini-btn" id="vlabMoonSyncBtn">📅 قمر الليلة</button>
+            </div>
+            <input id="vlabMoonSlider" type="range" min="0" max="29.5" step="0.25" value="7" />
+          </div>
+
+          <div class="vlab-ctrl" id="vlabOrbitWrap" style="display:none;">
+            <span>السرعة المدارية المماسية: <strong id="vlabOrbitVal">1.00×</strong></span>
+            <input id="vlabOrbitSlider" type="range" min="0.45" max="1.55" step="0.02" value="1.00" />
+          </div>
+
+          <div class="vlab-ctrl" id="vlabDayWrap" style="display:none;">
+            <span>سرعة دوران الأرض: <strong id="vlabDaySpeedVal">1.0×</strong></span>
+            <input id="vlabDaySpeedSlider" type="range" min="0.2" max="3.0" step="0.1" value="1.0" />
+          </div>
+
+          <div class="vlab-ctrl" id="vlabShieldWrap" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span>كثافة الغلاف والأوزون: <strong id="vlabShieldVal">90%</strong></span>
+              <button type="button" class="mini-btn gold" id="vlabMeteorBtn">☄️ إطلاق موجة شهب</button>
+            </div>
+            <input id="vlabShieldSlider" type="range" min="0" max="100" step="5" value="90" />
+          </div>
+
+          <div class="vlab-ctrl" id="vlabLightWrap" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span>بُعد النجم: <strong id="vlabLightDistVal">25 سنة ضوئية</strong></span>
+              <button type="button" class="mini-btn" id="vlabLightPulseBtn">✨ أرسل نبضة ضوء</button>
+            </div>
+            <input id="vlabLightDistSlider" type="range" min="4" max="100" step="1" value="25" />
+          </div>
+
+          <div class="vlab-ctrl" id="vlabExpandWrap" style="display:none;">
+            <span>معامل توسع الكون a(t): <strong id="vlabExpandVal">1.60×</strong></span>
+            <input id="vlabExpandSlider" type="range" min="1.0" max="3.2" step="0.05" value="1.60" />
+          </div>
+
+          <div class="vlab-caption" id="vlabCaption"></div>
+        </div>
+
+        <!-- Contemplative Exploration Quests Ledger -->
+        <h3>🧭 تجارب التأمل المنجزة</h3>
+        <div class="vlab-caption" id="quranMissionsSummary">تجارب الاستكشاف المنجزة: 0 / 4</div>
+        <div class="mission-list" id="quranMissionList"></div>
+
+        <!-- Contemplative Quiz + Endless Generator -->
+        <h3>🏆 تحدّي الفهم والتدبّر</h3>
+        <div class="quiz-meta">
+          <span id="qQuizCount">السؤال 1 / 4</span>
+          <span id="qQuizScore">النقاط: 0</span>
+        </div>
+        <div class="quiz-q" id="qQuizQuestion">--</div>
+        <div class="quiz-opts" id="qQuizOptions"></div>
+        <div class="quiz-feedback" id="qQuizFeedback">اختر التفسير العلمي الأدق:</div>
+        <div style="display:flex; gap:7px; flex-wrap:wrap;">
+          <button type="button" class="mini-btn" id="qQuizNextBtn">السؤال التالي ↺</button>
+          <button type="button" class="mini-btn gold" id="qQuizGenBtn">🎲 تحدٍّ كوني جديد</button>
+        </div>
+
         <h3>كيف تقرأ هذه الصفحة؟</h3>
-        <p>
-          المنهج داخل الواجهة: نبدأ بالآية، ثم نضيف حقيقة فلكية من مصدر ويب موثوق، ثم نفسّر العلاقة على أنها
-          تقاطع معرفي يساعد الطالب على الفهم العلمي والتدبر.
-        </p>
         <div class="steps">
-          <div class="step">1) اقرأ الآية في سياقها (السورة والآيات قبلها وبعدها).</div>
-          <div class="step">2) راجع الحقيقة الفلكية المرتبطة بها من رابط NASA.</div>
-          <div class="step">3) استخدم البوت الفلكي لطلب شرح رياضي أعمق (قيم، سرعات، مدارات).</div>
+          <div class="step">1) اقرأ الآية في سياقها، واضغط «🔭 محاكاة هذه الظاهرة» لتشاهدها تفاعلياً.</div>
+          <div class="step">2) بدّل بين «تأمل مبسط» و«تعمق فيزيائي» لمعرفة المعادلات خلف الظاهرة.</div>
+          <div class="step">3) راجع روابط NASA الموثقة تحت كل بطاقة.</div>
         </div>
         <h3>روابط مرجعية سريعة</h3>
         <div class="links">
@@ -746,274 +1159,7 @@
     </section>
   </section>
 
-  <script>
-    (() => {
-      const PROGRESS_KEY = "adz_ramadan_progress_v1";
-      const KHATMA_KEY = "adz_ramadan_khatma_day_v1";
-      const cards = [...document.querySelectorAll(".cards .card")];
-      const stats = [...document.querySelectorAll("[data-count]")];
-      const ramadanBadge = document.getElementById("ramadanBadge");
-      const ramadanHijri = document.getElementById("ramadanHijri");
-      const ramadanMoon = document.getElementById("ramadanMoon");
-      const ramadanIllum = document.getElementById("ramadanIllum");
-      const ramadanPlanDay = document.getElementById("ramadanPlanDay");
-      const ramadanPlanProgress = document.getElementById("ramadanPlanProgress");
-      const ramadanPlanHint = document.getElementById("ramadanPlanHint");
-      const dailyBtn = document.getElementById("ramadanDailyBtn");
-      const doneBtn = document.getElementById("ramadanDoneBtn");
-      const continueBtn = document.getElementById("ramadanContinueBtn");
-      const resetBtn = document.getElementById("ramadanResetBtn");
-
-      function toLatinDigits(value) {
-        return (value || "")
-          .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
-          .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
-      }
-
-      function animateCount(item, target) {
-        const start = performance.now();
-        const duration = 850;
-        const tick = (now) => {
-          const p = Math.min((now - start) / duration, 1);
-          item.textContent = Math.floor(target * p).toLocaleString("ar-DZ");
-          if (p < 1) requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-      }
-
-      function refreshHud() {
-        const cardCount = cards.length;
-        const linksCount = document.querySelectorAll(".cards .sources a").length;
-        if (stats[0]) stats[0].dataset.count = String(cardCount);
-        if (stats[1]) stats[1].dataset.count = String(linksCount);
-        if (stats[2]) stats[2].dataset.count = String(cardCount);
-        stats.forEach((item) => animateCount(item, Number(item.dataset.count || "0")));
-      }
-
-      function readProgress() {
-        try {
-          const raw = localStorage.getItem(PROGRESS_KEY);
-          const parsed = Number(raw);
-          return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
-        } catch {
-          return 0;
-        }
-      }
-
-      function saveProgress(nextIndex) {
-        try {
-          localStorage.setItem(PROGRESS_KEY, String(nextIndex));
-        } catch {
-          // Ignore storage restrictions.
-        }
-      }
-
-      function clampKhatmaDay(day) {
-        return Math.min(30, Math.max(1, Number(day) || 1));
-      }
-
-      function readKhatmaDay(defaultDay = 1) {
-        try {
-          const raw = localStorage.getItem(KHATMA_KEY);
-          const parsed = Number(raw);
-          if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 30) return parsed;
-        } catch {
-          // Ignore storage restrictions.
-        }
-        return clampKhatmaDay(defaultDay);
-      }
-
-      function saveKhatmaDay(day) {
-        try {
-          localStorage.setItem(KHATMA_KEY, String(clampKhatmaDay(day)));
-        } catch {
-          // Ignore storage restrictions.
-        }
-      }
-
-      function hasKhatmaDay() {
-        try {
-          return localStorage.getItem(KHATMA_KEY) !== null;
-        } catch {
-          return false;
-        }
-      }
-
-      function focusCard(index, save = true) {
-        if (!cards.length) return;
-        const safeIndex = ((index % cards.length) + cards.length) % cards.length;
-        cards.forEach((card) => card.classList.remove("ramadan-focus"));
-        const target = cards[safeIndex];
-        if (!target) return;
-        target.classList.add("ramadan-focus");
-        target.scrollIntoView({ behavior: "smooth", block: "center" });
-        if (save) saveProgress(safeIndex + 1);
-      }
-
-      function partNumber(parts, type) {
-        const raw = parts.find((p) => p.type === type)?.value || "";
-        const n = Number(toLatinDigits(raw).replace(/[^\d-]/g, ""));
-        return Number.isFinite(n) ? n : 0;
-      }
-
-      function getHijri(date = new Date()) {
-        try {
-          const arFormatter = new Intl.DateTimeFormat("ar-SA-u-ca-islamic", {
-            day: "numeric",
-            month: "long",
-            year: "numeric"
-          });
-          const enFormatter = new Intl.DateTimeFormat("en-u-ca-islamic", {
-            day: "numeric",
-            month: "numeric",
-            year: "numeric"
-          });
-          const parts = enFormatter.formatToParts(date);
-          return {
-            day: partNumber(parts, "day"),
-            month: partNumber(parts, "month"),
-            year: partNumber(parts, "year"),
-            text: arFormatter.format(date)
-          };
-        } catch {
-          return {
-            day: 0,
-            month: 0,
-            year: 0,
-            text: "غير متاح في هذا المتصفح"
-          };
-        }
-      }
-
-      function daysUntilNextRamadan() {
-        const today = new Date();
-        for (let i = 0; i <= 390; i += 1) {
-          const d = new Date(today.getTime() + i * 86400000);
-          const h = getHijri(d);
-          if (h.month === 9 && h.day === 1) return i;
-        }
-        return null;
-      }
-
-      function moonPhaseInfo(date = new Date()) {
-        const synodic = 29.530588853;
-        const knownNewMoonMs = Date.UTC(2000, 0, 6, 18, 14, 0);
-        let age = ((date.getTime() - knownNewMoonMs) / 86400000) % synodic;
-        if (age < 0) age += synodic;
-        const illumination = Math.round(((1 - Math.cos((2 * Math.PI * age) / synodic)) / 2) * 100);
-
-        let phase = "محاق";
-        if (age >= 1.85 && age < 5.54) phase = "هلال متزايد";
-        else if (age >= 5.54 && age < 9.23) phase = "تربيع أول";
-        else if (age >= 9.23 && age < 12.92) phase = "أحدب متزايد";
-        else if (age >= 12.92 && age < 16.61) phase = "بدر";
-        else if (age >= 16.61 && age < 20.30) phase = "أحدب متناقص";
-        else if (age >= 20.30 && age < 23.99) phase = "تربيع أخير";
-        else if (age >= 23.99 && age < 27.68) phase = "هلال متناقص";
-        return { phase, illumination };
-      }
-
-      function renderRamadanBox() {
-        const hijri = getHijri(new Date());
-        if (!ramadanBadge || !ramadanHijri || !ramadanMoon || !ramadanIllum) return hijri;
-        const now = new Date();
-        const moon = moonPhaseInfo(now);
-        const days = daysUntilNextRamadan();
-        ramadanHijri.textContent = hijri.text;
-        ramadanMoon.textContent = moon.phase;
-        ramadanIllum.textContent = `${moon.illumination.toLocaleString("ar-DZ")}%`;
-
-        if (hijri.month === 9) {
-          ramadanBadge.textContent = `رمضان: اليوم ${hijri.day.toLocaleString("ar-DZ")}`;
-        } else if (Number.isFinite(days)) {
-          ramadanBadge.textContent = `متبقي تقريبًا ${days.toLocaleString("ar-DZ")} يوم لرمضان`;
-        } else {
-          ramadanBadge.textContent = "وضع رمضان الفلكي جاهز";
-        }
-        return hijri;
-      }
-
-      function dayToCardIndex(day) {
-        if (!cards.length) return 0;
-        return (clampKhatmaDay(day) - 1) % cards.length;
-      }
-
-      function cardTitle(index) {
-        const title = cards[index]?.querySelector("h2")?.textContent?.trim();
-        return title || `بطاقة ${index + 1}`;
-      }
-
-      function ensureInitialKhatmaDay(hijri) {
-        if (hasKhatmaDay()) return;
-        if (hijri?.month === 9 && hijri?.day >= 1 && hijri?.day <= 30) {
-          saveKhatmaDay(hijri.day);
-          return;
-        }
-        saveKhatmaDay(1);
-      }
-
-      function renderKhatmaPlan(hijri = getHijri(new Date())) {
-        const fallback = (hijri?.month === 9 && hijri?.day >= 1 && hijri?.day <= 30) ? hijri.day : 1;
-        const day = readKhatmaDay(fallback);
-        const index = dayToCardIndex(day);
-        const progressPct = Math.round((day / 30) * 100);
-        if (ramadanPlanDay) {
-          ramadanPlanDay.textContent = `اليوم ${day.toLocaleString("ar-DZ")} / 30`;
-        }
-        if (ramadanPlanProgress) {
-          ramadanPlanProgress.style.width = `${Math.max(2, progressPct)}%`;
-        }
-        if (ramadanPlanHint) {
-          const title = cardTitle(index);
-          ramadanPlanHint.textContent = `ورد اليوم: ${title}`;
-        }
-      }
-
-      function dailyCardIndex(hijri = getHijri(new Date())) {
-        const fallback = (hijri.month === 9 && hijri.day >= 1 && hijri.day <= 30) ? hijri.day : 1;
-        return dayToCardIndex(readKhatmaDay(fallback));
-      }
-
-      if (dailyBtn) {
-        dailyBtn.addEventListener("click", () => {
-          focusCard(dailyCardIndex(), true);
-        });
-      }
-
-      if (doneBtn) {
-        doneBtn.addEventListener("click", () => {
-          const current = readKhatmaDay(1);
-          const next = current >= 30 ? 30 : current + 1;
-          saveKhatmaDay(next);
-          renderKhatmaPlan();
-          focusCard(dayToCardIndex(next), true);
-          if (ramadanBadge && next === 30) {
-            ramadanBadge.textContent = "مبارك! وصلت لليوم 30 من الخطة الرمضانية";
-          }
-        });
-      }
-
-      if (continueBtn) {
-        continueBtn.addEventListener("click", () => {
-          const next = readProgress() % Math.max(cards.length, 1);
-          focusCard(next, true);
-        });
-      }
-
-      if (resetBtn) {
-        resetBtn.addEventListener("click", () => {
-          saveKhatmaDay(1);
-          renderKhatmaPlan();
-          focusCard(0, true);
-        });
-      }
-
-      refreshHud();
-      const hijriNow = renderRamadanBox();
-      ensureInitialKhatmaDay(hijriNow);
-      renderKhatmaPlan(hijriNow);
-    })();
-  </script>
+  <script src="./quran.js"></script>
   <script src="./pwa-register.js"></script>
 </body>
 </html>

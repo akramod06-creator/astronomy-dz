@@ -1,5 +1,6 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -14,23 +15,24 @@
       }
     })();
   </script>
-  <meta name="theme-color" content="#0d274c" />
+  <meta name="theme-color" content="#070b14" />
   <title>مرصد النظام الشمسي | Astronomy DZ</title>
+  <link rel="stylesheet" href="./identity-theme.css" />
   <style>
     :root {
-      --bg-0: #02050d;
-      --bg-1: #0a1730;
-      --panel: rgba(8, 18, 38, 0.88);
-      --line: rgba(129, 186, 255, 0.24);
-      --text: #e4f0ff;
-      --muted: #9bb2d9;
-      --accent: #77cbff;
-      --hud-glass: rgba(7, 16, 32, 0.46);
-      --hud-glass-strong: rgba(8, 18, 36, 0.62);
-      --hud-line: rgba(141, 201, 255, 0.22);
-      --icon-bg-a: rgba(18, 55, 104, 0.36);
-      --icon-bg-b: rgba(13, 39, 76, 0.24);
-      --icon-line: rgba(149, 210, 255, 0.36);
+      --bg-0: #020305;
+      --bg-1: #070b14;
+      --panel: rgba(7, 10, 16, 0.88);
+      --line: rgba(212, 175, 55, 0.24);
+      --text: #fff6e5;
+      --muted: #b8a682;
+      --accent: #d4af37;
+      --hud-glass: rgba(10, 14, 20, 0.46);
+      --hud-glass-strong: rgba(12, 16, 24, 0.62);
+      --hud-line: rgba(212, 175, 55, 0.22);
+      --icon-bg-a: rgba(212, 175, 55, 0.15);
+      --icon-bg-b: rgba(212, 175, 55, 0.08);
+      --icon-line: rgba(212, 175, 55, 0.36);
     }
 
     * {
@@ -44,8 +46,8 @@
       min-height: 100vh;
       color: var(--text);
       background:
-        radial-gradient(1300px 900px at 20% 8%, rgba(33, 69, 150, 0.3), transparent 66%),
-        radial-gradient(900px 700px at 90% 90%, rgba(24, 109, 141, 0.25), transparent 65%),
+        radial-gradient(1300px 900px at 20% 8%, rgba(212, 175, 55, 0.15), transparent 66%),
+        radial-gradient(900px 700px at 90% 90%, rgba(212, 175, 55, 0.1), transparent 65%),
         linear-gradient(170deg, var(--bg-1), var(--bg-0) 64%);
       display: grid;
       place-items: center;
@@ -72,6 +74,45 @@
       grid-template-rows: auto auto auto auto 1fr;
       gap: 14px;
       padding: 16px;
+      max-height: min(94vh, 1060px);
+      overflow: auto;
+      transition: width 0.25s ease, opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-toggle {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--hud-line);
+      background: rgba(12, 24, 48, 0.7);
+      color: #e7f3ff;
+      font-size: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 0 1px rgba(212, 175, 55, 0.2);
+    }
+
+    .panel.collapsed {
+      width: 90px;
+      padding: 16px 10px;
+      opacity: 0.96;
+    }
+
+    .panel.collapsed>*:not(.panel-header) {
+      display: none !important;
+    }
+
+    .panel.collapsed .panel-header {
+      justify-content: center;
+      border-bottom: 0;
     }
 
     .title {
@@ -229,6 +270,455 @@
       background: linear-gradient(180deg, #24547c, #1a3e61);
     }
 
+    .hero-visit-btn {
+      grid-column: 1 / -1;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      border-radius: 8px;
+      border: 1px solid rgba(80, 210, 255, 0.65);
+      background: linear-gradient(135deg, rgba(16, 92, 168, 0.95), rgba(76, 32, 128, 0.95));
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(50, 180, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: all 0.22s ease-in-out;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    }
+
+    .hero-visit-btn:hover {
+      transform: translateY(-1px);
+      background: linear-gradient(135deg, rgba(22, 115, 210, 0.98), rgba(98, 42, 160, 0.98));
+      box-shadow: 0 0 22px rgba(80, 210, 255, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    }
+
+    .hero-visit-btn.is-visiting {
+      background: linear-gradient(135deg, rgba(200, 40, 40, 0.95), rgba(140, 20, 60, 0.95)) !important;
+      border-color: rgba(255, 120, 120, 0.8) !important;
+      box-shadow: 0 0 20px rgba(255, 70, 70, 0.5) !important;
+    }
+
+    .expedition-hud {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 45;
+      pointer-events: auto;
+      max-width: calc(100% - 20px);
+      width: min(620px, calc(100% - 20px));
+    }
+
+    .expedition-badge {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding: 10px 16px;
+      background: rgba(10, 16, 28, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(100, 200, 255, 0.45);
+      border-radius: 22px;
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.65), 0 0 20px rgba(50, 160, 255, 0.25);
+    }
+
+    .expedition-indicator {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 10px #34d399;
+      animation: pulse-dot 1.8s infinite ease-in-out;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulse-dot {
+
+      0%,
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+
+      50% {
+        transform: scale(1.35);
+        opacity: 0.6;
+      }
+    }
+
+    .expedition-info {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 180px;
+      min-width: 150px;
+      gap: 2px;
+      text-align: right;
+    }
+
+    .expedition-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #e6f6ff;
+      letter-spacing: 0.3px;
+    }
+
+    .expedition-subtitle {
+      font-size: 11.5px;
+      color: #93c5fd;
+      opacity: 0.9;
+    }
+
+    .expedition-return-btn {
+      padding: 6px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(220, 50, 50, 0.85), rgba(160, 30, 40, 0.85));
+      border: 1px solid rgba(255, 120, 120, 0.6);
+      color: #ffffff;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .expedition-return-btn:hover {
+      background: linear-gradient(135deg, rgba(240, 60, 60, 1), rgba(180, 40, 50, 1));
+      box-shadow: 0 0 12px rgba(255, 80, 80, 0.5);
+      transform: scale(1.03);
+    }
+
+    .jupiter-dive-control {
+      margin-top: 10px;
+      padding: 10px 14px;
+      background: rgba(12, 18, 30, 0.92);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(245, 140, 60, 0.45);
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7), 0 0 20px rgba(230, 95, 30, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      animation: fadeInSlide 0.3s ease-out;
+    }
+
+    @keyframes fadeInSlide {
+      from {
+        opacity: 0;
+        transform: translateY(-8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .dive-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 11.5px;
+    }
+
+    .dive-title {
+      font-weight: 700;
+      color: #ffb37a;
+    }
+
+    .dive-stats {
+      color: #ffd8ba;
+      font-family: monospace;
+      font-size: 11px;
+      background: rgba(255, 120, 40, 0.15);
+      padding: 2px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 140, 60, 0.3);
+    }
+
+    .dive-buttons-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .dive-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 6px 4px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      color: #e2e8f0;
+      cursor: pointer;
+      font-size: 10.5px;
+      transition: all 0.2s ease;
+      text-align: center;
+    }
+
+    .dive-btn:hover {
+      background: rgba(255, 140, 60, 0.2);
+      border-color: rgba(255, 140, 60, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .dive-btn.is-active {
+      background: linear-gradient(135deg, rgba(230, 95, 30, 0.45), rgba(180, 50, 15, 0.65));
+      border-color: #ff8533;
+      box-shadow: 0 0 12px rgba(255, 110, 30, 0.45);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .dive-btn-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-bottom: 2px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    body.in-world-experience .hud-top,
+    body.in-world-experience .bottom-sheet {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .world-visor-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      opacity: 0;
+      transition: opacity 0.35s ease, box-shadow 0.35s ease, background 0.35s ease;
+    }
+
+    .world-visor-overlay.is-lost {
+      background:
+        radial-gradient(circle at center, rgba(25, 4, 6, 0.04) 56%, rgba(220, 38, 38, 0.42) 100%) !important;
+      opacity: 1 !important;
+    }
+
+    .expedition-compact-btn {
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 16px;
+      background: rgba(18, 42, 74, 0.85);
+      border: 1px solid rgba(110, 200, 255, 0.35);
+      color: #cce9ff;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .world-survival-card {
+      margin-top: 8px;
+      padding: 10px 12px;
+      background: rgba(8, 15, 28, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(112, 204, 255, 0.36);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+      max-height: min(56vh, calc(100vh - 205px));
+      overflow-y: auto;
+      display: grid;
+      gap: 8px;
+      width: min(460px, 100%);
+    }
+
+    .survival-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .survival-metric {
+      background: rgba(16, 30, 52, 0.72);
+      border: 1px solid rgba(120, 195, 255, 0.2);
+      border-radius: 10px;
+      padding: 5px 6px;
+      text-align: center;
+      display: grid;
+      gap: 2px;
+    }
+
+    .survival-metric span {
+      font-size: 9.5px;
+      color: #8eb3d8;
+    }
+
+    .survival-metric strong {
+      font-size: 11px;
+      color: #eef7ff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .survival-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .survival-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(120, 210, 255, 0.4);
+      background: rgba(20, 60, 96, 0.65);
+      color: #d7f2ff;
+      white-space: nowrap;
+    }
+
+    .survival-badge.level-safe {
+      background: rgba(16, 120, 82, 0.45);
+      border-color: rgba(52, 211, 153, 0.6);
+      color: #a7f3d0;
+    }
+
+    .survival-badge.level-caution {
+      background: rgba(160, 105, 18, 0.45);
+      border-color: rgba(251, 191, 36, 0.6);
+      color: #fde68a;
+    }
+
+    .survival-badge.level-danger {
+      background: rgba(175, 72, 22, 0.5);
+      border-color: rgba(251, 146, 60, 0.65);
+      color: #fed7aa;
+    }
+
+    .survival-badge.level-critical {
+      background: rgba(168, 28, 38, 0.6);
+      border-color: rgba(248, 113, 113, 0.72);
+      color: #fecaca;
+    }
+
+    .hull-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .hull-label {
+      font-size: 10.5px;
+      color: #b7d6f5;
+      white-space: nowrap;
+    }
+
+    .hull-track {
+      flex: 1;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .hull-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #34d399, #38bdf8);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .survival-summary {
+      font-size: 11px;
+      line-height: 1.5;
+      color: #c8e3ff;
+    }
+
+    .survival-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .survival-actions button {
+      padding: 5px 10px;
+      font-size: 11px;
+      border-radius: 10px;
+      background: rgba(20, 48, 84, 0.85);
+      border: 1px solid rgba(120, 200, 255, 0.35);
+      color: #e4f3ff;
+      cursor: pointer;
+    }
+
+    .survival-actions button.is-active {
+      background: rgba(28, 112, 168, 0.85);
+      border-color: #7cd4ff;
+    }
+
+    .survival-actions button.repair-btn {
+      background: linear-gradient(135deg, rgba(220, 82, 32, 0.9), rgba(168, 42, 24, 0.9));
+      border-color: rgba(255, 160, 120, 0.65);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    @media (max-width: 640px) {
+      .expedition-hud {
+        top: 8px;
+        width: calc(100% - 14px);
+        max-width: calc(100% - 14px);
+      }
+
+      .expedition-badge {
+        padding: 7px 11px;
+        gap: 8px;
+      }
+
+      .expedition-title {
+        font-size: 12px;
+      }
+
+      .expedition-subtitle {
+        font-size: 10px;
+      }
+
+      .world-survival-card {
+        padding: 8px 9px;
+        gap: 6px;
+      }
+
+      .survival-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .dive-buttons-row {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .dive-btn-name {
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    .dive-btn-bar {
+      font-size: 9.5px;
+      color: #ffc499;
+      opacity: 0.85;
+    }
+
     .ghost-btn {
       border-style: dashed;
       border-color: rgba(142, 208, 255, 0.38);
@@ -278,10 +768,79 @@
 
     .viewport {
       position: relative;
+      min-width: 0;
+      min-height: 640px;
       background:
         radial-gradient(circle at 45% 40%, rgba(36, 57, 110, 0.36), transparent 54%),
         radial-gradient(circle at 65% 25%, rgba(38, 102, 132, 0.2), transparent 62%),
         #040812;
+    }
+
+    .loading-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: grid;
+      place-items: center;
+      padding: 22px;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(73, 138, 190, 0.22), transparent 42%),
+        rgba(2, 6, 15, 0.82);
+      color: #e7f3ff;
+      text-align: center;
+      transition: opacity 0.22s ease, visibility 0.22s ease;
+    }
+
+    .loading-screen.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loading-box {
+      display: grid;
+      gap: 12px;
+      width: min(340px, 92vw);
+      justify-items: center;
+    }
+
+    .loading-orbit {
+      width: 86px;
+      aspect-ratio: 1;
+      border: 1px solid rgba(141, 201, 255, 0.42);
+      border-radius: 50%;
+      position: relative;
+      animation: spin 1.8s linear infinite;
+    }
+
+    .loading-orbit::after {
+      content: "";
+      position: absolute;
+      width: 12px;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      top: -6px;
+      left: calc(50% - 6px);
+      background: #8edcff;
+      box-shadow: 0 0 18px rgba(142, 220, 255, 0.9);
+    }
+
+    .loading-title {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .loading-status {
+      min-height: 22px;
+      color: #afd0f6;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
     }
 
     canvas {
@@ -295,19 +854,220 @@
       cursor: grabbing;
     }
 
-    .overlay {
+    .bottom-sheet {
+      position: absolute;
+      right: 18px;
+      bottom: 18px;
+      left: 18px;
+      z-index: 8;
+      background: rgba(8, 17, 30, 0.7);
+      border: 1px solid rgba(158, 214, 255, 0.24);
+      border-radius: 18px;
+      backdrop-filter: blur(16px) saturate(1.2);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+      padding: 14px 16px 16px;
+      transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+
+    .bottom-sheet.collapsed {
+      transform: translateY(calc(100% - 52px));
+      opacity: 0.96;
+    }
+
+    .sheet-handle {
+      width: 64px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(171, 218, 255, 0.4);
+      margin: 0 auto 12px;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 10px;
+    }
+
+    .sheet-label {
+      font-size: 11px;
+      color: #9ac7ff;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .sheet-title {
+      font-size: clamp(1.08rem, 1.4vw, 1.5rem);
+      font-weight: 700;
+      color: #eef7ff;
+    }
+
+    .sheet-meta {
+      color: #b7d7ff;
+      font-size: 12px;
+      margin-bottom: 12px;
+      opacity: 0.88;
+    }
+
+    .sheet-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(110px, 1fr));
+      gap: 10px;
+    }
+
+    .sheet-stat {
+      background: rgba(12, 24, 46, 0.5);
+      border: 1px solid rgba(143, 207, 255, 0.22);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .sheet-stat span {
+      font-size: 11px;
+      color: #9cc2ee;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .sheet-stat strong {
+      font-size: 13px;
+      color: #ebf6ff;
+      font-weight: 700;
+    }
+
+    .sheet-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .sheet-actions button {
+      min-width: 110px;
+    }
+
+    .travel-hud {
+      position: absolute;
+      top: 74px;
+      left: 50%;
+      z-index: 10;
+      width: min(390px, calc(100% - 28px));
+      transform: translateX(-50%);
+      display: grid;
+      gap: 8px;
+      padding: 11px 13px;
+      border: 1px solid rgba(117, 213, 232, 0.36);
+      border-radius: 10px;
+      color: #ecfbff;
+      background: rgba(3, 13, 22, 0.84);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+      backdrop-filter: blur(12px);
+      pointer-events: auto;
+    }
+
+    .travel-hud[hidden] {
+      display: none;
+    }
+
+    .travel-heading,
+    .travel-readout {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .travel-kicker {
+      color: #82d8e7;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .travel-route {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .travel-phase,
+    .travel-eta {
+      color: #bed9e1;
+      font-size: 11px;
+    }
+
+    .travel-progress-track {
+      height: 4px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: rgba(184, 221, 230, 0.16);
+    }
+
+    .travel-progress {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: #66d3df;
+      box-shadow: 0 0 12px rgba(102, 211, 223, 0.6);
+      transition: width 0.12s linear;
+    }
+
+    .travel-hud.is-arrived {
+      border-color: rgba(130, 218, 177, 0.52);
+    }
+
+    .travel-hud.is-arrived .travel-progress {
+      background: #82dab1;
+    }
+
+    .cancel-travel-btn {
+      flex: 0 0 auto;
+      padding: 5px 8px;
+      font-size: 11px;
+    }
+
+    .controls-help-btn {
       position: absolute;
       left: 14px;
       bottom: 12px;
+      z-index: 12;
+      padding: 6px 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border-radius: 999px;
+      background: rgba(6, 13, 25, 0.72);
+      border: 1px solid rgba(141, 201, 255, 0.28);
+      color: #cfe4ff;
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+    }
+
+    .controls-help-btn:hover {
+      border-color: rgba(251, 191, 36, 0.65);
+      color: #fde68a;
+    }
+
+    .overlay {
+      position: absolute;
+      left: 14px;
+      bottom: 48px;
+      z-index: 12;
+      max-width: min(410px, calc(100vw - 28px));
       color: #c7dbff;
-      font-size: 12px;
-      background: rgba(5, 12, 25, 0.36);
-      border: 1px solid rgba(141, 201, 255, 0.18);
-      border-radius: 8px;
-      padding: 8px 10px;
-      line-height: 1.6;
-      pointer-events: none;
-      backdrop-filter: blur(7px);
+      font-size: 11.5px;
+      background: rgba(5, 12, 25, 0.86);
+      border: 1px solid rgba(141, 201, 255, 0.26);
+      border-radius: 10px;
+      padding: 9px 11px;
+      line-height: 1.65;
+      pointer-events: auto;
+      backdrop-filter: blur(10px);
+    }
+
+    .overlay[hidden] {
+      display: none !important;
     }
 
     .vr-fx {
@@ -364,19 +1124,43 @@
       right: 14px;
       bottom: 12px;
       z-index: 4;
-      min-width: 180px;
-      font-size: 12px;
-      line-height: 1.55;
-      color: #d6ebff;
-      border: 1px solid var(--hud-line);
+      min-width: 210px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 11px;
+      line-height: 1.6;
+      color: #9fe1ff;
+      border: 1px solid rgba(86, 182, 255, 0.45);
       border-radius: 10px;
-      background: var(--hud-glass-strong);
-      backdrop-filter: blur(9px);
-      padding: 8px 10px;
+      background: rgba(8, 16, 28, 0.88);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.65), 0 0 15px rgba(58, 168, 255, 0.2);
+      backdrop-filter: blur(12px);
+      padding: 10px 12px;
       opacity: 0;
-      transition: opacity 0.22s ease;
+      transition: opacity 0.25s ease;
       pointer-events: none;
       white-space: pre-line;
+      letter-spacing: 0.5px;
+    }
+
+    .nav-radar-card {
+      position: absolute;
+      left: 14px;
+      bottom: 168px;
+      z-index: 6;
+      width: 118px;
+      height: 118px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      background: rgba(4, 9, 18, 0.62);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+      display: grid;
+      place-items: center;
+    }
+
+    .touch-ui .nav-radar-card {
+      display: none;
     }
 
     .hud-top {
@@ -412,6 +1196,29 @@
       flex-wrap: wrap;
       justify-content: flex-start;
       max-width: min(62vw, 560px);
+    }
+
+    .metric-mini {
+      min-width: 86px;
+      justify-content: center;
+      text-align: center;
+      gap: 6px;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .metric-mini .label {
+      font-size: 11px;
+      opacity: 0.7;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .metric-mini strong {
+      font-size: 12px;
+      font-weight: 700;
+      color: #ebf6ff;
     }
 
     .flight-hud .os-btn {
@@ -644,7 +1451,6 @@
     body.vr-mode.touch-ui .on-screen-controls {
       visibility: visible;
       opacity: 1;
-      pointer-events: auto;
     }
 
     body.touch-ui .se-toolbar,
@@ -694,6 +1500,10 @@
       font-size: 12px;
     }
 
+    body.mobile-simple .metric-mini:not(:has(#selectedBodyName)) {
+      display: none;
+    }
+
     body.mobile-simple .hud-card select {
       min-width: 132px;
       font-size: 12px;
@@ -705,9 +1515,52 @@
     }
 
     body.mobile-simple .os-pad {
-      width: 118px;
-      height: 118px;
+      width: 92px;
+      height: 92px;
       font-size: 10px;
+    }
+
+    body.mobile-simple .bottom-sheet {
+      bottom: 142px;
+      right: 8px;
+      left: 8px;
+      z-index: 7;
+      padding: 9px 10px 10px;
+    }
+
+    body.mobile-simple .sheet-handle {
+      margin-bottom: 6px;
+    }
+
+    body.mobile-simple .sheet-header {
+      margin-bottom: 5px;
+    }
+
+    body.mobile-simple .sheet-meta {
+      margin-bottom: 6px;
+    }
+
+    body.mobile-simple .sheet-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    body.mobile-simple .sheet-stat {
+      padding: 5px 7px;
+      gap: 2px;
+    }
+
+    body.mobile-simple .sheet-actions {
+      gap: 5px;
+      margin-top: 7px;
+      flex-wrap: nowrap;
+    }
+
+    body.mobile-simple .sheet-actions button {
+      min-width: 0;
+      flex: 1 1 0;
+      padding: 7px 5px;
+      font-size: 11px;
     }
 
     body.mobile-simple .os-btn {
@@ -726,7 +1579,6 @@
       body.touch-ui .on-screen-controls {
         visibility: visible;
         opacity: 1;
-        pointer-events: auto;
       }
 
       body.touch-ui .se-toolbar {
@@ -747,31 +1599,191 @@
     @media (max-width: 1100px) {
       .app {
         grid-template-columns: 1fr;
+        min-height: auto;
       }
 
       .panel {
         border-left: 0;
         border-top: 1px solid var(--line);
         order: 2;
+        max-height: none;
       }
 
       .viewport {
-        min-height: 58vh;
+        order: 1;
+        height: min(68vh, 680px);
+        min-height: 430px;
       }
     }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 8px;
+      }
+
+      .app {
+        border-radius: 12px;
+      }
+
+      .panel {
+        padding: 12px;
+      }
+
+      .viewport {
+        height: 62vh;
+        min-height: 390px;
+      }
+
+      .hud-top {
+        top: 8px;
+        left: 8px;
+        right: 8px;
+      }
+
+      .hud-card select {
+        min-width: 118px;
+      }
+
+      .travel-hud {
+        top: 58px;
+        width: min(360px, calc(100% - 18px));
+        padding: 9px 10px;
+      }
+
+      body.mobile-simple .bottom-sheet {
+        bottom: 142px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .expedition-hud {
+        width: calc(100vw - 20px);
+        max-width: calc(100vw - 20px);
+      }
+    }
+
+    /* Pillar 5: Guided Missions & Branded Photo Mode */
+    .mission-tracker-card {
+      margin-top: 8px;
+      padding: 8px 9px;
+      border-radius: 10px;
+      background: rgba(8, 16, 30, 0.72);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    body.photo-mode .panel,
+    body.photo-mode .hud-top,
+    body.photo-mode .bottom-sheet,
+    body.photo-mode .expedition-hud,
+    body.photo-mode .on-screen-controls,
+    body.photo-mode .nav-radar-card,
+    body.photo-mode .overlay,
+    body.photo-mode .travel-hud {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    .photo-hud-bar {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(6, 13, 24, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      color: #f8fafc;
+      font-size: 12px;
+      pointer-events: auto;
+    }
+
+    .photo-hud-bar[hidden] {
+      display: none !important;
+    }
+
+    .photo-hud-bar button {
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.16);
+      color: #fef3c7;
+      cursor: pointer;
+    }
+
+    .photo-hud-bar button.primary {
+      background: linear-gradient(135deg, #d97706, #b45309);
+      color: #fff;
+      border-color: #fbbf24;
+    }
+
+    .photo-hud-bar input[type="range"] {
+      width: 110px;
+      accent-color: #fbbf24;
+    }
+
+    .telescope-reticle {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at center, transparent 42%, rgba(2, 6, 15, 0.72) 72%, rgba(2, 6, 15, 0.94) 100%);
+    }
+
+    .telescope-reticle[hidden] {
+      display: none !important;
+    }
+
+    .telescope-reticle::before {
+      content: "";
+      width: min(68vmin, 380px);
+      height: min(68vmin, 380px);
+      border-radius: 50%;
+      border: 1.5px solid rgba(103, 232, 249, 0.6);
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.25), inset 0 0 24px rgba(103, 232, 249, 0.14);
+    }
+
+    #telescopeReticleLabel {
+      position: absolute;
+      top: 14%;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(5, 16, 36, 0.85);
+      border: 1px solid rgba(103, 232, 249, 0.55);
+      color: #a5f3fc;
+      font-size: 12px;
+      font-weight: 700;
+    }
   </style>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
-<body class="ui-compact">
+
+<body class="ui-compact is-loading dz-identity-body">
   <section class="app">
-    <aside class="panel">
-      <div>
-        <div class="title">مرصد النظام الشمسي ثلاثي الأبعاد</div>
-        <div class="sub">محاكاة ثلاثية الأبعاد مع وضع هاتف خفيف تلقائيًا للأجهزة المحمولة ووضع كامل للحاسوب.</div>
+    <aside class="panel" id="orbitPanel">
+      <div class="panel-header">
+        <div>
+          <div class="title">مرصد النظام الشمسي ثلاثي الأبعاد</div>
+          <div class="sub">محاكاة ثلاثية الأبعاد مع وضع هاتف خفيف تلقائيًا للأجهزة المحمولة ووضع كامل للحاسوب.</div>
+        </div>
+        <button type="button" class="panel-toggle" id="panelToggleBtn" aria-label="طي/فتح الشريط الجانبي">☰</button>
       </div>
 
       <div class="control-group">
         <div class="row advanced-only">
           <button id="toggleBtn">إيقاف</button>
+          <button id="timeReverseBtn" type="button" title="عكس اتجاه الزمن">⏪ عكس</button>
           <button id="resetBtn">إعادة الضبط</button>
         </div>
         <div class="ui-mode-row">
@@ -782,14 +1794,15 @@
           <label for="quickFocusSelect">اختيار الهدف</label>
           <select id="quickFocusSelect"></select>
           <div class="quick-grid">
-            <button id="quickExploreBtn" class="quick-btn">استكشاف</button>
-            <button id="quickLandBtn" class="quick-btn">هبوط</button>
-            <button id="quickAudioBtn" class="quick-btn">الصوت</button>
-            <button id="quickFollowBtn" class="quick-btn">تتبع</button>
+            <button id="quickLandBtn" class="quick-btn hero-visit-btn" type="button">🚀 زيارة الكوكب</button>
+            <button id="quickExploreBtn" class="quick-btn" type="button">🔭 نظرة مدارية</button>
+            <button id="quickFollowBtn" class="quick-btn" type="button">📍 تتبع الكوكب</button>
+            <button id="quickAudioBtn" class="quick-btn" type="button">🔊 الصوت العلمي</button>
           </div>
         </div>
         <div class="row advanced-only">
           <button id="scopePresetBtn">SolarSystemScope</button>
+          <button id="cinematic4kBtn" class="ghost-btn" type="button">4K واقعي</button>
         </div>
         <label for="speedRange" class="advanced-only">سرعة الزمن: <span id="speedValue">1.0x</span>
           <input id="speedRange" type="range" min="0.1" max="20" step="0.1" value="1" />
@@ -802,6 +1815,45 @@
           </select>
         </label>
         <span id="orbitPrecisionTag" class="audio-status advanced-only">Ephemeris: Kepler Precise</span>
+
+        <div class="row">
+          <button id="nBodySandboxBtn" type="button"
+            style="background: rgba(255, 87, 87, 0.2); border: 1px solid #ff5757; color: #ffcccc;">تفعيل فيزياء الجاذبية
+            (N-Body)</button>
+          <button id="warpDriveBtn" type="button"
+            style="background: rgba(187, 134, 252, 0.2); border: 1px solid #bb86fc; color: #e1ccff;"
+            title="القفز بسرعة تتجاوز الضوء نحو النجوم القريبة والثقب الأسود">طية الفضاء (Warp Drive)</button>
+        </div>
+        <label for="interstellarSelect" class="advanced-only">وجهة ما بعد المجموعة الشمسية
+          <select id="interstellarSelect">
+            <option value="solar_system">المجموعة الشمسية (العودة للمنزل)</option>
+            <option value="proxima_centauri">قنطورس الأقرب (Proxima Centauri b — 4.24 ly)</option>
+            <option value="trappist_1">نظام ترابيست-1 (TRAPPIST-1e — 40.7 ly)</option>
+            <option value="gargantua_sgr_a">الثقب الأسود الهائل (Sagittarius A* — Sgr A*)</option>
+          </select>
+        </label>
+
+        <div class="row advanced-only" style="margin-top:4px;">
+          <select id="historicProbeSelect" style="flex:1;min-width:130px;">
+            <option value="jwst">🛰️ تلسكوب جيمس ويب (JWST @ L2)</option>
+            <option value="parker">☀️ مسبار باركر الشمسي (Parker)</option>
+            <option value="voyager1">📡 مسبار فوياجر 1 (166 AU)</option>
+          </select>
+          <button id="probeVisitBtn" type="button">زيارة المسبار</button>
+        </div>
+        <div class="row advanced-only">
+          <button id="launchProbeBtn" type="button">☄️ مقلاع/مسبار حر</button>
+          <button id="lightPingBtn" type="button">📡 نبضة الضوء (c)</button>
+          <button id="telescopeBtn" type="button">🔭 عدسة (O)</button>
+        </div>
+        <div class="checks advanced-only">
+          <label><input type="checkbox" id="habZoneCheck" /> النطاق الصالح للسكن (HZ)</label>
+        </div>
+        <label for="habLumRange" class="advanced-only">لمعان الشمس: <span id="habLumVal">1.00x</span>
+          <input id="habLumRange" type="range" min="0.4" max="2.4" step="0.05" value="1.0" />
+        </label>
+        <div id="sandboxLiveStatus" class="audio-status advanced-only" style="display:block;min-height:18px;">جاهز للمناورات العميقة واختبارات سرعة الضوء</div>
+
         <div class="row advanced-only">
           <button id="timeNowBtn" type="button">الآن (UTC)</button>
           <button id="timeJ2000Btn" type="button">مرجع J2000</button>
@@ -818,6 +1870,24 @@
         <div class="row advanced-only">
           <button id="validationGoBtn" type="button">تطبيق Checkpoint</button>
           <span id="validationStatus" class="audio-status">Validation: READY</span>
+        </div>
+        <label for="phenomenaSelect" class="advanced-only">الظواهر الفلكية (حساب هندسي حي)
+          <select id="phenomenaSelect">
+            <option value="jupiter_transit">عبور أقمار المشتري (ظلال)</option>
+            <option value="lunar_eclipse">خسوف قمري</option>
+            <option value="solar_eclipse">كسوف شمسي</option>
+            <option value="conjunction">اقتران كوكبي (&lt;6°)</option>
+            <optgroup label="تقويم 2026–2027 الفلكي">
+              <option value="real_lunar_2026_03">3 مارس 2026 — خسوف قمري كلي</option>
+              <option value="real_conj_2026_06">9 يونيو 2026 — اقتران الزهرة والمشتري</option>
+              <option value="real_solar_2026_08">12 أغسطس 2026 — كسوف شمسي كلي</option>
+              <option value="real_conj_2027_02">11 فبراير 2027 — تقابل المشتري</option>
+            </optgroup>
+          </select>
+        </label>
+        <div class="row advanced-only">
+          <button id="phenomenaGoBtn" type="button">🔭 رصد الظاهرة التالية</button>
+          <span id="phenomenaLiveStatus" class="audio-status">القمر: --</span>
         </div>
         <span id="timeScaleTag" class="audio-status advanced-only">Time: UTC/TT scientific pipeline</span>
         <label for="zoomRange">التكبير: <span id="zoomValue">1.00x</span>
@@ -871,7 +1941,8 @@
           <button id="immersiveBtn">وضع الغمر VR</button>
           <span id="audioStatus" class="audio-status">الصوت غير مفعل</span>
         </div>
-        <label for="surfaceAltitudeRange" class="advanced-only">ارتفاع السطح: <span id="surfaceAltitudeValue">1.03xR</span>
+        <label for="surfaceAltitudeRange" class="advanced-only">ارتفاع السطح: <span
+            id="surfaceAltitudeValue">1.03xR</span>
           <input id="surfaceAltitudeRange" type="range" min="1.005" max="2.4" step="0.01" value="1.03" />
         </label>
         <label for="landingRealismSelect" class="advanced-only">نمط الهبوط
@@ -922,7 +1993,8 @@
             <option value="orbital">Orbital Hum</option>
           </select>
         </label>
-        <label for="touchSensitivityRange" class="advanced-only">حساسية اللمس: <span id="touchSensitivityValue">1.00x</span>
+        <label for="touchSensitivityRange" class="advanced-only">حساسية اللمس: <span
+            id="touchSensitivityValue">1.00x</span>
           <input id="touchSensitivityRange" type="range" min="0.4" max="2.2" step="0.01" value="1" />
         </label>
         <label for="handednessSelect" class="advanced-only">تخطيط أزرار الهاتف
@@ -931,12 +2003,37 @@
             <option value="left">أعسر</option>
           </select>
         </label>
-        <div class="explorer-info" id="explorerInfo">اختر جرمًا ثم اضغط "استكشاف الهدف" لتفعيل وضع الاستكشاف المناخي.</div>
+        <div id="missionTrackerCard" class="mission-tracker-card"></div>
+        <div class="row" style="margin-top:6px;">
+          <button id="photoModeBtn" type="button">📸 وضع التصوير الفلكي (K)</button>
+        </div>
+        <div class="explorer-info" id="explorerInfo">اختر جرمًا ثم اضغط "استكشاف الهدف" لتفعيل وضع الاستكشاف المناخي.
+        </div>
       </div>
     </aside>
 
     <main class="viewport" id="viewportRoot">
       <div class="hud-top">
+        <div class="hud-card metric-mini">
+          <span class="label">التاريخ</span>
+          <strong id="topDate">--</strong>
+        </div>
+        <div class="hud-card metric-mini">
+          <span class="label">الوقت</span>
+          <strong id="topTime">--</strong>
+        </div>
+        <div class="hud-card metric-mini">
+          <span class="label">السرعة</span>
+          <strong id="topSpeed">1.0x</strong>
+        </div>
+        <div class="hud-card metric-mini">
+          <span class="label">الإطارات</span>
+          <strong id="topFps">60</strong>
+        </div>
+        <div class="hud-card metric-mini">
+          <span class="label">الجرم</span>
+          <strong id="selectedBodyName">الشمس</strong>
+        </div>
         <div class="hud-card">
           <span>الهدف:</span>
           <select id="focusSelect"></select>
@@ -944,20 +2041,207 @@
           <button id="freeCamBtn">حر</button>
         </div>
         <div class="hud-card flight-hud">
-          <span id="fcModeTag" class="fc-mode">FC: OFF</span>
-          <button id="fcTargetBtn" class="os-btn" type="button">TARGET</button>
-          <button id="fcProgradeBtn" class="os-btn" type="button">PRO</button>
-          <button id="fcRetrogradeBtn" class="os-btn" type="button">RET</button>
-          <button id="fcNormalBtn" class="os-btn" type="button">NML</button>
+          <span id="fcModeTag" class="fc-mode">الحاسوب: إيقاف</span>
+          <button id="fcTargetBtn" class="os-btn" type="button">هدف</button>
+          <button id="fcProgradeBtn" class="os-btn" type="button">تقدمي PRO</button>
+          <button id="fcRetrogradeBtn" class="os-btn" type="button">ارتجاعي RET</button>
+          <button id="fcNormalBtn" class="os-btn" type="button">عمودي NML</button>
+          <button id="navInertialBtn" class="os-btn" type="button"
+            title="تفعيل القصور الذاتي النيوتني في الفضاء (I)">قصور ذاتي</button>
         </div>
         <div class="hud-tag" id="cameraState">الكاميرا: حر</div>
-        <div class="hud-tag" id="seControlTag">SE NAV: FREE ORBIT</div>
-        <div class="hud-tag" id="seSpeedTag">SE SPEED: 1.00x</div>
+        <div class="hud-tag" id="expContextTag">الوضع: الملاحة المدارية</div>
+        <div class="hud-tag" id="seControlTag">الملاحة: مداري سهل</div>
+        <div class="hud-tag" id="seSpeedTag">السرعة: سهل</div>
       </div>
       <canvas id="orbitCanvas" aria-label="محاكاة النظام الشمسي"></canvas>
+      <div id="worldVisorOverlay" class="world-visor-overlay" aria-hidden="true"></div>
+      <div id="telescopeReticle" class="telescope-reticle" hidden><span id="telescopeReticleLabel">🔭 عدسة 12×</span></div>
+      <section id="travelHud" class="travel-hud" aria-live="polite" aria-label="حالة الرحلة بين الكواكب" hidden>
+        <div class="travel-heading">
+          <div>
+            <div class="travel-kicker">رحلة بين الكواكب</div>
+            <div id="travelRoute" class="travel-route">—</div>
+          </div>
+          <button id="cancelTravelBtn" class="cancel-travel-btn" type="button">إلغاء الرحلة</button>
+        </div>
+        <div class="travel-readout">
+          <span id="travelPhase" class="travel-phase">استعداد</span>
+          <span id="travelEta" class="travel-eta">—</span>
+        </div>
+        <div class="travel-progress-track" role="progressbar" aria-label="تقدم الرحلة" aria-valuemin="0"
+          aria-valuemax="100" aria-valuenow="0">
+          <div id="travelProgress" class="travel-progress"></div>
+        </div>
+      </section>
+      <section id="expeditionHud" class="expedition-hud" aria-live="polite" aria-label="شريط استكشاف الكوكب" hidden>
+        <div class="expedition-badge">
+          <div id="expeditionIndicator" class="expedition-indicator" aria-hidden="true"></div>
+          <img src="./assets/astronomy-dz-badge.jpg" alt="شعار Astronomy DZ"
+            style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1.5px solid rgba(250,204,21,.75);box-shadow:0 0 12px rgba(250,204,21,.3);flex-shrink:0;" />
+          <div class="expedition-info">
+            <div id="expeditionTitle" class="expedition-title">المريخ • هبوط على السطح</div>
+            <div id="expeditionSubtitle" class="expedition-subtitle">استكشاف حر 360° • سماء وغلاف جوي نشط</div>
+          </div>
+          <button id="expeditionCompactBtn" class="expedition-compact-btn" type="button"
+            title="طي/إظهار بيانات البيئة">بيانات ▾</button>
+          <button id="expeditionReturnBtn" class="expedition-return-btn" type="button">🛰️ عودة إلى المدار</button>
+        </div>
+
+        <div id="worldSurvivalCard" class="world-survival-card">
+          <div class="survival-metrics">
+            <div class="survival-metric">
+              <span>الحرارة</span>
+              <strong id="expTempVal">--°C</strong>
+            </div>
+            <div class="survival-metric">
+              <span>الضغط</span>
+              <strong id="expPressVal">-- bar</strong>
+            </div>
+            <div class="survival-metric">
+              <span>الرياح</span>
+              <strong id="expWindVal">-- كم/س</strong>
+            </div>
+            <div class="survival-metric">
+              <span>الجاذبية</span>
+              <strong id="expGravVal">-- g</strong>
+            </div>
+          </div>
+          <div class="survival-status-row">
+            <span id="expHumanBadge" class="survival-badge">قيد الفحص</span>
+            <div class="hull-wrap">
+              <span id="expHullText" class="hull-label">المسبار: 100%</span>
+              <div class="hull-track">
+                <div id="expHullBar" class="hull-fill"></div>
+              </div>
+            </div>
+          </div>
+          <div id="expHazardText" class="survival-summary">تهيئة أجهزة الاستشعار البيئية...</div>
+          <div class="survival-actions">
+            <button id="expEvaBtn" type="button">🧑‍🚀 مشي على السطح</button>
+            <button id="expRoverBtn" type="button" hidden>🚗 عربة الاستكشاف</button>
+            <button id="expCameraViewBtn" type="button" hidden>📷 منظور أول (C)</button>
+            <button id="expDropBtn" type="button">🪂 سقوط حر</button>
+            <button id="expChuteBtn" type="button" hidden>🛟 فتح المظلة / الكابح</button>
+            <button id="expPlantFlagBtn" type="button" hidden>🚩 غرس الراية (P)</button>
+            <button id="expOutpostBtn" type="button" hidden>⛺ قاعدة شمسية</button>
+            <button id="expTelescopeBtn" type="button">🔭 تلسكوب (O)</button>
+            <button id="expLightPingBtn" type="button">📡 إشارة للأرض</button>
+            <button id="expSkyBtn" type="button">🌌 النظر للسماء</button>
+            <button id="expRepairProbeBtn" type="button" class="repair-btn" hidden>🚀 إطلاق مسبار جديد</button>
+          </div>
+          <div id="expSuitSensoryReadout" class="survival-summary" hidden
+            style="border-color:rgba(250,204,21,.34);color:#fef3c7;"></div>
+          <div id="expSkyReadout" class="survival-summary" hidden
+            style="border-color:rgba(167,139,250,.38);color:#ede9fe;"></div>
+          <div id="expDropReadout" class="survival-summary" hidden
+            style="border-color:rgba(125,211,252,.36); color:#bae6fd;"></div>
+          <div
+            style="display:grid; gap:5px; margin-top:4px; padding-top:6px; border-top:1px solid rgba(148,163,184,.18);">
+            <div
+              style="display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:11px; color:#fde68a;">
+              <span>🌅 زاوية الشمس: <strong id="expSunTimeLabel">طبيعي</strong></span>
+              <button id="expSunCycleBtn" type="button"
+                style="padding:3px 8px; font-size:10.5px; border-radius:999px;">▶ دورة شروق/غروب</button>
+            </div>
+            <input id="expSunTimeRange" type="range" min="-90" max="270" step="1" value="18"
+              style="width:100%; accent-color:#fbbf24;" />
+          </div>
+          <div id="expLandingSiteWrap" hidden
+            style="display:grid; gap:4px; margin-top:4px; padding-top:6px; border-top:1px solid rgba(148,163,184,.18);">
+            <label for="expLandingSiteSelect" style="font-size:11px; color:#bae6fd;">📍 معالم التضاريس ومواقع
+              الهبوط:</label>
+            <select id="expLandingSiteSelect"
+              style="width:100%; font-size:11.5px; padding:4px 6px; border-radius:8px; background:rgba(15,23,42,.82); color:#e2e8f0; border:1px solid rgba(56,189,248,.32);"></select>
+          </div>
+          <div id="expLandmarkReadout" class="survival-summary" hidden
+            style="border-color:rgba(52,211,153,.35); color:#d1fae5;"></div>
+        </div>
+
+        <!-- Gas/Ice Giant Atmospheric Dive Depth Controller -->
+        <div id="jupiterDiveControl" class="jupiter-dive-control" hidden>
+          <div class="dive-header">
+            <span id="diveTitleText" class="dive-title">🤿 محاكي الغوص الجوي (Atmospheric Plunge)</span>
+            <span id="diveCurrentStats" class="dive-stats"><bdi dir="ltr">0 km • 0.70 bar • -110°C</bdi></span>
+          </div>
+          <div id="diveButtonsRow" class="dive-buttons-row">
+            <button type="button" class="dive-btn is-active" data-layer="0" title="قمم السحب العليا">
+              <span class="dive-btn-dot" style="background:#f5e2c8;"></span>
+              <span class="dive-btn-name">قمم السحب</span>
+              <span class="dive-btn-bar"><bdi dir="ltr">0.7 bar</bdi></span>
+            </button>
+            <button type="button" class="dive-btn" data-layer="1" title="طبقة العواصف">
+              <span class="dive-btn-dot" style="background:#e06d2d;"></span>
+              <span class="dive-btn-name">قلب العاصفة</span>
+              <span class="dive-btn-bar"><bdi dir="ltr">2.5 bar</bdi></span>
+            </button>
+            <button type="button" class="dive-btn" data-layer="2" title="سحب البرق الكثيفة">
+              <span class="dive-btn-dot" style="background:#8b3a1a;"></span>
+              <span class="dive-btn-name">منطقة البرق</span>
+              <span class="dive-btn-bar"><bdi dir="ltr">10.0 bar</bdi></span>
+            </button>
+            <button type="button" class="dive-btn" data-layer="3" title="عمق السحق">
+              <span class="dive-btn-dot" style="background:#3b1305;"></span>
+              <span class="dive-btn-name">عمق السحق</span>
+              <span class="dive-btn-bar"><bdi dir="ltr">45.0 bar</bdi></span>
+            </button>
+          </div>
+        </div>
+      </section>
+      <div class="bottom-sheet" id="planetSheet">
+        <div class="sheet-handle" id="sheetHandle" aria-hidden="true"></div>
+        <div class="sheet-header">
+          <div>
+            <div class="sheet-label">الجرم المختار</div>
+            <div class="sheet-title" id="sheetTitle">الشمس</div>
+          </div>
+          <button type="button" id="sheetCloseBtn" class="ghost-btn">إغلاق</button>
+        </div>
+        <div class="sheet-meta" id="sheetMeta">نجم • شمسي</div>
+        <div class="sheet-grid">
+          <div class="sheet-stat">
+            <span>النوع</span>
+            <strong id="sheetType">نجم</strong>
+          </div>
+          <div class="sheet-stat">
+            <span>نصف القطر</span>
+            <strong id="sheetDistance">—</strong>
+          </div>
+          <div class="sheet-stat">
+            <span>الدورة المدارية</span>
+            <strong id="sheetOrbit">—</strong>
+          </div>
+          <div class="sheet-stat">
+            <span>السرعة</span>
+            <strong id="sheetSpeed">1.0x</strong>
+          </div>
+        </div>
+        <div class="sheet-actions">
+          <button type="button" id="sheetLandBtn" class="hero-visit-btn" style="flex: 2;">🚀 زيارة الكوكب</button>
+          <button type="button" id="sheetExploreBtn">🔭 مدار</button>
+          <button type="button" id="sheetFollowBtn">تتبع</button>
+        </div>
+      </div>
+      <div id="orbitLoading" class="loading-screen" role="status" aria-live="polite">
+        <div class="loading-box">
+          <div class="loading-orbit" aria-hidden="true"></div>
+          <div class="loading-title">جاري فتح المرصد التفاعلي...</div>
+          <div id="orbitLoadingStatus" class="loading-status">تهيئة المشهد الفوري...</div>
+        </div>
+      </div>
+      <div id="texStreamPill" class="audio-status" style="position:fixed;bottom:14px;left:14px;z-index:45;background:rgba(7,11,20,0.86);border:1px solid rgba(212,175,55,0.42);color:#ffe4a3;padding:6px 12px;border-radius:999px;font-size:11.5px;pointer-events:none;" hidden>✨ جاري رفع دقة خامات الكواكب في الخلفية...</div>
       <div id="vrFx" class="vr-fx"></div>
       <div id="vrReticle" class="vr-reticle"></div>
-      <div id="vrTelemetry" class="vr-telemetry">ALT: ---</div>
+      <div id="vrTelemetry" class="vr-telemetry">الارتفاع: ---</div>
+      <div class="nav-radar-card" aria-hidden="true">
+        <canvas id="navRadarCanvas" width="116" height="116"></canvas>
+      </div>
+      <div id="photoHudBar" class="photo-hud-bar" hidden>
+        <span>🔭 FOV: <strong id="photoFovVal">54°</strong></span>
+        <input id="photoFovRange" type="range" min="22" max="88" step="1" value="54" aria-label="Field of View" />
+        <button id="photoCaptureBtn" class="primary" type="button">📷 التقاط صورة Astronomy DZ</button>
+        <button id="photoExitBtn" type="button">✖ إغلاق التصوير</button>
+      </div>
       <div id="mouseMenu" class="mouse-menu" role="menu" aria-label="Mouse actions">
         <div class="mouse-menu-title" id="mouseMenuTitle">هدف الفأرة: ---</div>
         <button type="button" data-menu-action="explore">استكشاف الهدف</button>
@@ -975,48 +2259,48 @@
       </div>
       <div class="on-screen-controls" id="onScreenControls">
         <div class="se-toolbar">
-          <button class="os-btn" id="navToggleBtn" data-action="nav_toggle" type="button" title="Toggle Advanced Navigation">NAV OFF</button>
-          <span class="os-chip">SPACE ENGINE PRESET</span>
+          <button class="os-btn" id="navToggleBtn" data-action="nav_toggle" type="button"
+            title="تفعيل/إيقاف الملاحة الحرة">ملاحة: إيقاف</button>
+          <span class="os-chip">وضع الملاحة الفضائية</span>
           <span class="os-chip">WASD + Q/E حركة</span>
-          <label for="touchSensitivityRangeVr">Touch Look</label>
+          <label for="touchSensitivityRangeVr">حساسية اللمس</label>
           <input id="touchSensitivityRangeVr" type="range" min="0.4" max="2.2" step="0.01" value="1" />
-          <button class="os-btn" data-action="speed_down" type="button" title="Speed Tier Down">SPEED -</button>
-          <button class="os-btn" data-action="speed_up" type="button" title="Speed Tier Up">SPEED +</button>
-          <button class="os-btn" data-action="hand" type="button" title="Swap Hands">HAND</button>
-          <button class="os-btn" data-action="immersive" type="button" title="Immersive HUD">IMM</button>
+          <button class="os-btn" data-action="speed_down" type="button" title="خفض السرعة">سرعة -</button>
+          <button class="os-btn" data-action="speed_up" type="button" title="رفع السرعة">سرعة +</button>
+          <button class="os-btn" data-action="hand" type="button" title="تبديل اليد">تبديل اليد</button>
+          <button class="os-btn" data-action="immersive" type="button" title="واجهة الغمر VR">غمر VR</button>
         </div>
         <div class="se-grid">
           <div class="os-panel" id="movePanel">
-            <div class="os-pad" id="movePad">THRUST / STRAFE</div>
+            <div class="os-pad" id="movePad">الدفع والحركة</div>
             <div class="os-row">
-              <button class="os-btn" data-action="boost" type="button" title="Boost">BOOST</button>
-              <button class="os-btn" data-action="brake" type="button" title="Brake">BRAKE</button>
-              <button class="os-btn" data-action="jump" type="button" title="Jump">JUMP</button>
+              <button class="os-btn" data-action="boost" type="button" title="اندفاع">اندفاع</button>
+              <button class="os-btn" data-action="brake" type="button" title="كبح">كبح</button>
+              <button class="os-btn" data-action="jump" type="button" title="قفز">قفز</button>
             </div>
             <div class="os-row">
-              <button class="os-btn" data-action="follow" type="button" title="Lock Target">LOCK</button>
-              <button class="os-btn" data-action="free" type="button" title="Free Camera">FREE</button>
+              <button class="os-btn" data-action="follow" type="button" title="قفل الهدف">قفل</button>
+              <button class="os-btn" data-action="free" type="button" title="كاميرا حرة">حر</button>
             </div>
           </div>
           <div class="os-panel" id="lookPanel">
-            <div class="os-pad" id="lookPad">ATTITUDE / LOOK</div>
+            <div class="os-pad" id="lookPad">التوجيه والنظر</div>
             <div class="os-row">
-              <button class="os-btn" data-action="eva" type="button" title="EVA">EVA</button>
-              <button class="os-btn" data-action="sky" type="button" title="Sky Look">SKY</button>
-              <button class="os-btn" data-action="land" type="button" title="Land">LAND</button>
-              <button class="os-btn" data-action="exit" type="button" title="Exit Surface">EXIT</button>
+              <button class="os-btn" data-action="eva" type="button" title="مشي EVA">مشي</button>
+              <button class="os-btn" data-action="sky" type="button" title="النظر للسماء">سماء</button>
+              <button class="os-btn" data-action="land" type="button" title="هبوط">هبوط</button>
+              <button class="os-btn" data-action="exit" type="button" title="خروج">خروج</button>
             </div>
           </div>
         </div>
       </div>
-      <div class="overlay">
-        Space-Engine Navigation Preset<br />
-        Left Drag: Orbit | Right Drag: Pan | Right Click (Short): Action Menu<br />
-        NAV OFF (افتراضي): تحكم مداري سهل<br />
-        NAV ON: WASD + Q/E حركة | Shift: Boost | Ctrl: Brake | Alt + Z/X: Roll<br />
-        PageUp / PageDown: Speed Tier | Wheel: Zoom<br />
-        EVA: V للتبديل | Sky Look: H | Flight Computer: T/P/R/N/F | M: NAV Toggle<br />
-        Landing Model: 1=Assist | 2=Realistic | 3=Hardcore | Terrain: Balanced/Ultra | G: Global Traverse | Right Click Menu: Traverse
+      <button id="controlsHelpBtn" class="controls-help-btn" type="button" title="عرض/إخفاء دليل التحكم والاختصارات">❔ دليل التحكم</button>
+      <div id="controlsHelpCard" class="overlay" hidden>
+        <strong>🧭 اختصارات التحكم والملاحة:</strong><br />
+        • الفأرة: السحب الأيسر للدوران | الأيمن للتحريك | زر أيمن لقائمة الهدف<br />
+        • الملاحة الحرة (<b>M</b>): <b>WASD + Q/E</b> للحركة | <b>Shift</b> اندفاع | <b>Ctrl</b> كبح<br />
+        • الاستكشاف: <b>V</b> مشي EVA | <b>X</b> عربة 6×6 | <b>H</b> النظر للسماء | <b>L</b> المصباح<br />
+        • كمبيوتر الطيران: <b>T / P / R / N / F</b> | التصوير الفلكي: <b>K</b> | تنقل كوكبي: <b>G</b>
       </div>
     </main>
   </section>
@@ -1029,6 +2313,8 @@
       }
     }
   </script>
+  <script src="./scripts/warp-effect.js"></script>
+  <script src="./ai/text-to-speech.js"></script>
   <script src="./app-settings.js"></script>
   <script src="./pwa-register.js"></script>
   <script>
@@ -1056,13 +2342,13 @@
 
       const moduleScript = document.createElement("script");
       moduleScript.type = "module";
-      moduleScript.src = "./orbit.js?v=20260406-mobilefix1";
+      moduleScript.src = "./orbit.js";
       moduleScript.onerror = () => {
-        if (location.protocol === "file:") showWarn();
+        showWarn();
       };
       document.body.appendChild(moduleScript);
     })();
   </script>
 </body>
-</html>
 
+</html>

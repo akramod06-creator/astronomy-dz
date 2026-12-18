@@ -2,17 +2,24 @@
 setlocal
 cd /d "%~dp0"
 
-if /I "%~1"=="server" goto :server_mode
+rem Auto-detect Python and launch with local server for full Neural AI & TTS voice support
+where python >nul 2>nul
+if %errorlevel%==0 (
+  python "%~dp0run-local.py"
+  goto :eof
+)
+
+where py >nul 2>nul
+if %errorlevel%==0 (
+  py -3 "%~dp0run-local.py"
+  goto :eof
+)
+
+echo Python not found. Opening Astronomy DZ in direct browser mode...
+echo.
 
 set "ENTRY=%~dp0index.html"
 set "ENTRY_URL=file:///%ENTRY:\=/%"
-
-echo Opening Astronomy DZ without local server...
-echo.
-echo Security note:
-echo This mode uses browser flags to allow local ES Modules.
-echo It launches in a separate local profile folder.
-echo.
 
 set "BROWSER="
 for %%B in (

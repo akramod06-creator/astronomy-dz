@@ -13,16 +13,17 @@
       }
     })();
   </script>
-  <meta name="theme-color" content="#0d274c" />
+  <meta name="theme-color" content="#070b14" />
   <title>الإعدادات | Astronomy DZ</title>
+  <link rel="stylesheet" href="./identity-theme.css" />
   <style>
     :root {
-      --bg0: #050a17;
-      --bg1: #0f1f3e;
-      --line: rgba(132, 190, 255, 0.28);
-      --panel: rgba(8, 17, 34, 0.78);
-      --text: #e8f3ff;
-      --muted: #9fb8d9;
+      --bg0: #020308;
+      --bg1: #070b14;
+      --line: rgba(212, 175, 55, 0.30);
+      --panel: rgba(8, 12, 22, 0.84);
+      --text: #fff6e5;
+      --muted: #c2b08e;
       --developer-bg: url("./assets/images/developer-about-bg.jpg");
     }
 
@@ -71,7 +72,7 @@
     .top a {
       text-decoration: none;
       color: #d9ecff;
-      border: 1px solid rgba(138, 198, 255, 0.3);
+      border: 1px solid rgba(212, 175, 55, 0.3);
       border-radius: 8px;
       padding: 7px 10px;
       background: rgba(8, 18, 36, 0.76);
@@ -119,7 +120,7 @@
     select,
     button,
     input[type="range"] {
-      border: 1px solid rgba(128, 192, 255, 0.3);
+      border: 1px solid rgba(212, 175, 55, 0.3);
       border-radius: 8px;
       background: rgba(8, 18, 36, 0.9);
       color: #e1efff;
@@ -151,7 +152,7 @@
       text-align: center;
       font-size: 12px;
       color: #cfe9ff;
-      border: 1px solid rgba(128, 194, 255, 0.32);
+      border: 1px solid rgba(212, 175, 55, 0.32);
       border-radius: 999px;
       padding: 4px 8px;
       background: rgba(8, 18, 36, 0.7);
@@ -166,25 +167,25 @@
     .status {
       font-size: 13px;
       color: #b6dcff;
-      border: 1px solid rgba(128, 195, 255, 0.26);
+      border: 1px solid rgba(212, 175, 55, 0.26);
       border-radius: 10px;
       padding: 8px 10px;
-      background: rgba(8, 18, 36, 0.62);
+      background: rgba(12, 16, 24, 0.62);
     }
 
     .developer-note {
       position: relative;
       overflow: hidden;
       font-size: 13px;
-      color: #eaf3ff;
+      color: #fff6e5;
       line-height: 1.9;
-      border: 1px solid rgba(126, 190, 255, 0.28);
-      border-radius: 12px;
-      padding: 12px;
+      border: 1px solid rgba(212, 175, 55, 0.34);
+      border-radius: 14px;
+      padding: 14px;
       background:
-        linear-gradient(160deg, rgba(5, 12, 26, 0.72), rgba(5, 14, 34, 0.84)),
+        linear-gradient(160deg, rgba(8, 12, 22, 0.82), rgba(4, 7, 14, 0.92)),
         var(--developer-bg) center / cover no-repeat;
-      box-shadow: inset 0 0 0 1px rgba(132, 196, 255, 0.14);
+      box-shadow: inset 0 0 0 1px rgba(243, 198, 105, 0.14);
     }
 
     .developer-note::after {
@@ -193,22 +194,38 @@
       inset: 0;
       pointer-events: none;
       background:
-        linear-gradient(180deg, rgba(6, 12, 26, 0.12), rgba(4, 10, 24, 0.78)),
-        radial-gradient(80% 70% at 12% 12%, rgba(119, 193, 255, 0.15), transparent 70%);
+        linear-gradient(180deg, rgba(6, 10, 18, 0.16), rgba(3, 6, 12, 0.82)),
+        radial-gradient(80% 70% at 12% 12%, rgba(212, 175, 55, 0.15), transparent 70%);
     }
 
     .developer-note-content {
       position: relative;
       z-index: 1;
       display: grid;
-      gap: 10px;
+      gap: 11px;
+    }
+
+    .developer-hero-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.24);
     }
 
     .developer-note-title {
       font-size: 16px;
       font-weight: 800;
-      color: #f0f8ff;
-      text-shadow: 0 0 16px rgba(112, 195, 255, 0.28);
+      color: #ffe4a3;
+      text-shadow: 0 0 16px rgba(212, 175, 55, 0.3);
+    }
+
+    .developer-links-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
     }
 
     .developer-note p {
@@ -219,21 +236,48 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      color: #d8eeff;
-      border: 1px solid rgba(138, 204, 255, 0.36);
+      color: #fff3d6;
+      border: 1px solid rgba(212, 175, 55, 0.42);
       border-radius: 999px;
-      background: rgba(8, 20, 38, 0.62);
+      background: rgba(14, 18, 30, 0.84);
       width: fit-content;
       padding: 6px 12px;
       text-decoration: none;
       font-weight: 700;
+      font-size: 12.5px;
       transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
     }
 
     .developer-link:hover {
-      border-color: rgba(152, 219, 255, 0.64);
-      box-shadow: 0 0 0 1px rgba(152, 219, 255, 0.22);
+      border-color: rgba(243, 198, 105, 0.8);
+      box-shadow: 0 0 0 1px rgba(243, 198, 105, 0.3);
       transform: translateY(-1px);
+    }
+
+    .custom-coords-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .tools-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .version-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: #f3c669;
+      background: rgba(24, 18, 9, 0.72);
+      border: 1px solid rgba(212, 175, 55, 0.34);
+      border-radius: 999px;
+      padding: 3px 10px;
+      width: fit-content;
     }
 
     @media (max-width: 740px) {
@@ -249,11 +293,14 @@
     }
   </style>
 </head>
-<body>
+<body class="dz-identity-body">
   <section class="app">
     <div class="top">
       <a id="homeLink" href="./index.html">العودة للرئيسية</a>
-      <strong>Astronomy DZ / Settings</strong>
+      <div class="dz-crest-badge" style="padding:5px 11px;">
+        <img class="dz-crest-avatar" src="./assets/images/astro-dz-identity.jpg" alt="Astronomy DZ Crest" style="width:30px;height:30px;" />
+        <span class="dz-crest-wordmark" style="font-size:12px;">ASTRONOMY DZ</span>
+      </div>
     </div>
 
     <h1 id="pageTitle">الإعدادات</h1>
@@ -265,12 +312,14 @@
         <select id="langSelect">
           <option value="ar">العربية</option>
           <option value="en">English</option>
+          <option value="fr">Français</option>
         </select>
       </div>
       <div class="row">
         <label id="qualityLabel" for="qualitySelect">جودة الرسوم</label>
         <select id="qualitySelect">
           <option value="auto">تلقائي</option>
+          <option value="ultra">4K سينمائي</option>
           <option value="high">عالية</option>
           <option value="balanced">متوسطة</option>
           <option value="low">منخفضة</option>
@@ -301,10 +350,65 @@
           <span id="soundVolumeValue" class="value-chip">45%</span>
         </div>
       </div>
+      <div class="row">
+        <label id="cityLabel" for="citySelect">المدينة الافتراضية للمرصد</label>
+        <select id="citySelect">
+          <option value="algiers">الجزائر العاصمة</option>
+          <option value="oran">وهران</option>
+          <option value="constantine">قسنطينة</option>
+          <option value="tamanrasset">تمنراست</option>
+          <option value="mecca">مكة المكرمة</option>
+          <option value="greenwich">غرينتش</option>
+          <option value="custom">📍 موقع مخصص / GPS</option>
+        </select>
+      </div>
+      <div id="customCityWrap" style="display:none; padding: 8px 10px; border: 1px dashed rgba(212,175,55,0.34); border-radius: 10px;">
+        <div class="tools-grid" style="justify-content: space-between; align-items:center;">
+          <span style="font-size:12px;color:var(--muted);">إحداثيات المرصد المخصصة</span>
+          <button id="gpsDetectBtn" type="button" style="font-size:12px;padding:6px 10px;">📍 التقط موقعي (GPS)</button>
+        </div>
+        <div class="custom-coords-grid">
+          <input id="customCityNameInput" type="text" placeholder="اسم المدينة (مثال: تلمسان)" />
+          <input id="customLatInput" type="number" step="0.0001" min="-90" max="90" placeholder="خط العرض Lat" />
+          <input id="customLonInput" type="number" step="0.0001" min="-180" max="180" placeholder="خط الطول Lon" />
+        </div>
+      </div>
+      <div class="row">
+        <label id="unitsLabel" for="tempUnitSelect">وحدات الحرارة والمسافة</label>
+        <div class="custom-coords-grid" style="margin-top:0;">
+          <select id="tempUnitSelect">
+            <option value="c">مئوية (°C)</option>
+            <option value="k">كلفن (K)</option>
+          </select>
+          <select id="distUnitSelect">
+            <option value="km">كيلومتر (km)</option>
+            <option value="au">وحدة فلكية (AU)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <label id="narratorRateLabel" for="narratorRateRange">سرعة المعلق الوثائقي</label>
+        <div class="range-wrap">
+          <input id="narratorRateRange" type="range" min="0.85" max="1.25" step="0.05" value="1" />
+          <span id="narratorRateValue" class="value-chip">1.00×</span>
+        </div>
+      </div>
       <div class="actions">
         <button id="saveBtn" type="button">حفظ الإعدادات</button>
         <button id="resetBtn" type="button">إعادة ضبط</button>
       </div>
+    </div>
+
+    <div class="group">
+      <div id="toolsTitle" class="group-title">أدوات النظام والأداء والبيانات</div>
+      <div class="tools-grid">
+        <button id="benchFpsBtn" type="button">⚡ فحص أداء الجهاز (FPS)</button>
+        <button id="exportBackupBtn" type="button">📥 تصدير نسخة احتياطية</button>
+        <button id="importBackupBtn" type="button">📤 استيراد نسخة</button>
+        <input id="importBackupFile" type="file" accept="application/json,.json" style="display:none;" />
+        <button id="clearCacheBtn" type="button">🔄 تحديث ملفات الكاش</button>
+      </div>
+      <div id="toolsStatus" class="hint"></div>
     </div>
 
     <div class="group">
@@ -329,6 +433,19 @@
         soundMode: document.getElementById("soundModeSelect"),
         soundVolume: document.getElementById("soundVolumeRange"),
         soundVolumeValue: document.getElementById("soundVolumeValue"),
+        city: document.getElementById("citySelect"),
+        cityLabel: document.getElementById("cityLabel"),
+        customCityWrap: document.getElementById("customCityWrap"),
+        customCityName: document.getElementById("customCityNameInput"),
+        customLat: document.getElementById("customLatInput"),
+        customLon: document.getElementById("customLonInput"),
+        gpsDetectBtn: document.getElementById("gpsDetectBtn"),
+        tempUnit: document.getElementById("tempUnitSelect"),
+        distUnit: document.getElementById("distUnitSelect"),
+        unitsLabel: document.getElementById("unitsLabel"),
+        narratorRate: document.getElementById("narratorRateRange"),
+        narratorRateValue: document.getElementById("narratorRateValue"),
+        narratorRateLabel: document.getElementById("narratorRateLabel"),
         save: document.getElementById("saveBtn"),
         reset: document.getElementById("resetBtn"),
         status: document.getElementById("status"),
@@ -342,7 +459,26 @@
         soundVolumeLabel: document.getElementById("soundVolumeLabel"),
         developerTitle: document.getElementById("developerTitle"),
         developerNote: document.getElementById("developerNote"),
-        hintText: document.getElementById("hintText")
+        hintText: document.getElementById("hintText"),
+        toolsTitle: document.getElementById("toolsTitle"),
+        benchFpsBtn: document.getElementById("benchFpsBtn"),
+        exportBackupBtn: document.getElementById("exportBackupBtn"),
+        importBackupBtn: document.getElementById("importBackupBtn"),
+        importBackupFile: document.getElementById("importBackupFile"),
+        clearCacheBtn: document.getElementById("clearCacheBtn"),
+        toolsStatus: document.getElementById("toolsStatus")
+      };
+
+      const DEV_LINKS_HTML = (lang) => {
+        const shareLbl = lang === "fr" ? "📤 Partager l'app" : (lang === "en" ? "📤 Share App" : "📤 مشاركة التطبيق");
+        return `
+          <div class="developer-links-row">
+            <a class="developer-link" href="https://www.instagram.com/astronomy_dz?fbclid=IwY2xjawVvteZleHRuA2FlbQIxMABwZG9mBWJyaWQRMTFLeDQzQjJnWlFRbjhFQWVzcnRjBmFwcF9pZBAyMjIwMzkxNzg4MjAwODkyAAEfGH1x9NVI0RjeyadgZCDcpsZTgo1zVybFXapj4KGpFxGjeCe5kJdMhiYw7qs_aem_J5Xj22iGJY3ay2DbESVpAw" target="_blank" rel="noopener noreferrer">📸 Instagram: astronomy_dz</a>
+            <a class="developer-link" href="https://www.tiktok.com/@k.m1691?is_from_webapp=1&sender_device=pc" target="_blank" rel="noopener noreferrer">🎵 TikTok: @k.m1691</a>
+            <a class="developer-link" href="https://web.facebook.com/akram.toriino.75?locale=fr_FR" target="_blank" rel="noopener noreferrer">📘 Facebook</a>
+            <button id="shareAppBtn" type="button" class="developer-link" style="cursor:pointer;">${shareLbl}</button>
+          </div>
+        `;
       };
 
       const I18N = {
@@ -355,25 +491,33 @@
           motionLabel: "حدة الحركة والمؤثرات",
           soundModeLabel: "نمط الصوت",
           soundVolumeLabel: "مستوى الصوت العام",
+          cityLabel: "المدينة الافتراضية للمرصد",
+          unitsLabel: "وحدات الحرارة والمسافة",
+          narratorRateLabel: "سرعة المعلق الوثائقي",
+          toolsTitle: "أدوات النظام والأداء والبيانات",
           saveBtn: "حفظ الإعدادات",
           resetBtn: "إعادة ضبط",
           developerTitle: "عن المطور",
           developerNote: `
             <div class="developer-note-content">
-              <div class="developer-note-title">🌌 نبذة عن المطور</div>
+              <div class="developer-hero-row">
+                <img class="dz-crest-avatar" src="./assets/images/astro-dz-identity.jpg" alt="أكرم أولاد داود" style="width:58px;height:58px;" />
+                <div>
+                  <div class="developer-note-title">المطور أكرم أولاد داود</div>
+                  <div class="version-pill">✦ مؤسس منصة Astronomy DZ • الإصدار v2.6</div>
+                </div>
+              </div>
               <p>أنا شاب جزائري شغوف بعلم الفلك والتقنية، أؤمن بأن السماء ليست فقط مجالًا للدهشة، بل طريقًا للتفكر والمعرفة.</p>
-              <p>أنشأت تطبيق <strong>Astronomy DZ</strong> بهدف تبسيط علم الفلك باللغة العربية، وجعل استكشاف الكون تجربة تفاعلية ممتعة لكل مهتم بالنجوم والكواكب.</p>
-              <p>أعمل على تطوير نفسي في مجال البرمجة وصناعة المحتوى العلمي، وأسعى لربط الاكتشافات الكونية بالتأمل والإيمان، مستلهمًا ذلك من إشارات القرآن الكريم إلى الكون والسماء.</p>
-              <p>هدفي أن يصبح هذا المشروع منصة تعليمية حقيقية تنشر الوعي الفلكي في الجزائر والعالم العربي.</p>
-              <p>صفحتي على تيك توك:</p>
-              <a class="developer-link" href="https://www.tiktok.com/@k.m1691?is_from_webapp=1&sender_device=pc" target="_blank" rel="noopener noreferrer">@k.m1691</a>
+              <p>أنشأت تطبيق <strong>Astronomy DZ</strong> بهدف تبسيط علم الفلك باللغة العربية، وجعل استكشاف الكون تجربة تفاعلية ممتعة لكل مهتم بالنجوم والكواكب، مع ربط الاكتشافات الكونية بالتأمل والإيمان.</p>
+              <p>هدفي أن تصبح هذه المنصة مرجعاً عربياً وجزائرياً حياً ينشر الثقافة الفلكية بأسلوب حديث وواقعي.</p>
+              ${DEV_LINKS_HTML("ar")}
             </div>
           `,
-          hintText: "هذه الإعدادات تؤثر على واجهة البوت والمحاكاة المدارية والصوت، ويتم حفظها محليًا في المتصفح.",
+          hintText: "هذه الإعدادات تؤثر على واجهة البوت والمحاكاة المدارية والمرصد والصوت، ويتم حفظها محليًا في المتصفح.",
           statusReady: "الحالة: جاهز",
           statusSaved: "الحالة: تم حفظ الإعدادات",
           statusReset: "الحالة: تمت إعادة الضبط",
-          quality: { auto: "تلقائي", high: "عالية", balanced: "متوسطة", low: "منخفضة" },
+          quality: { auto: "تلقائي", ultra: "4K سينمائي", high: "عالية", balanced: "متوسطة", low: "منخفضة" },
           motion: { full: "كاملة", reduced: "متوسطة", minimal: "منخفضة" },
           sound: {
             cinematic: "سينمائي",
@@ -392,25 +536,32 @@
           motionLabel: "Motion and Effects",
           soundModeLabel: "Sound Profile",
           soundVolumeLabel: "Master Volume",
+          cityLabel: "Default Observatory City",
+          unitsLabel: "Temperature & Distance Units",
+          narratorRateLabel: "Documentary Voice Speed",
+          toolsTitle: "System, Performance & Data Tools",
           saveBtn: "Save Settings",
           resetBtn: "Reset",
           developerTitle: "About the Developer",
           developerNote: `
             <div class="developer-note-content">
-              <div class="developer-note-title">🌌 About The Developer</div>
-              <p>I am a young Algerian passionate about astronomy and technology. I believe the sky is not only a source of wonder, but also a path to reflection and knowledge.</p>
-              <p>I built <strong>Astronomy DZ</strong> to simplify astronomy in Arabic and make space exploration an engaging interactive experience for everyone interested in stars and planets.</p>
-              <p>I continue to grow in programming and science communication, and I aim to connect cosmic discoveries with contemplation and faith.</p>
-              <p>My goal is to make this project a true educational platform that spreads astronomy awareness in Algeria and the Arab world.</p>
-              <p>My TikTok page:</p>
-              <a class="developer-link" href="https://www.tiktok.com/@k.m1691?is_from_webapp=1&sender_device=pc" target="_blank" rel="noopener noreferrer">@k.m1691</a>
+              <div class="developer-hero-row">
+                <img class="dz-crest-avatar" src="./assets/images/astro-dz-identity.jpg" alt="Akram Ouled Daoud" style="width:58px;height:58px;" />
+                <div>
+                  <div class="developer-note-title">Akram Ouled Daoud</div>
+                  <div class="version-pill">✦ Founder of Astronomy DZ • v2.6</div>
+                </div>
+              </div>
+              <p>I am a young Algerian developer passionate about astronomy and technology. I built <strong>Astronomy DZ</strong> to simplify space science and turn cosmic exploration into an authentic, interactive journey.</p>
+              <p>My goal is to spread astronomical awareness across Algeria and the Arab world while connecting scientific discovery with wonder and contemplation.</p>
+              ${DEV_LINKS_HTML("en")}
             </div>
           `,
-          hintText: "These settings affect Astro Bot language, orbital simulation quality, and sound. They are saved locally in your browser.",
+          hintText: "These settings affect Astro Bot, the 3D orbital simulator, the sky observatory, and sound. Saved locally in your browser.",
           statusReady: "Status: Ready",
           statusSaved: "Status: Settings saved",
           statusReset: "Status: Defaults restored",
-          quality: { auto: "Auto", high: "High", balanced: "Balanced", low: "Low" },
+          quality: { auto: "Auto", ultra: "Cinematic 4K", high: "High", balanced: "Balanced", low: "Low" },
           motion: { full: "Full", reduced: "Reduced", minimal: "Minimal" },
           sound: {
             cinematic: "Cinematic",
@@ -419,15 +570,80 @@
             orbital: "Orbital Hum",
             off: "Off"
           }
+        },
+        fr: {
+          pageTitle: "Paramètres",
+          homeLink: "Accueil",
+          experienceTitle: "Paramètres d'expérience",
+          langLabel: "Langue",
+          qualityLabel: "Qualité graphique",
+          motionLabel: "Mouvements et effets",
+          soundModeLabel: "Profil sonore",
+          soundVolumeLabel: "Volume principal",
+          cityLabel: "Ville d'observation par défaut",
+          unitsLabel: "Unités de température et distance",
+          narratorRateLabel: "Vitesse du narrateur",
+          toolsTitle: "Système, Performances & Données",
+          saveBtn: "Enregistrer",
+          resetBtn: "Réinitialiser",
+          developerTitle: "À propos du développeur",
+          developerNote: `
+            <div class="developer-note-content">
+              <div class="developer-hero-row">
+                <img class="dz-crest-avatar" src="./assets/images/astro-dz-identity.jpg" alt="Akram Ouled Daoud" style="width:58px;height:58px;" />
+                <div>
+                  <div class="developer-note-title">Akram Ouled Daoud</div>
+                  <div class="version-pill">✦ Fondateur d'Astronomy DZ • v2.6</div>
+                </div>
+              </div>
+              <p>Jeune développeur algérien passionné d'astronomie et de technologie, j'ai créé <strong>Astronomy DZ</strong> pour rendre l'exploration du cosmos vivante, scientifique et accessible à tous.</p>
+              ${DEV_LINKS_HTML("fr")}
+            </div>
+          `,
+          hintText: "Ces préférences s'appliquent à l'assistant IA, au simulateur 3D, à l'observatoire et à l'audio.",
+          statusReady: "Statut : Prêt",
+          statusSaved: "Statut : Paramètres enregistrés",
+          statusReset: "Statut : Valeurs par défaut restaurées",
+          quality: { auto: "Auto", ultra: "4K Cinéma", high: "Élevée", balanced: "Équilibrée", low: "Légère" },
+          motion: { full: "Complète", reduced: "Réduite", minimal: "Minimale" },
+          sound: {
+            cinematic: "Cinématique",
+            nasa: "Mix NASA",
+            deep: "Espace profond",
+            orbital: "Ambiance orbitale",
+            off: "Désactivé"
+          }
         }
       };
 
-      const getLang = () => (ui.lang.value === "en" ? "en" : "ar");
-      const getText = () => I18N[getLang()];
+      const getLang = () => (ui.lang.value === "en" ? "en" : (ui.lang.value === "fr" ? "fr" : "ar"));
+      const getText = () => I18N[getLang()] || I18N.ar;
+
+      const syncCustomCityVisibility = () => {
+        if (ui.customCityWrap) {
+          ui.customCityWrap.style.display = ui.city?.value === "custom" ? "block" : "none";
+        }
+      };
 
       const renderVolume = (value) => {
         const pct = Math.round(Number(value) * 100);
         ui.soundVolumeValue.textContent = `${Number.isFinite(pct) ? pct : 0}%`;
+      };
+
+      const bindShareBtn = () => {
+        const shareBtn = document.getElementById("shareAppBtn");
+        if (!shareBtn) return;
+        shareBtn.addEventListener("click", async () => {
+          const url = `${location.origin}${location.pathname.replace(/settings\.html.*$/, "index.html")}`;
+          const title = "Astronomy DZ — المرصد والكون التفاعلي";
+          if (navigator.share) {
+            try { await navigator.share({ title, url }); return; } catch {}
+          }
+          try {
+            await navigator.clipboard.writeText(url);
+            ui.toolsStatus.textContent = getLang() === "ar" ? "✓ تم نسخ رابط التطبيق للمشاركة!" : "✓ App link copied!";
+          } catch {}
+        });
       };
 
       const renderLabels = () => {
@@ -442,11 +658,16 @@
         ui.motionLabel.textContent = t.motionLabel;
         ui.soundModeLabel.textContent = t.soundModeLabel;
         ui.soundVolumeLabel.textContent = t.soundVolumeLabel;
+        if (ui.cityLabel) ui.cityLabel.textContent = t.cityLabel;
+        if (ui.unitsLabel) ui.unitsLabel.textContent = t.unitsLabel;
+        if (ui.toolsTitle) ui.toolsTitle.textContent = t.toolsTitle;
+        if (ui.narratorRateLabel) ui.narratorRateLabel.textContent = t.narratorRateLabel;
         ui.save.textContent = t.saveBtn;
         ui.reset.textContent = t.resetBtn;
         ui.developerTitle.textContent = t.developerTitle;
         ui.developerNote.innerHTML = t.developerNote;
         ui.hintText.textContent = t.hintText;
+        bindShareBtn();
 
         Array.from(ui.quality.options).forEach((option) => {
           option.textContent = t.quality[option.value] || option.value;
@@ -471,16 +692,35 @@
         ui.soundMode.value = settings.soundMode;
         ui.soundVolume.value = String(settings.soundVolume);
         renderVolume(settings.soundVolume);
+        if (ui.city && settings.city) ui.city.value = settings.city;
+        if (ui.customCityName) ui.customCityName.value = settings.customCityName || "";
+        if (ui.customLat) ui.customLat.value = String(settings.customLat ?? 36.7538);
+        if (ui.customLon) ui.customLon.value = String(settings.customLon ?? 3.0588);
+        if (ui.tempUnit && settings.tempUnit) ui.tempUnit.value = settings.tempUnit;
+        if (ui.distUnit && settings.distUnit) ui.distUnit.value = settings.distUnit;
+        if (ui.narratorRate) {
+          const rate = Number(settings.narratorRate || 1);
+          ui.narratorRate.value = String(rate);
+          if (ui.narratorRateValue) ui.narratorRateValue.textContent = `${rate.toFixed(2)}×`;
+        }
+        syncCustomCityVisibility();
         renderLabels();
       };
 
       const readForm = () => ({
-        lang: ui.lang.value === "en" ? "en" : "ar",
+        lang: getLang(),
         quality: ui.quality.value,
         motion: ui.motion.value,
         soundMode: ui.soundMode.value,
         soundVolume: Number(ui.soundVolume.value),
-        soundEnabled: ui.soundMode.value !== "off"
+        soundEnabled: ui.soundMode.value !== "off",
+        city: ui.city ? ui.city.value : "algiers",
+        customCityName: ui.customCityName ? ui.customCityName.value.trim() : "",
+        customLat: ui.customLat && ui.customLat.value !== "" ? Number(ui.customLat.value) : 36.7538,
+        customLon: ui.customLon && ui.customLon.value !== "" ? Number(ui.customLon.value) : 3.0588,
+        tempUnit: ui.tempUnit ? ui.tempUnit.value : "c",
+        distUnit: ui.distUnit ? ui.distUnit.value : "km",
+        narratorRate: ui.narratorRate ? Number(ui.narratorRate.value) : 1.0
       });
 
       const current = api.load();
@@ -492,9 +732,124 @@
         setStatus("statusReady");
       });
 
+      ui.city?.addEventListener("change", syncCustomCityVisibility);
+
+      ui.gpsDetectBtn?.addEventListener("click", () => {
+        if (!navigator.geolocation) {
+          ui.toolsStatus.textContent = "⚠️ المتصفح لا يدعم تحديد الموقع التلقائي.";
+          return;
+        }
+        ui.toolsStatus.textContent = "📡 جاري التقاط الإحداثيات...";
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            if (ui.city) ui.city.value = "custom";
+            syncCustomCityVisibility();
+            if (ui.customLat) ui.customLat.value = pos.coords.latitude.toFixed(4);
+            if (ui.customLon) ui.customLon.value = pos.coords.longitude.toFixed(4);
+            if (ui.customCityName && !ui.customCityName.value) ui.customCityName.value = "موقعي (GPS)";
+            ui.toolsStatus.textContent = `✓ تم الالتقاط (${pos.coords.latitude.toFixed(2)}°, ${pos.coords.longitude.toFixed(2)}°) — اضغط حفظ الإعدادات.`;
+          },
+          () => {
+            ui.toolsStatus.textContent = "⚠️ تعذر الوصول للموقع. يمكنك إدخال خط العرض والطول يدوياً.";
+          },
+          { timeout: 8000 }
+        );
+      });
+
+      ui.benchFpsBtn?.addEventListener("click", () => {
+        ui.toolsStatus.textContent = "⚡ جاري قياس سرعة الإطارات (1 ثانية)...";
+        let frames = 0;
+        const start = performance.now();
+        const step = (now) => {
+          frames++;
+          if (now - start < 1000) {
+            requestAnimationFrame(step);
+          } else {
+            const fps = Math.round(frames / ((now - start) / 1000));
+            let rec = "balanced";
+            let advice = "متوسطة (مناسبة لهواتف مثل Galaxy F13)";
+            if (fps >= 55) { rec = "high"; advice = "عالية / تلقائي (أداء ممتاز)"; }
+            else if (fps < 32) { rec = "low"; advice = "منخفضة (لأقصى سلاسة)"; }
+            ui.quality.value = rec;
+            ui.toolsStatus.textContent = `✓ معدل جهازك ~${fps} FPS — تم اختيار الجودة المقترحة: ${advice}. اضغط «حفظ الإعدادات» لتطبيقها.`;
+          }
+        };
+        requestAnimationFrame(step);
+      });
+
+      ui.exportBackupBtn?.addEventListener("click", () => {
+        try {
+          const dump = {};
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && (k.startsWith("astro") || k.startsWith("adz_"))) {
+              dump[k] = localStorage.getItem(k);
+            }
+          }
+          const blob = new Blob([JSON.stringify({ app: "Astronomy DZ", exportedAt: new Date().toISOString(), data: dump }, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `astronomy-dz-backup-${Date.now()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          ui.toolsStatus.textContent = "✓ تم تنزيل ملف النسخة الاحتياطية.";
+        } catch {
+          ui.toolsStatus.textContent = "⚠️ تعذر تصدير النسخة الاحتياطية.";
+        }
+      });
+
+      ui.importBackupBtn?.addEventListener("click", () => ui.importBackupFile?.click());
+      ui.importBackupFile?.addEventListener("change", (ev) => {
+        const file = ev.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const parsed = JSON.parse(String(e.target?.result || "{}"));
+            const entries = Object.entries(parsed.data || {});
+            entries.forEach(([k, v]) => {
+              if ((k.startsWith("astro") || k.startsWith("adz_")) && typeof v === "string") {
+                localStorage.setItem(k, v);
+              }
+            });
+            apply(api.load());
+            ui.toolsStatus.textContent = `✓ تمت استعادة ${entries.length} عنصر من النسخة الاحتياطية.`;
+          } catch {
+            ui.toolsStatus.textContent = "⚠️ ملف النسخة الاحتياطية غير صالح.";
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      ui.clearCacheBtn?.addEventListener("click", async () => {
+        try {
+          if ("caches" in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          }
+          if ("serviceWorker" in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map((r) => r.update().catch(() => {})));
+          }
+          ui.toolsStatus.textContent = "✓ تم تنظيف الكاش وتحديث الملفات — جاري إعادة التحميل...";
+          setTimeout(() => location.reload(), 650);
+        } catch {
+          ui.toolsStatus.textContent = "✓ تم تنظيف بيانات الكاش المحلية.";
+        }
+      });
+
       ui.soundVolume.addEventListener("input", () => {
         renderVolume(ui.soundVolume.value);
       });
+      if (ui.narratorRate) {
+        ui.narratorRate.addEventListener("input", () => {
+          const rate = Number(ui.narratorRate.value || 1);
+          if (ui.narratorRateValue) ui.narratorRateValue.textContent = `${rate.toFixed(2)}×`;
+        });
+      }
 
       ui.soundMode.addEventListener("change", () => {
         if (ui.soundMode.value === "off") {

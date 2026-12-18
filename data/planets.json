@@ -1,0 +1,23 @@
+[
+  {
+    "id": "mars",
+    "nameAr": "المريخ",
+    "nameEn": "Mars",
+    "category": "planet",
+    "type": "كوكب صخري",
+    "diameter_km": 6779,
+    "mass_kg": 6.39e23,
+    "distance_from_sun_km": 227900000,
+    "temperature_c": -65,
+    "age_years": 4600000000,
+    "moons": 2,
+    "description": "كوكب صخري رابع من الشمس يعرف بالكوكب الأحمر بسبب أكاسيد الحديد على سطحه.",
+    "facts": [
+      "يحتوي على أكبر بركان في النظام الشمسي، أوليمبوس مونز.",
+      "يستغرق اليوم المريخي 24.6 ساعة تقريباً."
+    ],
+    "sources": ["NASA", "ESA"],
+    "images": ["./assets/images/mars.jpg"],
+    "aliases": ["الكوكب الأحمر"]
+  }
+]

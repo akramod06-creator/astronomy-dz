@@ -4,6 +4,7 @@
   "private": true,
   "description": "Astronomy DZ web app with native Android wrapper via Capacitor.",
   "scripts": {
+    "test:bot": "node scripts/test-bot-scenarios.cjs",
     "mobile:prepare": "node scripts/prepare-mobile.cjs",
     "mobile:init": "npm run mobile:prepare && npx cap add android",
     "mobile:copy": "npm run mobile:prepare && npx cap copy android",

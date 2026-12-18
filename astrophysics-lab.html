@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="./assets/logo.png?v=official-logo-20260215" />
+  <script>
+    (() => {
+      if (location.protocol === "http:" || location.protocol === "https:") {
+        const manifest = document.createElement("link");
+        manifest.rel = "manifest";
+        manifest.href = "./manifest.webmanifest";
+        document.head.appendChild(manifest);
+      }
+    })();
+  </script>
+  <meta name="theme-color" content="#070b14" />
+  <title>مختبر الفيزياء الفلكية والكون العميق | Astronomy DZ</title>
+  <link rel="stylesheet" href="./identity-theme.css" />
+  <style>
+    :root {
+      --bg0: #020308;
+      --bg1: #070b14;
+      --bg2: #0c1428;
+      --line: rgba(212, 175, 55, 0.28);
+      --line-strong: rgba(243, 198, 105, 0.56);
+      --gold-line: rgba(243, 198, 105, 0.5);
+      --panel: rgba(8, 12, 22, 0.86);
+      --card: rgba(7, 11, 20, 0.92);
+      --text: #fff6e5;
+      --muted: #c2b08e;
+      --cyan: #94bcff;
+      --gold: #f3c669;
+      --purple: #b894ff;
+      --ok: #6ef2b4;
+      --warn: #ffd08e;
+      --danger: #ff8e85;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif; }
+    [hidden] { display: none !important; }
+
+    body.dz-identity-body.dz-lab-body {
+      min-height: 100vh;
+      color: var(--text);
+      background-color: #020308 !important;
+      background-image:
+        radial-gradient(960px 680px at 14% 6%, rgba(36, 72, 152, 0.14), transparent 64%),
+        radial-gradient(880px 660px at 88% 88%, rgba(212, 142, 42, 0.12), transparent 66%),
+        linear-gradient(166deg, rgba(5, 8, 16, 0.62), rgba(2, 3, 8, 0.76) 68%),
+        url("./assets/images/astrophysics-lab-bg.jpg") !important;
+      background-size: cover !important;
+      background-position: center center !important;
+      background-attachment: fixed !important;
+      padding: 14px;
+      display: grid;
+      place-items: start center;
+      overflow-x: hidden;
+    }
+
+    .app {
+      width: min(1400px, 100%);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: rgba(4, 8, 17, 0.78);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.62);
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(10, 22, 48, 0.9), rgba(5, 11, 26, 0.9));
+      padding: 10px 14px;
+    }
+
+    .top-nav { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .top a {
+      text-decoration: none;
+      color: #e4f2ff;
+      border: 1px solid rgba(212, 175, 55, 0.32);
+      border-radius: 9px;
+      padding: 6px 12px;
+      background: rgba(9, 23, 49, 0.86);
+      font-size: 12.5px;
+      font-weight: 700;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .top a:hover { transform: translateY(-1px); border-color: var(--gold-line); }
+    .top-rank {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .rank-pill {
+      border: 1px solid var(--gold-line);
+      border-radius: 999px;
+      background: rgba(56, 40, 14, 0.42);
+      color: #ffe8c2;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .hero {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background:
+        radial-gradient(560px 240px at 88% 15%, rgba(184, 148, 255, 0.14), transparent 72%),
+        linear-gradient(135deg, rgba(9, 22, 48, 0.9), rgba(5, 11, 26, 0.94));
+      padding: 16px;
+      display: grid;
+      gap: 10px;
+    }
+    .hero-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .hero h1 { font-size: clamp(20px, 2.7vw, 30px); line-height: 1.3; }
+    .hero p { color: var(--muted); font-size: 13px; line-height: 1.75; max-width: 82ch; }
+
+    /* Progressive Level Stepper */
+    .level-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .level-btn {
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      border-radius: 12px;
+      background: rgba(7, 17, 38, 0.88);
+      color: #cfe6ff;
+      padding: 10px 12px;
+      text-align: right;
+      cursor: pointer;
+      display: grid;
+      gap: 3px;
+      transition: all 0.18s ease;
+    }
+    .level-btn:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+    .level-btn.active {
+      border-color: var(--gold);
+      background: linear-gradient(135deg, rgba(56, 38, 16, 0.55), rgba(19, 44, 86, 0.82));
+      box-shadow: 0 0 0 1px rgba(246, 194, 112, 0.25);
+    }
+    .level-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .level-btn.active .level-tag { color: var(--gold); }
+    .level-btn strong { font-size: 13.5px; color: #f6faff; }
+    .level-btn small { font-size: 11px; color: var(--muted); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.85fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    .stage-col, .side-col { display: grid; gap: 12px; }
+    .side-col { position: sticky; top: 12px; }
+
+    .lab-card, .panel {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--panel);
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+    .lab-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.16);
+      padding-bottom: 10px;
+    }
+    .lab-head h2 { font-size: 17px; color: #f4f9ff; }
+    .depth-switch {
+      display: inline-flex;
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(5, 13, 30, 0.9);
+    }
+    .depth-switch button {
+      border: none;
+      background: transparent;
+      color: #b7d2f0;
+      padding: 5px 11px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .depth-switch button.active {
+      background: rgba(34, 92, 166, 0.72);
+      color: #ffffff;
+    }
+
+    .quest-banner {
+      border: 1px solid rgba(212, 175, 55, 0.34);
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(16, 44, 86, 0.6), rgba(8, 22, 48, 0.85));
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: #e6f4ff;
+    }
+    .quest-banner.solved {
+      border-color: rgba(110, 242, 180, 0.65);
+      background: linear-gradient(135deg, rgba(12, 56, 42, 0.62), rgba(8, 24, 44, 0.86));
+      color: #d8ffed;
+    }
+
+    .canvas-stage {
+      position: relative;
+      border: 1px solid rgba(212, 175, 55, 0.24);
+      border-radius: 14px;
+      background: radial-gradient(circle at 50% 50%, #07142b, #02050d 82%);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+    }
+    .canvas-stage canvas {
+      width: 100%;
+      height: 360px;
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .dual-stage {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .dual-stage .canvas-stage canvas { height: 310px; }
+
+    .stage-overlay-pill {
+      position: absolute;
+      top: 10px;
+      inset-inline-start: 10px;
+      border: 1px solid rgba(212, 175, 55, 0.34);
+      border-radius: 999px;
+      background: rgba(4, 10, 24, 0.86);
+      padding: 4px 10px;
+      font-size: 11.5px;
+      color: #dff0ff;
+      pointer-events: none;
+    }
+    .stage-feedback-pill {
+      position: absolute;
+      bottom: 10px;
+      inset-inline-end: 10px;
+      border: 1px solid rgba(246, 194, 112, 0.45);
+      border-radius: 10px;
+      background: rgba(4, 10, 24, 0.88);
+      padding: 5px 10px;
+      font-size: 11.5px;
+      color: #ffe8c2;
+      pointer-events: none;
+      max-width: 75%;
+    }
+
+    .controls-box {
+      border: 1px solid rgba(212, 175, 55, 0.2);
+      border-radius: 12px;
+      background: rgba(5, 13, 30, 0.85);
+      padding: 11px;
+      display: grid;
+      gap: 10px;
+    }
+    .slider-row { display: grid; gap: 6px; }
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: #dceeff;
+    }
+    .slider-top strong { color: var(--gold); }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #f6c270;
+      cursor: pointer;
+    }
+    .btn-row { display: flex; gap: 7px; flex-wrap: wrap; }
+    .btn, .quiz-options button {
+      border: 1px solid rgba(212, 175, 55, 0.34);
+      background: rgba(7, 20, 44, 0.9);
+      color: #e2f2ff;
+      border-radius: 9px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover, .quiz-options button:hover { border-color: var(--gold); background: rgba(15, 36, 70, 0.92); }
+    .btn.active { border-color: var(--ok); background: rgba(12, 54, 42, 0.72); color: #d8ffed; }
+    .btn-gold {
+      border-color: rgba(246, 194, 112, 0.58);
+      background: linear-gradient(135deg, rgba(64, 46, 18, 0.88), rgba(24, 48, 86, 0.9));
+      color: #fff3da;
+    }
+    .btn-whatif {
+      border-color: rgba(184, 148, 255, 0.58);
+      background: linear-gradient(135deg, rgba(56, 26, 98, 0.82), rgba(16, 40, 82, 0.9));
+      color: #f2e8ff;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+    }
+    .metric-box {
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      border-radius: 10px;
+      background: rgba(6, 15, 34, 0.86);
+      padding: 8px 10px;
+      display: grid;
+      gap: 2px;
+    }
+    .metric-box small { font-size: 10.5px; color: var(--muted); }
+    .metric-box strong { font-size: 13.5px; color: var(--ok); }
+
+    .explain-box {
+      border: 1px solid rgba(246, 194, 112, 0.3);
+      border-radius: 12px;
+      background: rgba(12, 22, 46, 0.86);
+      padding: 11px 13px;
+      display: grid;
+      gap: 6px;
+      font-size: 13px;
+      line-height: 1.8;
+      color: #e3f0ff;
+    }
+    .explain-box strong { color: var(--gold); }
+    .whatif-alert {
+      border: 1px solid rgba(184, 148, 255, 0.45);
+      border-radius: 10px;
+      background: rgba(44, 22, 80, 0.45);
+      padding: 8px 10px;
+      font-size: 12.5px;
+      line-height: 1.7;
+      color: #efe5ff;
+    }
+    .formula-pill {
+      display: inline-block;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      background: rgba(4, 10, 24, 0.9);
+      border: 1px solid rgba(212, 175, 55, 0.32);
+      border-radius: 6px;
+      padding: 2px 8px;
+      color: var(--cyan);
+      direction: ltr;
+    }
+
+    .mission-list { display: grid; gap: 7px; }
+    .mission-item {
+      border: 1px solid rgba(212, 175, 55, 0.24);
+      border-radius: 10px;
+      background: rgba(6, 15, 34, 0.86);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .mission-item.done {
+      border-color: rgba(110, 242, 180, 0.62);
+      background: rgba(10, 44, 34, 0.56);
+      color: #d8ffed;
+    }
+    .mission-status-icon { font-size: 15px; flex-shrink: 0; }
+
+    .quiz-question {
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      border-radius: 10px;
+      background: rgba(6, 15, 34, 0.86);
+      padding: 10px;
+      font-size: 13px;
+      line-height: 1.75;
+    }
+    .quiz-options { display: grid; gap: 6px; }
+    .quiz-options button { text-align: right; }
+    .quiz-options button.correct { border-color: var(--ok); background: rgba(12, 52, 38, 0.72); color: #d8ffed; }
+    .quiz-options button.wrong { border-color: #ff8e85; background: rgba(64, 18, 24, 0.7); color: #ffd7d3; }
+    .flash { font-size: 12px; color: var(--warn); line-height: 1.6; min-height: 20px; }
+
+    @media (max-width: 1080px) {
+      .layout { grid-template-columns: 1fr; }
+      .side-col { position: static; }
+      .level-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      body { padding: 8px; }
+      .app { padding: 10px; border-radius: 14px; gap: 10px; }
+      .level-bar { grid-template-columns: 1fr; }
+      .dual-stage { grid-template-columns: 1fr; }
+      .canvas-stage canvas { height: 265px; }
+      .dual-stage .canvas-stage canvas { height: 245px; }
+    }
+  </style>
+</head>
+<body class="dz-identity-body dz-lab-body">
+  <section class="app dz-astrolabe-shell">
+    <div class="top">
+      <nav class="top-nav">
+        <a href="./index.html">🏠 الرئيسية</a>
+        <a href="./orbit.html">🚀 المحاكي 3D</a>
+        <a href="./planets.html">🪐 مختبر الكواكب</a>
+        <a href="./space-explorer.html">🔭 المرصد التفاعلي</a>
+      </nav>
+      <div class="top-rank">
+        <span class="rank-pill" id="rankBadge">الرتبة: متدرّب فضائي</span>
+        <span class="rank-pill" id="xpBadge">النقاط العلمية: 0 XP</span>
+        <div class="dz-crest-badge" style="padding:4px 9px;">
+          <img class="dz-crest-avatar" src="./assets/images/astro-dz-identity.jpg" alt="Astronomy DZ Crest" style="width:26px;height:26px;" />
+          <span class="dz-crest-wordmark" style="font-size:11px;">ASTRONOMY DZ</span>
+        </div>
+      </div>
+    </div>
+
+    <section class="hero">
+      <div class="hero-head">
+        <div>
+          <h1>مختبر التحقيق الكوني والفيزياء الفلكية التفاعلي</h1>
+          <p>لا تكتفِ بالمشاهدة: امسح السدم بعدسة الأشعة تحت الحمراء، افحص النجوم على مخطط H-R، جرّب سيناريوهات «ماذا لو تحولت شمسنا لثقب أسود؟»، وأتقن تصويب الفوتونات قرب أفق الحدث عبر تحديات استقصائية متجددة.</p>
+        </div>
+        <div class="depth-switch" id="depthSwitch" aria-label="مستوى الشرح">
+          <button type="button" class="active" data-depth="simple">🌱 شرح مبسّط</button>
+          <button type="button" data-depth="deep">⚛️ تحليل فيزيائي متقدّم</button>
+        </div>
+      </div>
+
+      <div class="level-bar" id="levelBar">
+        <button type="button" class="level-btn active" data-module="scale">
+          <span class="level-tag"><span>المستوى 1 • مبتدئ</span><span>📏</span></span>
+          <strong>سُلّم المقاييس والسرعات</strong>
+          <small>تحدّي الضوء والمسبار + قفزات الكون</small>
+        </button>
+        <button type="button" class="level-btn" data-module="spectrum">
+          <span class="level-tag"><span>المستوى 2 • مستكشف</span><span>🔭</span></span>
+          <strong>عدسة الأطياف والبحث الخفي</strong>
+          <small>امسح السدم واكتشف النجوم المختبئة</small>
+        </button>
+        <button type="button" class="level-btn" data-module="stellar">
+          <span class="level-tag"><span>المستوى 3 • متقدّم</span><span>🌟</span></span>
+          <strong>مختبر النجوم ومخطط H-R</strong>
+          <small>فحص النجوم الحقيقية + تجربة ماذا لو؟</small>
+        </button>
+        <button type="button" class="level-btn" data-module="blackhole">
+          <span class="level-tag"><span>المستوى 4 • باحث</span><span>🕳️</span></span>
+          <strong>أفق الحدث ومقلاع الفوتون</strong>
+          <small>شبكة انحناء الزمكان + تصويب الفوتونات</small>
+        </button>
+      </div>
+    </section>
+
+    <section class="layout">
+      <main class="stage-col">
+        <!-- MODULE 1: COSMIC SCALE -->
+        <section class="lab-card" id="modScale">
+          <div class="lab-head">
+            <h2>📏 المستوى 1: سُلّم المقاييس الكونية وسباق الضوء</h2>
+            <button type="button" class="btn btn-whatif" id="scaleWhatIfBtn">⚡ ماذا لو سافرنا بسرعة الضوء لـ 100 عام؟</button>
+          </div>
+          <div class="quest-banner" id="scaleQuestBanner">
+            <span>🔎 <b>قضية تحقيق 1:</b> ابحث عن المقياس الدقيق الذي يحتاج فيه شعاع الضوء بين <b>100 و5,000 سنة</b> للوصول!</span>
+            <button type="button" class="btn" data-hint="scale">💡 تلميح</button>
+          </div>
+          <div class="canvas-stage">
+            <canvas id="scaleCanvas"></canvas>
+            <div class="stage-overlay-pill" id="scaleBadge">الإنسان — 1.7 متر</div>
+          </div>
+          <div class="controls-box">
+            <div class="slider-row">
+              <div class="slider-top">
+                <span>اسحب للتكبير عبر الكون (الأس العشري 10ˣ):</span>
+                <strong id="scaleExpReadout">10^7.1 متر</strong>
+              </div>
+              <input id="scaleSlider" type="range" min="0" max="27" step="0.05" value="7.1" />
+            </div>
+            <div class="btn-row" id="scaleJumpRow">
+              <button type="button" class="btn" data-scale="7.1">🌍 الأرض</button>
+              <button type="button" class="btn" data-scale="13.0">☀️ النظام الشمسي</button>
+              <button type="button" class="btn" data-scale="16.0">✨ سنة ضوئية</button>
+              <button type="button" class="btn" data-scale="19.3">🌌 سديم الجبار</button>
+              <button type="button" class="btn" data-scale="21.0">🌀 درب التبانة</button>
+              <button type="button" class="btn" data-scale="26.9">🔭 الكون المرصود</button>
+            </div>
+          </div>
+          <div class="metrics-grid" id="scaleMetrics"></div>
+          <div class="whatif-alert" id="scaleWhatIfBox" hidden></div>
+          <div class="explain-box" id="scaleExplain"></div>
+        </section>
+
+        <!-- MODULE 2: MULTI-WAVELENGTH SPECTRUM -->
+        <section class="lab-card" id="modSpectrum" hidden>
+          <div class="lab-head">
+            <h2>🔭 المستوى 2: عدسة المسح الطيفي والبحث عن الأجرام المختبئة</h2>
+            <div class="btn-row" id="specTargetRow">
+              <button type="button" class="btn active" data-target="m42">سديم الجبار M42</button>
+              <button type="button" class="btn" data-target="m31">أندروميدا M31</button>
+              <button type="button" class="btn" data-target="crab">سديم السرطان</button>
+              <button type="button" class="btn" data-target="sgra">مركز المجرة</button>
+            </div>
+          </div>
+          <div class="quest-banner" id="specQuestBanner">
+            <span>🔎 <b>قضية تحقيق 2:</b> شغّل عدسة الأشعة تحت الحمراء، حرّك المؤشر داخل الغبار المظلم، <b>وانقر مباشرة على الجرم المختبئ</b> لفحصه!</span>
+            <button type="button" class="btn" data-hint="spectrum">💡 تلميح</button>
+          </div>
+          <div class="canvas-stage">
+            <canvas id="specCanvas"></canvas>
+            <div class="stage-overlay-pill" id="specBandBadge">وضع العدسة السحرية نشط — حرّك لمسح الغبار</div>
+            <div class="stage-feedback-pill" id="specScanNote">مرّر العدسة فوق السحابة السوداء للعثور على النجم المختبئ 🔍</div>
+          </div>
+          <div class="controls-box">
+            <div class="btn-row">
+              <button type="button" class="btn btn-gold active" id="specLensBtn">🔭 عدسة مسح تفاعلية (IR/X-Ray)</button>
+              <button type="button" class="btn" data-band="0">👁️ كامل المشهد: مرئي (Hubble)</button>
+              <button type="button" class="btn" data-band="50">🔥 كامل المشهد: تحت الحمراء (JWST)</button>
+              <button type="button" class="btn" data-band="100">⚡ كامل المشهد: أشعة X (Chandra)</button>
+            </div>
+            <div class="slider-row">
+              <div class="slider-top">
+                <span>الطول الموجي للمشهد الكامل:</span>
+                <strong id="specReadout">الضوء المرئي + عدسة مسح JWST</strong>
+              </div>
+              <input id="specSlider" type="range" min="0" max="100" step="1" value="0" />
+            </div>
+          </div>
+          <div class="metrics-grid" id="specMetrics"></div>
+          <div class="explain-box" id="specExplain"></div>
+        </section>
+
+        <!-- MODULE 3: STELLAR EVOLUTION & H-R DIAGRAM -->
+        <section class="lab-card" id="modStellar" hidden>
+          <div class="lab-head">
+            <h2>🌟 المستوى 3: مختبر النجوم ومخطط H-R التفاعلي</h2>
+            <div class="btn-row">
+              <button type="button" class="btn btn-gold" id="starPlayBtn">▶ تشغيل دورة الحياة</button>
+              <button type="button" class="btn btn-whatif" id="starWhatIfBtn">⚡ ماذا لو كانت شمسنا 20 M☉؟</button>
+            </div>
+          </div>
+          <div class="quest-banner" id="starQuestBanner">
+            <span>🔎 <b>قضية تحقيق 3:</b> انقر على أحد النجوم الحقيقية اللامعة في مخطط H-R (أو طوّر نجماً بكتلة &lt; 8 M☉ ليصل إلى <b>القزم الأبيض</b> أسفل يسار المخطط)!</span>
+            <button type="button" class="btn" data-hint="stellar">💡 تلميح</button>
+          </div>
+          <div class="dual-stage">
+            <div class="canvas-stage">
+              <canvas id="starViewCanvas"></canvas>
+              <div class="stage-overlay-pill" id="starPhaseBadge">النسق الأساسي</div>
+            </div>
+            <div class="canvas-stage">
+              <canvas id="hrCanvas"></canvas>
+              <div class="stage-overlay-pill">مخطط H-R (انقر على أي نقطة ذهبية لفحص نجم حقيقي)</div>
+              <div class="stage-feedback-pill" id="hrInspectNote">انقر فوق: منكب الجوزاء / الشعرى اليمانية B / الشمس</div>
+            </div>
+          </div>
+          <div class="controls-box">
+            <div class="slider-row">
+              <div class="slider-top">
+                <span>كتلة النجم الابتدائية (كتلة شمسية M☉):</span>
+                <strong id="starMassReadout">1.0 M☉ (G)</strong>
+              </div>
+              <input id="starMassSlider" type="range" min="0.4" max="26" step="0.2" value="1.0" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top">
+                <span>المرحلة العمرية للنجم:</span>
+                <strong id="starAgeReadout">مرحلة النسق الأساسي</strong>
+              </div>
+              <input id="starStageSlider" type="range" min="0" max="100" step="1" value="18" />
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn" data-mass="0.6">قزم برتقالي (0.6 M☉)</button>
+              <button type="button" class="btn" data-mass="1.0">الشمس (1.0 M☉)</button>
+              <button type="button" class="btn" data-mass="12.0">عملاق أزرق ← نجم نيوتروني</button>
+              <button type="button" class="btn" data-mass="24.0">نجم فائق ← ثقب أسود</button>
+            </div>
+          </div>
+          <div class="metrics-grid" id="starMetrics"></div>
+          <div class="whatif-alert" id="starWhatIfBox" hidden></div>
+          <div class="explain-box" id="starExplain"></div>
+        </section>
+
+        <!-- MODULE 4: BLACK HOLE & GRAVITATIONAL LENSING -->
+        <section class="lab-card" id="modBlackHole" hidden>
+          <div class="lab-head">
+            <h2>🕳️ المستوى 4: أفق الحدث ومقلاع الفوتونات (Spacetime Lab)</h2>
+            <div class="btn-row">
+              <button type="button" class="btn btn-gold" id="bhPulseBtn">☄️ أطلق الفوتون بالزاوية المحددة</button>
+              <button type="button" class="btn btn-whatif" id="bhWhatIfBtn">⚡ ماذا لو تحولت الشمس لثقب أسود؟</button>
+            </div>
+          </div>
+          <div class="quest-banner" id="bhQuestBanner">
+            <span>🔎 <b>قضية تحقيق 4 (تحدّي مهارة):</b> اضبط <b>معامل التصويب b</b> في المنطقة الحرجة (<b>2.60 – 2.95 Rₛ</b>) وأطلق الفوتون ليلتف حول كرة الفوتون دون أن يبتلعه الأفق!</span>
+            <button type="button" class="btn" data-hint="blackhole">💡 تلميح</button>
+          </div>
+          <div class="canvas-stage">
+            <canvas id="bhCanvas"></canvas>
+            <div class="stage-overlay-pill" id="bhHintBadge">انظر لشبكة الزمكان المنحنية وحلقة أينشتاين</div>
+            <div class="stage-feedback-pill" id="bhPhotonResult">معامل التصويب الحرج للأسر: b &lt; 2.60 Rₛ</div>
+          </div>
+          <div class="controls-box">
+            <div class="slider-row">
+              <div class="slider-top">
+                <span>معامل تصويب الفوتون (Impact Parameter b):</span>
+                <strong id="bhAimReadout">2.80 Rₛ (قرب كرة الفوتون!)</strong>
+              </div>
+              <input id="bhAimSlider" type="range" min="1.20" max="4.60" step="0.05" value="2.80" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top">
+                <span>فئة كتلة الثقب الأسود:</span>
+                <strong id="bhMassReadout">Sagittarius A* (4.3 مليون M☉)</strong>
+              </div>
+              <input id="bhPresetSlider" type="range" min="0" max="2" step="1" value="1" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top">
+                <span>انحراف النجم الخلفي (لرسم حلقة أينشتاين):</span>
+                <strong id="bhAlignReadout">محاذاة شبه تامة</strong>
+              </div>
+              <input id="bhAlignSlider" type="range" min="-100" max="100" step="1" value="8" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-top">
+                <span>بُعد رائد الفضاء عن الأفق:</span>
+                <strong id="bhOrbitReadout">3.00 Rₛ</strong>
+              </div>
+              <input id="bhDistSlider" type="range" min="1.05" max="10.0" step="0.05" value="3.0" />
+            </div>
+          </div>
+          <div class="metrics-grid" id="bhMetrics"></div>
+          <div class="whatif-alert" id="bhWhatIfBox" hidden></div>
+          <div class="explain-box" id="bhExplain"></div>
+        </section>
+      </main>
+
+      <aside class="side-col">
+        <section class="panel">
+          <h3>🎯 قضايا التحقيق الـ 4</h3>
+          <p style="font-size:12px;color:var(--muted);line-height:1.6;">لا تكتمل كل قضية بلمس شريط عشوائي، بل بحل التجربة الفيزيائية بدقة (+25 XP لكل قضية):</p>
+          <div class="mission-list" id="missionList"></div>
+          <div style="font-size:12px;color:var(--ok);font-weight:700;" id="missionSummary">التقدّم: 0 / 4</div>
+        </section>
+
+        <section class="panel">
+          <h3>🎲 تحديات فيزيائية متجدّدة بلا نهاية</h3>
+          <p style="font-size:12px;color:var(--muted);line-height:1.6;">في كل مرة تُولَّد معطيات وأرقام جديدة لاختبار استيعابك الفيزيائي الفعلي:</p>
+          <div class="quiz-question" id="astroQuizQ">اضغط "تحدٍّ جديد" لاستلام مسألة فلكية مولّدة حسابياً.</div>
+          <div class="quiz-options" id="astroQuizOpts"></div>
+          <div class="flash" id="astroQuizFlash"></div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-gold" id="astroQuizStart">🎲 تحدٍّ جديد</button>
+            <span class="btn" id="astroQuizScore" style="cursor:default;">السلسلة: 0</span>
+          </div>
+        </section>
+      </aside>
+    </section>
+  </section>
+
+  <script src="./astrophysics-lab.js"></script>
+  <script src="./pwa-register.js"></script>
+</body>
+</html>

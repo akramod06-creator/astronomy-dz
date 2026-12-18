@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="./assets/logo.png?v=official-logo-20260215" />
   <script>
     (() => {
       if (location.protocol === "http:" || location.protocol === "https:") {
@@ -13,45 +14,55 @@
       }
     })();
   </script>
-  <meta name="theme-color" content="#07152f" />
-  <title>الكواكب | Astronomy DZ</title>
+  <meta name="theme-color" content="#070b14" />
+  <title>مختبر وأطلس الكواكب | Astronomy DZ</title>
+  <link rel="stylesheet" href="./identity-theme.css" />
   <style>
     :root {
-      --bg0: #050b19;
-      --bg1: #0a2046;
-      --line: rgba(130, 205, 255, 0.28);
-      --panel: rgba(7, 19, 44, 0.78);
-      --card: rgba(7, 18, 40, 0.84);
-      --text: #eaf4ff;
-      --muted: #a8c4e5;
-      --ok: #7dffbf;
+      --bg0: #020308;
+      --bg1: #070b14;
+      --bg2: #0c1428;
+      --line: rgba(212, 175, 55, 0.28);
+      --line-strong: rgba(243, 198, 105, 0.56);
+      --gold-line: rgba(243, 198, 105, 0.45);
+      --panel: rgba(8, 12, 22, 0.84);
+      --card: rgba(7, 11, 20, 0.90);
+      --text: #fff6e5;
+      --muted: #c2b08e;
+      --cyan: #94bcff;
+      --gold: #f3c669;
+      --ok: #6ef2b4;
       --warn: #ffd08e;
+      --danger: #ff8e85;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Cairo", "Segoe UI", Tahoma, Arial, sans-serif; }
+    [hidden] { display: none !important; }
 
     body {
       min-height: 100vh;
       color: var(--text);
       background:
-        radial-gradient(1100px 800px at 14% 10%, rgba(43, 102, 196, 0.24), transparent 66%),
-        radial-gradient(860px 700px at 88% 88%, rgba(24, 127, 178, 0.2), transparent 66%),
-        linear-gradient(163deg, var(--bg1), var(--bg0) 64%);
-      padding: 16px;
+        radial-gradient(960px 680px at 12% 6%, rgba(36, 102, 204, 0.22), transparent 64%),
+        radial-gradient(840px 640px at 90% 88%, rgba(22, 134, 178, 0.16), transparent 68%),
+        radial-gradient(600px 420px at 54% 38%, rgba(246, 194, 112, 0.06), transparent 70%),
+        linear-gradient(166deg, var(--bg1), var(--bg0) 68%);
+      padding: 14px;
       display: grid;
-      place-items: center;
+      place-items: start center;
+      overflow-x: hidden;
     }
 
     .app {
-      width: min(1360px, 100%);
+      width: min(1400px, 100%);
       border: 1px solid var(--line);
-      border-radius: 18px;
-      background: rgba(5, 12, 28, 0.84);
-      backdrop-filter: blur(10px);
-      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+      border-radius: 20px;
+      background: rgba(4, 10, 23, 0.86);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.56);
       padding: 16px;
       display: grid;
-      gap: 12px;
+      gap: 14px;
     }
 
     .top {
@@ -61,69 +72,246 @@
       flex-wrap: wrap;
       gap: 10px;
       border: 1px solid var(--line);
-      border-radius: 12px;
-      background: var(--panel);
-      padding: 10px 12px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(10, 24, 52, 0.9), rgba(5, 13, 30, 0.9));
+      padding: 10px 14px;
     }
+
+    .top-nav { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
     .top a {
       text-decoration: none;
       color: #e4f2ff;
-      border: 1px solid rgba(138, 217, 255, 0.32);
-      border-radius: 8px;
-      padding: 7px 10px;
+      border: 1px solid rgba(212, 175, 55, 0.32);
+      border-radius: 9px;
+      padding: 6px 12px;
       background: rgba(9, 23, 49, 0.84);
+      font-size: 12.5px;
+      font-weight: 700;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .top a:hover { transform: translateY(-1px); border-color: var(--gold-line); }
+    .top-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       font-size: 13px;
+      color: var(--gold);
+      font-weight: 700;
     }
 
-    .hero, .panel, .mission {
+    .hero {
       border: 1px solid var(--line);
-      border-radius: 12px;
-      background: var(--panel);
-      padding: 11px;
+      border-radius: 16px;
+      background:
+        radial-gradient(520px 220px at 8% 12%, rgba(212, 175, 55, 0.12), transparent 72%),
+        linear-gradient(135deg, rgba(9, 23, 49, 0.88), rgba(5, 13, 29, 0.92));
+      padding: 16px;
       display: grid;
       gap: 8px;
     }
-
-    .hero h1 { font-size: clamp(22px, 3vw, 34px); line-height: 1.35; }
-    .hero p, .panel p, .mission p { color: var(--muted); font-size: 13px; line-height: 1.8; }
-    .note {
-      border: 1px solid rgba(248, 195, 116, 0.4);
-      border-radius: 9px;
-      background: rgba(67, 44, 19, 0.24);
-      color: #ffe7c4;
-      font-size: 12px;
-      padding: 6px 9px;
+    .hero-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .hero h1 { font-size: clamp(20px, 2.8vw, 31px); line-height: 1.3; color: #f6faff; }
+    .hero p { color: var(--muted); font-size: 13px; line-height: 1.75; max-width: 82ch; }
+    .hero-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .hero-pill {
+      border: 1px solid rgba(246, 194, 112, 0.34);
+      border-radius: 999px;
+      background: rgba(58, 40, 15, 0.28);
+      color: #ffe8c2;
+      font-size: 11.5px;
+      padding: 4px 10px;
+      white-space: nowrap;
     }
 
-    .layout { display: grid; grid-template-columns: 1.8fr 1fr; gap: 12px; align-items: start; }
-    .left, .right { display: grid; gap: 10px; }
+    /* Interactive Planetary Interior & Exploration Lab */
+    .anatomy-lab {
+      border: 1px solid rgba(212, 175, 55, 0.32);
+      border-radius: 16px;
+      background:
+        radial-gradient(480px 320px at 84% 22%, rgba(246, 194, 112, 0.08), transparent 68%),
+        linear-gradient(155deg, rgba(8, 22, 48, 0.92), rgba(4, 11, 25, 0.94));
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+    .lab-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.16);
+      padding-bottom: 10px;
+    }
+    .lab-top h2 { font-size: 16.5px; color: #eef7ff; display: flex; align-items: center; gap: 8px; }
+    .lab-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .lab-controls select {
+      border: 1px solid var(--line-strong);
+      border-radius: 9px;
+      background: rgba(5, 16, 36, 0.94);
+      color: #eef7ff;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .lab-grid {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+    .anatomy-stage {
+      border: 1px solid rgba(212, 175, 55, 0.2);
+      border-radius: 14px;
+      background: radial-gradient(circle at 50% 48%, rgba(22, 54, 108, 0.34), rgba(2, 6, 16, 0.94) 72%);
+      padding: 10px;
+      display: grid;
+      justify-items: center;
+      gap: 8px;
+    }
+    #anatomyCanvas {
+      width: 240px;
+      height: 240px;
+      max-width: 100%;
+      display: block;
+    }
+    .anatomy-legend {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+    .lab-info { display: grid; gap: 10px; }
+    .lab-metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 7px;
+    }
+    .lab-metric {
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      border-radius: 10px;
+      background: rgba(6, 15, 34, 0.85);
+      padding: 7px 9px;
+      display: grid;
+      gap: 2px;
+    }
+    .lab-metric small { font-size: 10.5px; color: var(--muted); }
+    .lab-metric strong { font-size: 12.5px; color: #eff8ff; }
+
+    .layer-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .layer-tab {
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      border-radius: 9px;
+      background: rgba(8, 22, 48, 0.86);
+      color: #d6ecff;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+    }
+    .layer-tab .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+    .layer-tab.active {
+      border-color: var(--gold);
+      background: rgba(45, 35, 16, 0.64);
+      color: #fff2d6;
+    }
+    .layer-detail-box {
+      border: 1px solid rgba(246, 194, 112, 0.28);
+      border-radius: 11px;
+      background: rgba(6, 16, 36, 0.88);
+      padding: 10px 12px;
+      display: grid;
+      gap: 4px;
+      font-size: 12.5px;
+      line-height: 1.7;
+      color: #dbeafe;
+    }
+    .prov-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(110, 242, 180, 0.45);
+      color: #a7f3d0;
+      background: rgba(12, 55, 42, 0.45);
+      vertical-align: middle;
+    }
+    .prov-tag.model {
+      border-color: rgba(246, 194, 112, 0.45);
+      color: #fde68a;
+      background: rgba(62, 42, 15, 0.45);
+    }
+    .missions-strip {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .mission-chip {
+      border: 1px solid rgba(212, 175, 55, 0.26);
+      border-radius: 8px;
+      background: rgba(8, 22, 46, 0.8);
+      padding: 4px 8px;
+      font-size: 11.5px;
+      color: #cde6ff;
+    }
+
+    .layout { display: grid; grid-template-columns: 1.82fr 1fr; gap: 14px; align-items: start; }
+    .left, .right { display: grid; gap: 12px; }
     .right { position: sticky; top: 12px; }
 
-    .hud { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; }
+    .panel, .mission {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+      padding: 12px;
+      display: grid;
+      gap: 9px;
+    }
+    .panel h2, .mission h2 { font-size: 15.5px; color: #eff7ff; }
+    .panel p, .mission p { color: var(--muted); font-size: 12.5px; line-height: 1.7; }
+
+    .hud { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; }
     .stat {
-      border: 1px solid rgba(138, 217, 255, 0.3);
-      border-radius: 10px;
-      background: rgba(7, 19, 43, 0.78);
+      border: 1px solid rgba(212, 175, 55, 0.26);
+      border-radius: 11px;
+      background: rgba(7, 19, 43, 0.82);
       padding: 9px;
       display: grid;
       gap: 2px;
     }
-    .stat .v { font-size: 22px; font-weight: 700; color: var(--ok); line-height: 1.1; }
-    .stat .k { font-size: 12px; color: #bfd9f7; line-height: 1.55; }
+    .stat .v { font-size: 21px; font-weight: 700; color: var(--ok); line-height: 1.15; }
+    .stat .k { font-size: 11.5px; color: #bfd9f7; line-height: 1.5; }
 
     .mission .focus {
       color: #ffe7c5;
       border: 1px solid rgba(248, 195, 116, 0.42);
       border-radius: 9px;
       background: rgba(65, 43, 19, 0.25);
-      padding: 8px 9px;
+      padding: 8px 10px;
       font-size: 13px;
-      line-height: 1.75;
+      line-height: 1.7;
     }
     .mission .status {
       width: fit-content;
-      border: 1px solid rgba(138, 217, 255, 0.38);
+      border: 1px solid rgba(212, 175, 55, 0.38);
       border-radius: 999px;
       background: rgba(6, 16, 35, 0.85);
       color: #d2ebff;
@@ -131,77 +319,233 @@
       padding: 4px 10px;
     }
 
-    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(274px, 1fr)); gap: 10px; }
+    .toolbar-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-pill {
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      background: rgba(7, 20, 44, 0.86);
+      color: #cce7ff;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .filter-pill.active {
+      border-color: rgba(110, 242, 180, 0.72);
+      background: rgba(13, 56, 46, 0.78);
+      color: #d6ffed;
+    }
+    .search-sort { display: flex; gap: 6px; flex-wrap: wrap; }
+    .search-sort input, .search-sort select {
+      border: 1px solid rgba(212, 175, 55, 0.32);
+      border-radius: 9px;
+      background: rgba(6, 17, 37, 0.92);
+      color: #e9f4ff;
+      padding: 6px 10px;
+      font-size: 12.5px;
+    }
+
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 11px; }
     .object-card {
       border: 1px solid var(--line);
-      border-radius: 12px;
+      border-radius: 14px;
       background: var(--card);
       overflow: hidden;
       display: grid;
-      grid-template-rows: 156px auto;
+      grid-template-rows: 162px auto;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     }
-    .object-card.visited { border-color: rgba(125, 255, 191, 0.62); box-shadow: inset 0 0 0 1px rgba(125, 255, 191, 0.4); }
+    .object-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--line-strong);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    }
+    .object-card.visited {
+      border-color: rgba(110, 242, 180, 0.62);
+      box-shadow: inset 0 0 0 1px rgba(110, 242, 180, 0.35);
+    }
     .image-wrap {
-      background: radial-gradient(circle at center, rgba(142, 210, 255, 0.16), rgba(10, 20, 40, 0.95));
+      position: relative;
+      background: #040a18;
       display: grid;
       place-items: center;
-      border-bottom: 1px solid rgba(138, 217, 255, 0.23);
+      border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+      overflow: hidden;
     }
-    .image-wrap img, .symbol-ball {
-      width: 118px;
-      height: 118px;
-      border-radius: 50%;
+    .planet-photo, .planet-canvas {
+      width: 146px;
+      height: 146px;
+      object-fit: contain;
+      border-radius: 14px;
+      display: block;
     }
-    .image-wrap img { object-fit: cover; }
-    .symbol-ball {
-      display: grid;
-      place-items: center;
-      font-size: 38px;
-      color: #eff8ff;
-      border: 1px solid rgba(139, 217, 255, 0.45);
-      background: radial-gradient(circle at 32% 28%, rgba(165, 225, 255, 0.35), rgba(25, 61, 104, 0.82) 70%);
-    }
-    .symbol-ball.dwarf { background: radial-gradient(circle at 34% 30%, rgba(255, 224, 168, 0.35), rgba(84, 47, 19, 0.82) 72%); }
-
-    .content { padding: 10px; display: grid; gap: 6px; }
-    .title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .kind-chip {
-      border: 1px solid rgba(138, 217, 255, 0.36);
+    .au-badge {
+      position: absolute;
+      bottom: 8px;
+      inset-inline-start: 10px;
+      font-size: 10.5px;
+      padding: 2px 7px;
       border-radius: 999px;
-      padding: 3px 9px;
+      background: rgba(4, 12, 28, 0.86);
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      color: #bfe2ff;
+    }
+    .temp-badge {
+      position: absolute;
+      bottom: 8px;
+      inset-inline-end: 10px;
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(4, 12, 28, 0.86);
+      border: 1px solid rgba(246, 194, 112, 0.3);
+      color: #ffe3b3;
+    }
+
+    .content { padding: 11px; display: grid; gap: 7px; }
+    .title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .title-row h3 { font-size: 16px; color: #f4f9ff; }
+    .kind-chip {
+      border: 1px solid rgba(212, 175, 55, 0.36);
+      border-radius: 999px;
+      padding: 2px 9px;
       font-size: 11px;
       color: #d9eeff;
-      background: rgba(8, 23, 49, 0.8);
+      background: rgba(8, 23, 49, 0.82);
     }
     .kind-chip.dwarf { border-color: rgba(248, 195, 116, 0.48); color: #ffe8c6; background: rgba(58, 37, 18, 0.45); }
-    .content ul { list-style: none; display: grid; gap: 2px; color: #c6ddf8; font-size: 12px; line-height: 1.7; }
+    .kind-chip.giant { border-color: rgba(212, 175, 55, 0.52); color: #c7ebff; background: rgba(16, 46, 86, 0.58); }
+    .content ul { list-style: none; display: grid; gap: 2px; color: #c6ddf8; font-size: 12px; line-height: 1.65; }
 
     .actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
     .actions button, .actions a, .btn, .quiz-options button {
-      border: 1px solid rgba(138, 217, 255, 0.35);
-      background: rgba(5, 17, 37, 0.86);
-      color: #d8ecff;
+      border: 1px solid rgba(212, 175, 55, 0.34);
+      background: rgba(7, 20, 44, 0.88);
+      color: #dcf0ff;
       border-radius: 8px;
       padding: 6px 9px;
       font-size: 12px;
+      font-weight: 600;
       text-decoration: none;
       cursor: pointer;
       text-align: right;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .actions button:hover, .actions a:hover, .btn:hover {
+      border-color: var(--gold);
+      background: rgba(16, 36, 68, 0.92);
+    }
+    .btn-primary {
+      border-color: rgba(246, 194, 112, 0.58) !important;
+      background: linear-gradient(135deg, rgba(64, 46, 18, 0.9), rgba(26, 48, 86, 0.9)) !important;
+      color: #fff3da !important;
     }
 
+    /* Calculator + Free-Fall Drop Simulator */
+    .calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .calc-grid label { display: grid; gap: 4px; font-size: 12px; color: #d3e8ff; }
+    .calc-grid .full { grid-column: 1 / -1; }
     .compare-grid { display: grid; gap: 6px; }
     .compare-grid label { display: grid; gap: 4px; font-size: 12px; color: #d3e8ff; }
-    .compare-grid select {
-      border: 1px solid rgba(138, 217, 255, 0.35);
+    .compare-grid select, .calc-grid input, .calc-grid select {
+      border: 1px solid rgba(212, 175, 55, 0.35);
       border-radius: 8px;
-      background: rgba(6, 17, 37, 0.9);
+      background: rgba(6, 17, 37, 0.92);
       color: #e3f2ff;
-      padding: 8px;
+      padding: 7px 8px;
       font-size: 13px;
     }
+    .calc-results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .calc-card {
+      border: 1px solid rgba(212, 175, 55, 0.26);
+      border-radius: 10px;
+      background: rgba(6, 16, 35, 0.88);
+      padding: 8px 6px;
+      display: grid;
+      gap: 2px;
+      text-align: center;
+    }
+    .calc-card small { font-size: 10.5px; color: var(--muted); }
+    .calc-card strong { font-size: 13px; color: var(--ok); }
+
+    .drop-arena {
+      border: 1px solid rgba(212, 175, 55, 0.24);
+      border-radius: 11px;
+      background: rgba(4, 11, 26, 0.9);
+      padding: 9px;
+      display: grid;
+      gap: 7px;
+    }
+    .drop-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+    .drop-lanes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      height: 118px;
+    }
+    .drop-lane {
+      position: relative;
+      border: 1px dashed rgba(212, 175, 55, 0.25);
+      border-radius: 8px;
+      background: linear-gradient(180deg, rgba(11, 26, 54, 0.5), rgba(3, 8, 20, 0.88));
+      padding: 4px 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+    .drop-lane small { font-size: 10.5px; color: #b7d3f3; z-index: 2; }
+    .drop-ball {
+      position: absolute;
+      left: 50%;
+      top: 18px;
+      width: 14px;
+      height: 14px;
+      margin-left: -7px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffffff, #60c8ff 65%, #1d4e89);
+      box-shadow: 0 0 10px rgba(108, 208, 255, 0.7);
+    }
+    .drop-ball.target {
+      background: radial-gradient(circle at 35% 30%, #fff7db, #f6c270 65%, #a15816);
+      box-shadow: 0 0 10px rgba(246, 194, 112, 0.75);
+    }
+    .drop-telemetry {
+      font-size: 11px;
+      color: var(--gold);
+      line-height: 1.5;
+      min-height: 18px;
+    }
+
+    .compare-visual {
+      border: 1px solid rgba(212, 175, 55, 0.24);
+      border-radius: 12px;
+      background: rgba(4, 11, 25, 0.9);
+      padding: 10px;
+      display: grid;
+      gap: 8px;
+    }
+    .scale-stage {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 12px;
+      min-height: 98px;
+      padding: 4px 0;
+    }
+    .scale-item { display: grid; justify-items: center; gap: 5px; font-size: 11.5px; color: #cfe6ff; text-align: center; }
+    .scale-orb-img, .scale-orb-canvas { display: block; border-radius: 50%; object-fit: cover; border: 1px solid rgba(212, 175, 55, 0.28); }
+    .scale-ratio { text-align: center; font-size: 11.5px; color: #ffd47b; font-weight: 700; }
     .compare-rows { display: grid; gap: 6px; }
     .compare-row {
-      border: 1px solid rgba(138, 217, 255, 0.28);
+      border: 1px solid rgba(212, 175, 55, 0.24);
       border-radius: 8px;
       background: rgba(6, 16, 35, 0.86);
       padding: 7px 8px;
@@ -213,22 +557,18 @@
     }
 
     .quiz-question {
-      border: 1px solid rgba(138, 217, 255, 0.3);
+      border: 1px solid rgba(212, 175, 55, 0.3);
       border-radius: 9px;
       background: rgba(6, 16, 36, 0.84);
-      padding: 8px 9px;
+      padding: 9px 10px;
       color: #e9f4ff;
       font-size: 13px;
-      line-height: 1.8;
-      min-height: 58px;
+      line-height: 1.75;
+      min-height: 54px;
     }
-    .quiz-head {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
+    .quiz-head { display: flex; gap: 6px; flex-wrap: wrap; }
     .quiz-chip {
-      border: 1px solid rgba(138, 217, 255, 0.35);
+      border: 1px solid rgba(212, 175, 55, 0.35);
       border-radius: 999px;
       background: rgba(6, 16, 35, 0.85);
       color: #d8ecff;
@@ -236,7 +576,7 @@
       padding: 3px 9px;
     }
     .quiz-media {
-      border: 1px solid rgba(138, 217, 255, 0.3);
+      border: 1px solid rgba(212, 175, 55, 0.3);
       border-radius: 10px;
       background: rgba(6, 16, 36, 0.84);
       padding: 8px;
@@ -245,44 +585,86 @@
       gap: 6px;
     }
     .quiz-media img {
-      width: 86px;
-      height: 86px;
+      width: 92px;
+      height: 92px;
       border-radius: 50%;
       object-fit: cover;
-      border: 1px solid rgba(138, 217, 255, 0.45);
+      border: 1px solid rgba(212, 175, 55, 0.38);
     }
-    .quiz-modes {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 6px;
-    }
-    .mode-btn.active {
-      border-color: rgba(125, 255, 191, 0.75);
-      color: #cbffea;
-      background: rgba(10, 37, 29, 0.54);
-    }
+    .quiz-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .mode-btn.active { border-color: rgba(110, 242, 180, 0.75); color: #cbffea; background: rgba(10, 37, 29, 0.54); }
     .quiz-options, .badges, .actions-row { display: grid; gap: 6px; }
-    .quiz-options button.correct { border-color: rgba(125, 255, 191, 0.75); color: #cbffea; }
-    .quiz-options button.wrong { border-color: rgba(255, 155, 140, 0.75); color: #ffd3cc; }
-    .badge { border: 1px solid rgba(138, 217, 255, 0.28); border-radius: 9px; background: rgba(6, 16, 35, 0.85); padding: 8px; display: grid; gap: 3px; font-size: 12px; }
+    .quiz-options button.correct { border-color: rgba(110, 242, 180, 0.8); color: #cbffea; background: rgba(10, 48, 36, 0.65); }
+    .quiz-options button.wrong { border-color: rgba(255, 142, 133, 0.8); color: #ffd3cc; background: rgba(64, 18, 22, 0.65); }
+    .badge { border: 1px solid rgba(212, 175, 55, 0.28); border-radius: 9px; background: rgba(6, 16, 35, 0.85); padding: 8px; display: grid; gap: 3px; font-size: 12px; }
     .badge.locked { opacity: 0.52; filter: grayscale(0.4); }
-    .badge.unlocked { border-color: rgba(125, 255, 191, 0.58); background: rgba(10, 37, 29, 0.54); }
-    .flash { font-size: 12px; color: var(--warn); min-height: 18px; }
+    .badge.unlocked { border-color: rgba(110, 242, 180, 0.58); background: rgba(10, 37, 29, 0.54); }
+    .flash { font-size: 12px; color: var(--warn); min-height: 20px; line-height: 1.6; }
 
-    @media (max-width: 1080px) { .layout { grid-template-columns: 1fr; } .right { position: static; } }
+    @media (max-width: 1080px) {
+      .layout { grid-template-columns: 1fr; }
+      .right { position: static; }
+      .lab-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      body { padding: 8px; }
+      .app { padding: 10px; border-radius: 14px; gap: 10px; }
+      .cards { grid-template-columns: 1fr; }
+      .calc-grid { grid-template-columns: 1fr; }
+      .quiz-modes { grid-template-columns: 1fr; }
+      .toolbar-row { flex-direction: column; align-items: stretch; }
+      .search-sort input, .search-sort select { width: 100%; }
+    }
   </style>
 </head>
-<body>
+<body class="dz-identity-body">
   <section class="app">
     <div class="top">
-      <a href="./index.html">العودة للرئيسية</a>
-      <strong>Astronomy DZ / Planets & Dwarf Planets</strong>
+      <nav class="top-nav">
+        <a href="./index.html">🏠 الرئيسية</a>
+        <a href="./orbit.html">🚀 المحاكي 3D</a>
+        <a href="./space-explorer.html">🔭 المرصد التفاعلي</a>
+      </nav>
+      <div class="dz-crest-badge" style="padding:5px 11px;">
+        <img class="dz-crest-avatar" src="./assets/images/astro-dz-identity.jpg" alt="Astronomy DZ Crest" style="width:30px;height:30px;" />
+        <span class="dz-crest-wordmark" style="font-size:12px;">ASTRONOMY DZ</span>
+      </div>
     </div>
 
     <section class="hero">
-      <h1>الكواكب والكواكب القزمة: مقارنة + استكشاف + إنجازات</h1>
-      <p>الواجهة الآن تدعم مقارنة أي جرمين، وتعرض تاريخ الاكتشاف والأقمار المكتشفة لكل كوكب، مع إضافة الكواكب القزمة.</p>
-      <div class="note">بالنسبة للعمالقة الغازية: عرضنا الأقمار البارزة المكتشفة بدل القائمة الكاملة الطويلة جدًا.</div>
+      <div class="hero-head">
+        <div>
+          <h1>مختبر الكواكب والكواكب القزمة: التشريح الداخلي، الفيزياء، والبعثات</h1>
+          <p>استكشف البنية الطبقية الداخلية لكل عالم وفق القياسات السيزمية ونماذج ناسا وESA، قارن الأقطار والجاذبية بسقوط حر حي، وتتبع أبرز المسبارات وصولاً إلى الإقلاع نحو المحاكي ثلاثي الأبعاد.</p>
+        </div>
+        <div class="hero-pills">
+          <span class="hero-pill">🔬 تشريح مقطعي 3D</span>
+          <span class="hero-pill">⚡ سقوط حر فيزيائي</span>
+          <span class="hero-pill">🛰️ بعثات ناسا وESA</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="anatomy-lab" id="anatomyLab">
+      <div class="lab-top">
+        <h2>🔬 المختبر التشريحي والبنية الداخلية <span id="labTitleBody" style="color: var(--gold);"></span></h2>
+        <div class="lab-controls">
+          <select id="labBodySelect" aria-label="اختر جرماً للتشريح"></select>
+          <a class="btn btn-primary" id="labOrbitLaunch" href="./orbit.html?target=earth">🚀 اقلع إلى المدار 3D</a>
+        </div>
+      </div>
+      <div class="lab-grid">
+        <div class="anatomy-stage">
+          <canvas id="anatomyCanvas" width="260" height="260" aria-label="المقطع الداخلي للكوكب"></canvas>
+          <div class="anatomy-legend" id="anatomyLegend">انقر على أي طبقة لفحص تركيبها العميق</div>
+        </div>
+        <div class="lab-info">
+          <div class="lab-metrics" id="labMetrics"></div>
+          <div class="layer-tabs" id="labLayerTabs"></div>
+          <div class="layer-detail-box" id="labLayerDetail"></div>
+          <div class="missions-strip" id="labMissions"></div>
+        </div>
+      </div>
     </section>
 
     <section class="layout">
@@ -296,29 +678,81 @@
         </section>
 
         <section class="mission">
-          <h2>مهمة اليوم</h2>
+          <h2>🎯 مهمة اليوم</h2>
           <p id="missionDateText"></p>
           <div class="focus" id="missionBody"></div>
           <div class="status" id="missionStatus">الحالة: غير مكتملة</div>
         </section>
 
+        <div class="toolbar-row">
+          <section class="filter-bar" id="planetFilterRow" aria-label="تصفية الأجرام">
+            <button type="button" class="filter-pill active" data-filter="all">الكل (13)</button>
+            <button type="button" class="filter-pill" data-filter="planet">الكواكب (8)</button>
+            <button type="button" class="filter-pill" data-filter="dwarf">الكواكب القزمة (5)</button>
+          </section>
+          <div class="search-sort">
+            <input id="planetSearchInput" type="search" placeholder="ابحث عن كوكب أو قمر..." aria-label="بحث في الكواكب" />
+            <select id="planetSortSelect" aria-label="ترتيب الأجرام">
+              <option value="order">الترتيب من الشمس</option>
+              <option value="diameter">الأكبر قطراً</option>
+              <option value="gravity">الأعلى جاذبية</option>
+            </select>
+          </div>
+        </div>
+
         <section class="cards" id="objectCards"></section>
       </div>
 
       <aside class="right">
+        <section class="panel" id="calcPanel">
+          <h2>🚀 حاسبة الوزن والعمر + اختبار السقوط الحر</h2>
+          <p>احسب تغيّر وزنك وعمرك وزمن إشارة الضوء، ثم اختبر سرعة السقوط الحر من ارتفاع 100 متر مقارنةً بالأرض.</p>
+          <div class="calc-grid">
+            <label>وزنك على الأرض (كغ) <input id="calcWeightInput" type="number" min="10" max="300" value="70" /></label>
+            <label>عمرك الأرضي (سنة) <input id="calcAgeInput" type="number" min="1" max="120" value="20" /></label>
+            <label class="full">العالم المستهدف <select id="calcTargetSelect"></select></label>
+          </div>
+          <div class="calc-results" id="calcResults">
+            <div class="calc-card"><small>وزنك هناك</small><strong id="calcWeightOut">--</strong></div>
+            <div class="calc-card"><small>عمرك هناك</small><strong id="calcAgeOut">--</strong></div>
+            <div class="calc-card"><small>إشارة الضوء</small><strong id="calcLightOut">--</strong></div>
+          </div>
+
+          <div class="drop-arena">
+            <div class="drop-head">
+              <strong>⚡ تجربة السقوط الحر (100 م)</strong>
+              <button type="button" class="btn btn-primary" id="dropRunBtn">▶ أسقط الكرة الآن</button>
+            </div>
+            <div class="drop-lanes">
+              <div class="drop-lane" id="dropLaneEarth">
+                <small>الأرض (9.81 م/ث²)</small>
+                <div class="drop-ball" id="dropBallEarth"></div>
+                <small id="dropEarthStat">4.51 ثانية</small>
+              </div>
+              <div class="drop-lane" id="dropLaneTarget">
+                <small id="dropTargetName">المريخ (3.71 م/ث²)</small>
+                <div class="drop-ball target" id="dropBallTarget"></div>
+                <small id="dropTargetStat">--</small>
+              </div>
+            </div>
+            <div class="drop-telemetry" id="dropTelemetry">اضغط "أسقط الكرة الآن" للمقارنة الفيزيائية المباشرة.</div>
+          </div>
+        </section>
+
         <section class="panel">
-          <h2>مقارنة جرمين</h2>
-          <p>اختر أي جرمين للمقارنة في القطر والجاذبية وطول اليوم والسنة وتاريخ الاكتشاف.</p>
+          <h2>⚖️ مقارنة بصرية وعلمية بين جرمين</h2>
+          <p>مقارنة بالأحجام النسبية والخامات الكوكبية الحقيقية مع سرعة الإفلات وطول اليوم والسنة.</p>
           <div class="compare-grid">
             <label>الجرم الأول <select id="compareA"></select></label>
             <label>الجرم الثاني <select id="compareB"></select></label>
           </div>
+          <div class="compare-visual" id="compareVisual"></div>
           <div class="compare-rows" id="compareRows"></div>
         </section>
 
         <section class="panel">
-          <h2>مركز المسابقات الفلكية</h2>
-          <p>اختر نوع المسابقة ثم ابدأ. الصورة المرجعية لا تعرض اسم الجرم الآن.</p>
+          <h2>🧠 مركز المسابقات الفلكية</h2>
+          <p>اختبر معلوماتك؛ كل إجابة تُظهر لك التفسير الفيزيائي الدقيق للمعلومة.</p>
           <div class="quiz-modes">
             <button class="btn mode-btn active" id="modeQuickBtn">مسابقة سريعة</button>
             <button class="btn mode-btn" id="modeDwarfBtn">مسابقة القزمة</button>
@@ -336,14 +770,14 @@
           <div class="quiz-options" id="quizOptions"></div>
           <div class="flash" id="quizFlash"></div>
           <div class="actions-row">
-            <button class="btn" id="startQuizBtn">ابدأ الاختبار</button>
+            <button class="btn btn-primary" id="startQuizBtn">ابدأ الاختبار</button>
             <button class="btn" id="restartQuizBtn">إعادة</button>
           </div>
         </section>
 
         <section class="panel">
-          <h2>الإنجازات والشارات</h2>
-          <p>الشارات تفتح تلقائيًا عند تحقيق الشروط.</p>
+          <h2>🏅 الإنجازات والشارات</h2>
+          <p>تفتح تلقائياً عند زيارة الأجرام واستكمال التحديات.</p>
           <div class="badges" id="badgeList"></div>
           <div class="actions-row"><button class="btn" id="resetProgressBtn">تصفير التقدم</button></div>
         </section>
