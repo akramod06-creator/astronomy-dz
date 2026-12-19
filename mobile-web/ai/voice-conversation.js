@@ -10,6 +10,7 @@
   let recognitionSessionId = 0;
   let capturedTranscript = "";
   let localeFallbackIndex = 0;
+  let consecutiveNoSpeechErrors = 0;
   let chimeAudioCtx = null;
   let loopTimeout = null;
   let startDelayTimeout = null;
@@ -203,6 +204,7 @@
         .replace(/\s+/g, " ")
         .trim();
       if (text) {
+        consecutiveNoSpeechErrors = 0;
         capturedTranscript = text;
         const ui = getUI();
         if (ui.transcriptBox) {
@@ -216,6 +218,19 @@
       if (sessionId !== recognitionSessionId || !isVoiceMode) return;
       console.warn("Voice chat recognition error:", event.error, "locale:", recognitionLocale);
       const msgs = getErrorMessages(currentLang);
+
+      // Some speech services report unsupported dialects as repeated
+      // `no-speech` instead of `language-not-supported`. After two silent
+      // attempts, move to the next locale so the conversation can recover.
+      if (event.error === "no-speech") {
+        consecutiveNoSpeechErrors += 1;
+        const chain = getLocaleChain(currentLang);
+        if (consecutiveNoSpeechErrors >= 2 && localeFallbackIndex + 1 < chain.length) {
+          localeFallbackIndex += 1;
+          consecutiveNoSpeechErrors = 0;
+          console.info("Voice chat trying fallback locale:", chain[localeFallbackIndex]);
+        }
+      }
 
       if (event.error === "not-allowed") {
         isMuted = true;
@@ -240,6 +255,7 @@
 
       if (event.error === "language-not-supported") {
         const chain = getLocaleChain(currentLang);
+        consecutiveNoSpeechErrors = 0;
         if (localeFallbackIndex + 1 < chain.length) {
           localeFallbackIndex += 1;
           if (loopTimeout) clearTimeout(loopTimeout);
@@ -381,6 +397,7 @@
     isVoiceMode = true;
     isMuted = false;
     localeFallbackIndex = 0;
+    consecutiveNoSpeechErrors = 0;
     capturedTranscript = "";
     window.astroVoiceMode = true;
     updateMuteBtnUi();
@@ -553,6 +570,7 @@
         if (!selected) return;
         currentLang = selected;
         localeFallbackIndex = 0;
+        consecutiveNoSpeechErrors = 0;
         localStorage.setItem("astro_voice_lang", selected);
 
         ui.langBtns.forEach(b => b.classList.remove("active"));
