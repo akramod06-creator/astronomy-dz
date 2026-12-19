@@ -193,18 +193,15 @@
 
     rec.onresult = (event) => {
       if (sessionId !== recognitionSessionId || !isVoiceMode) return;
-      let interim = "";
-      let final = "";
-
-      for (let i = event.resultIndex; i < event.results.length; ++i) {
-        if (event.results[i].isFinal) {
-          final += event.results[i][0].transcript;
-        } else {
-          interim += event.results[i][0].transcript;
-        }
-      }
-
-      const text = (final || interim).trim();
+      // SpeechRecognition.resultIndex points to the first changed result, not
+      // the start of the utterance. Read the complete result list so earlier
+      // finalized words are not discarded when the browser emits later chunks.
+      const text = Array.from(event.results || [])
+        .map((result) => result?.[0]?.transcript || "")
+        .filter(Boolean)
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
       if (text) {
         capturedTranscript = text;
         const ui = getUI();
