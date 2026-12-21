@@ -52,7 +52,46 @@
     }
   };
 
-  let ttsBackendUnavailable = !isPrivateOrLocalHost();
+  const PUBLIC_NEURAL_TTS_BASE = ""; // Optional Vercel/Render URL serving /api/tts (e.g. "https://astronomy-dz.vercel.app")
+  const TTS_ENDPOINT_KEY = "astro_tts_endpoint";
+
+  const normalizeTtsBase = (raw) => {
+    const val = String(raw || "").trim().replace(/\/+$/, "").replace(/\/api\/tts$/i, "");
+    return /^https?:\/\/[^/\s]+/i.test(val) ? val : "";
+  };
+
+  const resolveExternalTtsBase = () => {
+    try {
+      const params = new URLSearchParams(window.location.search || "");
+      const qp = params.get("tts_api");
+      if (qp !== null) {
+        const cleanQp = normalizeTtsBase(qp);
+        if (cleanQp) {
+          localStorage.setItem(TTS_ENDPOINT_KEY, cleanQp);
+          return cleanQp;
+        }
+        if (qp === "") localStorage.removeItem(TTS_ENDPOINT_KEY);
+      }
+    } catch {}
+    try {
+      const stored = normalizeTtsBase(localStorage.getItem(TTS_ENDPOINT_KEY));
+      if (stored) return stored;
+    } catch {}
+    return normalizeTtsBase(window.ASTRO_PUBLIC_TTS_BASE || PUBLIC_NEURAL_TTS_BASE);
+  };
+
+  let ttsBackendUnavailable = !(isPrivateOrLocalHost() || Boolean(resolveExternalTtsBase()));
+  const hasNeuralTtsBackend = () => !ttsBackendUnavailable && (isPrivateOrLocalHost() || Boolean(resolveExternalTtsBase()));
+
+  window.astroSetTtsEndpoint = (url) => {
+    const clean = normalizeTtsBase(url);
+    try {
+      if (clean) localStorage.setItem(TTS_ENDPOINT_KEY, clean);
+      else localStorage.removeItem(TTS_ENDPOINT_KEY);
+    } catch {}
+    ttsBackendUnavailable = !(isPrivateOrLocalHost() || Boolean(clean));
+    return clean;
+  };
 
   const ttsBtn = document.getElementById("ttsBtn");
 
@@ -199,6 +238,21 @@
     return neutral || pool[0] || null;
   };
 
+  // Detect true Neural/Online male voices built into browsers like Microsoft Edge (e.g. Hamed Online Natural)
+  const getNaturalMaleNeuralVoice = (lang) => {
+    loadVoices();
+    if (!availableVoices || availableVoices.length === 0) return null;
+    const prefix = lang === "fr" ? "fr" : (lang === "en" ? "en" : "ar");
+    const langVoices = availableVoices.filter((v) => {
+      const l = (v.lang || "").toLowerCase().replace(/_/g, "-");
+      return l.startsWith(prefix) || l.includes(`-${prefix}`);
+    });
+    return langVoices.find((v) => {
+      const text = ((v.name || "") + " " + (v.voiceURI || "")).toLowerCase();
+      return /(natural|online|neural|hamed|henri|christopher|guy|shakir|ismael)/i.test(text) && isMaleVoice(v) && !isFemaleVoice(v);
+    }) || null;
+  };
+
   // Splits complete text into natural, digestible narrative sentences
   const splitForSpeech = (text) => {
     if (!text) return [];
@@ -315,6 +369,10 @@
     const pitch = "+0Hz";
     const qs = `tl=${tl}&rate=${encodeURIComponent(rate)}&pitch=${encodeURIComponent(pitch)}&q=${encodeURIComponent(text)}`;
 
+    const externalBase = resolveExternalTtsBase();
+    if (externalBase && !isPrivateOrLocalHost()) {
+      return `${externalBase}/api/tts?${qs}`;
+    }
     if (window.location.protocol === "http:" || window.location.protocol === "https:") {
       return `/api/tts?${qs}`;
     }
@@ -714,7 +772,14 @@
       return;
     }
 
-    // Play real MP3 audio (/api/tts locally or public TTS fallback on GitHub Pages) with SpeechSynthesis offline fallback
+    // 1. If local/Vercel/Render neural /api/tts backend is active -> play Edge HamedNeural MP3
+    // 2. Else if browser natively provides a Neural Male voice (e.g. Microsoft Edge Hamed Online Natural) -> use it
+    // 3. Else use public MP3 fallback (translate_tts) with SpeechSynthesis offline fallback
+    if (!hasNeuralTtsBackend() && synth && getNaturalMaleNeuralVoice(detectedLang)) {
+      speakWithSynthesis(chunks, detectedLang, run, onComplete, isMobileBrowser() ? 60 : 0);
+      return;
+    }
+
     playChunksWithAudio(chunks, detectedLang, run, onComplete);
   };
 
@@ -764,6 +829,15 @@
 
     if (window.astroVoiceConversationEngine?.onSpeakingChunk) {
       window.astroVoiceConversationEngine.onSpeakingChunk(normalized);
+    }
+
+    if (!hasNeuralTtsBackend() && synth && getNaturalMaleNeuralVoice(detectedLang)) {
+      speakWithSynthesis([normalized], detectedLang, q.run, () => {
+        if (!streamQueue || q.run !== speechRun) return;
+        q.playing = false;
+        pumpStreamQueue();
+      });
+      return;
     }
 
     const startStreamPlayback = (urlToPlay, allowPublicRetry = true) => {

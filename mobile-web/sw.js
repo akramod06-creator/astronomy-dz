@@ -1,4 +1,4 @@
-const CACHE_NAME = "astronomydz-v127-pwa-public-tts-20261221";
+const CACHE_NAME = "astronomydz-v128-pwa-neural-tts-20261221";
 
 const ASSETS = [
   "./",
