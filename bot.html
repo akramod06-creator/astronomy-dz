@@ -1143,6 +1143,8 @@
     z-index: 2;
     width: 100%;
     max-width: 520px;
+    max-height: 92vh;
+    overflow-y: auto;
     border-radius: 24px;
     background: linear-gradient(180deg, rgba(11, 16, 30, 0.95), rgba(4, 7, 15, 0.99));
     border: 1px solid rgba(243, 198, 105, 0.42);
@@ -1711,99 +1713,6 @@
     </aside>
 
     <main class="chat">
-      <!-- Favorites & Notes Modal -->
-      <div id="favoritesModal" class="bot-drawer-modal" aria-hidden="true">
-        <div class="bot-drawer-card">
-          <div class="bot-drawer-head">
-            <strong id="favoritesModalTitle">⭐ المحفوظات والملاحظات الفلكية</strong>
-            <button id="closeFavoritesModalBtn" type="button" class="voice-close-btn">✕</button>
-          </div>
-          <div id="favoritesListContainer" class="bot-drawer-list"></div>
-          <div style="border-top: 1px solid rgba(212, 175, 55,0.2); padding-top: 10px;">
-            <strong id="notesSectionTitle" style="display:block; margin-bottom:8px;">📝 ملاحظاتك الشخصية</strong>
-            <div id="notesListContainer" class="bot-drawer-list"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Settings Modal (Mobile & Desktop Advanced Settings) -->
-      <div id="settingsModal" class="bot-drawer-modal" aria-hidden="true">
-        <div class="bot-drawer-card">
-          <div class="bot-drawer-head">
-            <strong id="settingsModalTitle">⚙️ إعدادات المستكشف الذكي</strong>
-            <button id="closeSettingsModalBtn" type="button" class="voice-close-btn">✕</button>
-          </div>
-          <div class="setting-field">
-            <label for="modalDetailLevel">عمق الإجابات</label>
-            <select id="modalDetailLevel">
-              <option value="balanced">متوازن (علمي ومبسط)</option>
-              <option value="brief">مختصر وسريع</option>
-              <option value="deep">متعمق (فيزياء ومعادلات)</option>
-            </select>
-          </div>
-          <div class="setting-field">
-            <label for="modalEngineMode">وضع المحرك</label>
-            <select id="modalEngineMode">
-              <option value="auto">ذكي هجين (AI + محلي)</option>
-              <option value="local">محلي فقط (بدون إنترنت)</option>
-            </select>
-          </div>
-          <div class="row" style="border-top: 1px solid rgba(212, 175, 55,0.2); padding-top: 10px;">
-            <button id="modalExportChatBtn" type="button">📥 تصدير المحادثة</button>
-            <button id="modalClearChatBtn" type="button">🗑️ مسح المحادثة</button>
-          </div>
-        </div>
-      </div>
-      <!-- Live Two-Way Voice Conversation Overlay HUD -->
-      <div id="voiceConversationModal" class="voice-conversation-modal" style="display: none;" aria-hidden="true">
-        <div class="voice-modal-backdrop"></div>
-        <div class="voice-modal-card">
-          <div class="voice-modal-header">
-            <div class="voice-brand">
-              <span class="voice-live-dot"></span>
-              <span class="voice-brand-title">Astronomy DZ AI • المحادثة الصوتية الحية</span>
-            </div>
-            <button id="closeVoiceModalBtn" type="button" class="voice-close-btn" title="إنهاء المحادثة الصوتية">✕</button>
-          </div>
-
-          <!-- Language Selector Pills -->
-          <div class="voice-lang-bar">
-            <button type="button" class="voice-lang-btn active" data-lang="ar-DZ">🇩🇿 العربية</button>
-            <button type="button" class="voice-lang-btn" data-lang="fr-FR">🇫🇷 Français</button>
-            <button type="button" class="voice-lang-btn" data-lang="en-US">🇬🇧 English</button>
-          </div>
-
-          <!-- Pulsing Cosmic Visualizer Orb -->
-          <div class="voice-orb-wrapper">
-            <div id="voiceVisualizerOrb" class="voice-orb state-listening" title="انقر للمقاطعة أو التحدث">
-              <div class="orb-core"></div>
-              <div class="orb-ring ring-1"></div>
-              <div class="orb-ring ring-2"></div>
-              <div class="orb-ring ring-3"></div>
-            </div>
-          </div>
-
-          <!-- Status and Live Transcription -->
-          <div class="voice-status-section">
-            <div id="voiceStatusTitle" class="voice-status-title">أنا أستمع إليك... تحدث الآن 🎙️</div>
-            <div id="voiceTranscriptBox" class="voice-transcript-box">اطرح سؤالك (مثال: 'حدثني عن الثقوب السوداء وكوكب المريخ')</div>
-          </div>
-
-          <!-- Action controls -->
-          <div class="voice-modal-controls">
-            <div class="voice-modal-btns-row">
-              <button id="voiceInterruptBtn" type="button" class="voice-interrupt-btn" style="display: none;" title="مقاطعة الذكاء والتحدث فوراً">
-                ✋ مقاطعة والتحدث
-              </button>
-              <button id="voiceMuteToggleBtn" type="button" class="voice-mute-btn" title="إيقاف/استئناف الميكروفون مؤقتاً">
-                ⏸️ إيقاف الميكروفون مؤقتاً
-              </button>
-            </div>
-            <span class="voice-tip-text">💡 يتحدث معك وتتحدث معه بشكل مستمر وتلقائي دون الحاجة لإعادة الضغط</span>
-          </div>
-        </div>
-      </div>
-
       <div class="top">
         <div class="top-actions">
           <a id="homeLink" href="./index.html">العودة للرئيسية</a>
@@ -1850,6 +1759,94 @@
       </div>
     </main>
   </section>
+
+  <!-- Viewport-level Modals (kept outside .app so backdrop-filter never clips position: fixed) -->
+  <div id="favoritesModal" class="bot-drawer-modal" aria-hidden="true">
+    <div class="bot-drawer-card">
+      <div class="bot-drawer-head">
+        <strong id="favoritesModalTitle">⭐ المحفوظات والملاحظات الفلكية</strong>
+        <button id="closeFavoritesModalBtn" type="button" class="voice-close-btn">✕</button>
+      </div>
+      <div id="favoritesListContainer" class="bot-drawer-list"></div>
+      <div style="border-top: 1px solid rgba(212, 175, 55,0.2); padding-top: 10px;">
+        <strong id="notesSectionTitle" style="display:block; margin-bottom:8px;">📝 ملاحظاتك الشخصية</strong>
+        <div id="notesListContainer" class="bot-drawer-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="bot-drawer-modal" aria-hidden="true">
+    <div class="bot-drawer-card">
+      <div class="bot-drawer-head">
+        <strong id="settingsModalTitle">⚙️ إعدادات المستكشف الذكي</strong>
+        <button id="closeSettingsModalBtn" type="button" class="voice-close-btn">✕</button>
+      </div>
+      <div class="setting-field">
+        <label for="modalDetailLevel">عمق الإجابات</label>
+        <select id="modalDetailLevel">
+          <option value="balanced">متوازن (علمي ومبسط)</option>
+          <option value="brief">مختصر وسريع</option>
+          <option value="deep">متعمق (فيزياء ومعادلات)</option>
+        </select>
+      </div>
+      <div class="setting-field">
+        <label for="modalEngineMode">وضع المحرك</label>
+        <select id="modalEngineMode">
+          <option value="auto">ذكي هجين (AI + محلي)</option>
+          <option value="local">محلي فقط (بدون إنترنت)</option>
+        </select>
+      </div>
+      <div class="row" style="border-top: 1px solid rgba(212, 175, 55,0.2); padding-top: 10px;">
+        <button id="modalExportChatBtn" type="button">📥 تصدير المحادثة</button>
+        <button id="modalClearChatBtn" type="button">🗑️ مسح المحادثة</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="voiceConversationModal" class="voice-conversation-modal" style="display: none;" aria-hidden="true">
+    <div class="voice-modal-backdrop"></div>
+    <div class="voice-modal-card">
+      <div class="voice-modal-header">
+        <div class="voice-brand">
+          <span class="voice-live-dot"></span>
+          <span class="voice-brand-title">Astronomy DZ AI • المحادثة الصوتية الحية</span>
+        </div>
+        <button id="closeVoiceModalBtn" type="button" class="voice-close-btn" title="إنهاء المحادثة الصوتية">✕</button>
+      </div>
+
+      <div class="voice-lang-bar">
+        <button type="button" class="voice-lang-btn active" data-lang="ar-DZ">🇩🇿 العربية</button>
+        <button type="button" class="voice-lang-btn" data-lang="fr-FR">🇫🇷 Français</button>
+        <button type="button" class="voice-lang-btn" data-lang="en-US">🇬🇧 English</button>
+      </div>
+
+      <div class="voice-orb-wrapper">
+        <div id="voiceVisualizerOrb" class="voice-orb state-listening" title="انقر للمقاطعة أو التحدث">
+          <div class="orb-core"></div>
+          <div class="orb-ring ring-1"></div>
+          <div class="orb-ring ring-2"></div>
+          <div class="orb-ring ring-3"></div>
+        </div>
+      </div>
+
+      <div class="voice-status-section">
+        <div id="voiceStatusTitle" class="voice-status-title">أنا أستمع إليك... تحدث الآن 🎙️</div>
+        <div id="voiceTranscriptBox" class="voice-transcript-box">اطرح سؤالك (مثال: 'حدثني عن الثقوب السوداء وكوكب المريخ')</div>
+      </div>
+
+      <div class="voice-modal-controls">
+        <div class="voice-modal-btns-row">
+          <button id="voiceInterruptBtn" type="button" class="voice-interrupt-btn" style="display: none;" title="مقاطعة الذكاء والتحدث فوراً">
+            ✋ مقاطعة والتحدث
+          </button>
+          <button id="voiceMuteToggleBtn" type="button" class="voice-mute-btn" title="إيقاف/استئناف الميكروفون مؤقتاً">
+            ⏸️ إيقاف الميكروفون مؤقتاً
+          </button>
+        </div>
+        <span class="voice-tip-text">💡 يتحدث معك وتتحدث معه بشكل مستمر وتلقائي دون الحاجة لإعادة الضغط</span>
+      </div>
+    </div>
+  </div>
 
   <script src="./app-settings.js"></script>
   <script src="./space-events-engine.js"></script>

@@ -12,6 +12,7 @@
   let activeAudio = null;
   let sharedAudio = null;
   let audioElUnlocked = false;
+  let unlockPending = false;
   let activeUtterances = [];
   let keepAliveTimer = null;
   let speechWatchdogTimer = null;
@@ -497,6 +498,27 @@
         if (promise !== undefined) {
           promise.catch((err) => {
             if (settled) return;
+            if (run !== speechRun) {
+              settled = true;
+              clearAudioHandlers();
+              return;
+            }
+            if (err?.name === "AbortError") {
+              setTimeout(() => {
+                if (settled || run !== speechRun || !voiceEnabled) return;
+                const retry = audio.play();
+                if (retry && typeof retry.catch === "function") {
+                  retry.catch((err2) => {
+                    if (settled || run !== speechRun) return;
+                    settled = true;
+                    clearAudioHandlers();
+                    console.warn("Audio play prevented or interrupted:", err2);
+                    fallbackToSynthOrSkip();
+                  });
+                }
+              }, 60);
+              return;
+            }
             settled = true;
             clearAudioHandlers();
             console.warn("Audio play prevented or interrupted:", err);
@@ -690,20 +712,29 @@
       localStorage.setItem(VOICE_PREF_KEY, "true");
       updateButton();
     }
-    if (!audioElUnlocked && !window.astroIsSpeaking) {
+    if (!audioElUnlocked && !unlockPending && !window.astroIsSpeaking) {
       try {
+        unlockPending = true;
         const audio = getSharedAudio();
         audio.src = SILENT_WAV_URI;
         const p = audio.play();
         if (p && typeof p.then === "function") {
           p.then(() => {
+            unlockPending = false;
             audioElUnlocked = true;
-            try { audio.pause(); } catch {}
-          }).catch(() => {});
+            if (!window.astroIsSpeaking && audio.src === SILENT_WAV_URI) {
+              try { audio.pause(); } catch {}
+            }
+          }).catch(() => {
+            unlockPending = false;
+          });
         } else {
+          unlockPending = false;
           audioElUnlocked = true;
         }
-      } catch (e) {}
+      } catch (e) {
+        unlockPending = false;
+      }
     }
     if (!synth) return audioElUnlocked;
     loadVoices();
@@ -916,8 +947,28 @@
       audio.src = urlToPlay;
       const p = audio.play();
       if (p !== undefined) {
-        p.catch(() => {
+        p.catch((err) => {
           if (settled) return;
+          if (!streamQueue || q.run !== speechRun) {
+            settled = true;
+            clearHandlers();
+            return;
+          }
+          if (err?.name === "AbortError") {
+            setTimeout(() => {
+              if (settled || !streamQueue || q.run !== speechRun) return;
+              const retry = audio.play();
+              if (retry && typeof retry.catch === "function") {
+                retry.catch(() => {
+                  if (settled || !streamQueue || q.run !== speechRun) return;
+                  settled = true;
+                  clearHandlers();
+                  fallbackToSynth();
+                });
+              }
+            }, 60);
+            return;
+          }
           settled = true;
           clearHandlers();
           fallbackToSynth();
