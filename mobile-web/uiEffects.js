@@ -187,6 +187,7 @@ function attachMessageActions(bubble, rawContent, lang = "ar") {
       return;
     }
     if (window.astroSpeak) {
+      window.astroUnlockSpeech?.(false);
       document.querySelectorAll(".msg-action-btn.active-speaking").forEach(b => {
         b.classList.remove("active-speaking");
         b.innerHTML = `🔊 <span>${listenLabel}</span>`;

@@ -10,10 +10,23 @@
   let availableVoices = [];
   let speechRun = 0;
   let activeAudio = null;
+  let sharedAudio = null;
+  let audioElUnlocked = false;
   let activeUtterances = [];
   let keepAliveTimer = null;
   let speechWatchdogTimer = null;
+  let audioStallTimer = null;
   let speechUnlocked = false;
+
+  const SILENT_WAV_URI = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+
+  const getSharedAudio = () => {
+    if (!sharedAudio) {
+      sharedAudio = new Audio();
+      sharedAudio.preload = "auto";
+    }
+    return sharedAudio;
+  };
 
   const isMobileBrowser = () => {
     try {
@@ -71,10 +84,17 @@
     }
     if (activeAudio) {
       try {
+        activeAudio.onended = null;
+        activeAudio.onerror = null;
+        activeAudio.onplaying = null;
         activeAudio.pause();
         activeAudio.currentTime = 0;
       } catch (e) {}
       activeAudio = null;
+    }
+    if (audioStallTimer) {
+      clearTimeout(audioStallTimer);
+      audioStallTimer = null;
     }
     if (keepAliveTimer) {
       clearInterval(keepAliveTimer);
@@ -275,7 +295,18 @@
     return clean.replace(/\s+/g, " ").trim();
   };
 
+  const buildPublicTtsUrl = (text, lang) => {
+    const tl = lang === "fr" ? "fr" : (lang === "en" ? "en" : "ar");
+    const safeText = String(text || "").trim().slice(0, 180);
+    return `https://translate.google.com/translate_tts?ie=UTF-8&tl=${tl}&client=tw-ob&q=${encodeURIComponent(safeText)}`;
+  };
+
+  const isPublicTtsUrl = (url = "") => String(url).includes("translate.google.com/translate_tts");
+
   const buildAudioUrl = (text, lang) => {
+    if (ttsBackendUnavailable) {
+      return buildPublicTtsUrl(text, lang);
+    }
     const tl = lang === "fr" ? "fr" : (lang === "en" ? "en" : "ar");
     const customMul = Number(window.ADZSettings?.load?.()?.narratorRate || 1);
     const basePct = tl === "ar" ? 5 : 2;
@@ -291,22 +322,27 @@
     return `http://127.0.0.1:5500/api/tts?${qs}`;
   };
 
-  // High-performance streaming audio player with pre-buffering
+  // High-performance streaming audio player using a single unlocked Audio element for mobile
   const playChunksWithAudio = (chunks, lang, run, onComplete) => {
     let index = 0;
-    const preloadedAudios = new Map();
+    const preloadedUrls = new Map();
 
     const preloadChunk = (i) => {
-      if (i >= chunks.length || preloadedAudios.has(i)) return;
+      if (i >= chunks.length || preloadedUrls.has(i)) return;
       try {
-        const audio = new Audio();
-        audio.preload = "auto";
-        audio.src = buildAudioUrl(chunks[i], lang);
-        preloadedAudios.set(i, audio);
+        const url = buildAudioUrl(chunks[i], lang);
+        const pre = new Audio();
+        pre.preload = "auto";
+        pre.src = url;
+        preloadedUrls.set(i, url);
       } catch (e) {}
     };
 
     const playNext = () => {
+      if (audioStallTimer) {
+        clearTimeout(audioStallTimer);
+        audioStallTimer = null;
+      }
       if (run !== speechRun || !voiceEnabled || index >= chunks.length) {
         stopAllSpeech();
         if (onComplete) onComplete();
@@ -317,78 +353,101 @@
       const currentChunkText = chunks[currIndex];
       index++;
 
-      // Preload next 2 chunks for instant, gapless playback
       preloadChunk(index);
       preloadChunk(index + 1);
 
-      // Notify live voice conversation HUD of the spoken sentence
       if (window.astroVoiceConversationEngine?.onSpeakingChunk) {
         window.astroVoiceConversationEngine.onSpeakingChunk(currentChunkText);
       }
 
-      let audio = preloadedAudios.get(currIndex);
-      if (!audio) {
-        audio = new Audio(buildAudioUrl(currentChunkText, lang));
-      }
-      activeAudio = audio;
+      const primaryUrl = preloadedUrls.get(currIndex) || buildAudioUrl(currentChunkText, lang);
+      preloadedUrls.delete(currIndex);
 
-      audio.onended = () => {
-        preloadedAudios.delete(currIndex);
-        if (run === speechRun) playNext();
-      };
+      const startAudioPlayback = (urlToPlay, allowPublicRetry = true) => {
+        if (run !== speechRun || !voiceEnabled) return;
+        const audio = getSharedAudio();
+        activeAudio = audio;
 
-      // Audio cue/TTS backend unavailable on static hosts without local Python server
-      audio.onerror = (e) => {
-        preloadedAudios.delete(currIndex);
-        console.warn("Audio load error on chunk:", e);
-        ttsBackendUnavailable = true;
-
-        // If local 5500 failed, try port 8000
-        const audioUrl = audio.src || "";
-        if (audioUrl.includes(":5500/")) {
-          const altUrl = audioUrl.replace(":5500/", ":8000/");
-          const retryAudio = new Audio(altUrl);
-          activeAudio = retryAudio;
-          retryAudio.onended = () => { if (run === speechRun) playNext(); };
-          retryAudio.onerror = () => {
-            if (synth) {
-              speakWithSynthesis(chunks.slice(currIndex), lang, run, onComplete);
-            } else if (run === speechRun) {
-              playNext();
-            }
-          };
-          const p = retryAudio.play();
-          if (p !== undefined) {
-            p.catch(() => {
-              if (synth) {
-                speakWithSynthesis(chunks.slice(currIndex), lang, run, onComplete);
-              } else if (run === speechRun) {
-                playNext();
-              }
-            });
+        let settled = false;
+        const clearAudioHandlers = () => {
+          audio.onended = null;
+          audio.onerror = null;
+          audio.onplaying = null;
+          if (audioStallTimer) {
+            clearTimeout(audioStallTimer);
+            audioStallTimer = null;
           }
-          return;
-        }
+        };
 
-        // Fallback to browser SpeechSynthesis (works on mobile even before getVoices() finishes populating)
-        if (synth) {
-          speakWithSynthesis(chunks.slice(currIndex), lang, run, onComplete);
-          return;
-        }
-        if (run === speechRun) playNext();
-      };
-
-      const promise = audio.play();
-      if (promise !== undefined) {
-        promise.catch((err) => {
-          console.warn("Audio play prevented or interrupted:", err);
+        const fallbackToSynthOrSkip = () => {
           if (synth) {
-            speakWithSynthesis(chunks.slice(currIndex), lang, run, onComplete);
+            speakWithSynthesis(chunks.slice(currIndex), lang, run, onComplete, isMobileBrowser() ? 80 : 0);
           } else if (run === speechRun) {
             playNext();
           }
-        });
-      }
+        };
+
+        audio.onplaying = () => {
+          audioElUnlocked = true;
+          if (audioStallTimer) clearTimeout(audioStallTimer);
+          audioStallTimer = setTimeout(() => {
+            if (run === speechRun && !settled) {
+              settled = true;
+              clearAudioHandlers();
+              playNext();
+            }
+          }, 26000);
+        };
+
+        audio.onended = () => {
+          if (settled) return;
+          settled = true;
+          clearAudioHandlers();
+          if (run === speechRun) playNext();
+        };
+
+        audio.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearAudioHandlers();
+          if (run !== speechRun) return;
+
+          if (!isPublicTtsUrl(urlToPlay)) {
+            ttsBackendUnavailable = true;
+            if (urlToPlay.includes(":5500/")) {
+              startAudioPlayback(urlToPlay.replace(":5500/", ":8000/"), true);
+              return;
+            }
+            if (allowPublicRetry) {
+              startAudioPlayback(buildPublicTtsUrl(currentChunkText, lang), false);
+              return;
+            }
+          }
+          fallbackToSynthOrSkip();
+        };
+
+        audioStallTimer = setTimeout(() => {
+          if (run === speechRun && !settled) {
+            settled = true;
+            clearAudioHandlers();
+            fallbackToSynthOrSkip();
+          }
+        }, 9000);
+
+        audio.src = urlToPlay;
+        const promise = audio.play();
+        if (promise !== undefined) {
+          promise.catch((err) => {
+            if (settled) return;
+            settled = true;
+            clearAudioHandlers();
+            console.warn("Audio play prevented or interrupted:", err);
+            fallbackToSynthOrSkip();
+          });
+        }
+      };
+
+      startAudioPlayback(primaryUrl, !isPublicTtsUrl(primaryUrl));
     };
 
     window.astroIsSpeaking = true;
@@ -566,14 +625,29 @@
     }
   };
 
-  // Unlock SpeechSynthesis safely inside a mobile tap/click handler
+  // Unlock HTMLAudioElement + SpeechSynthesis safely inside a mobile tap/click handler
   window.astroUnlockSpeech = (forceEnable = false) => {
     if (forceEnable && !voiceEnabled) {
       voiceEnabled = true;
       localStorage.setItem(VOICE_PREF_KEY, "true");
       updateButton();
     }
-    if (!synth) return false;
+    if (!audioElUnlocked && !window.astroIsSpeaking) {
+      try {
+        const audio = getSharedAudio();
+        audio.src = SILENT_WAV_URI;
+        const p = audio.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            audioElUnlocked = true;
+            try { audio.pause(); } catch {}
+          }).catch(() => {});
+        } else {
+          audioElUnlocked = true;
+        }
+      } catch (e) {}
+    }
+    if (!synth) return audioElUnlocked;
     loadVoices();
     try {
       if (synth.paused) synth.resume();
@@ -616,7 +690,7 @@
       "button, script, style, sup, svg"
     ).forEach(el => el.remove());
 
-    const canceledPrior = stopAllSpeech();
+    stopAllSpeech();
 
     const rawText = (speechRoot.textContent || speechRoot.innerText || "").trim();
     if (!rawText) {
@@ -640,14 +714,7 @@
       return;
     }
 
-    // On static hosts without Python /api/tts (e.g., GitHub Pages), use browser SpeechSynthesis directly
-    if (ttsBackendUnavailable && synth) {
-      const mobileDelay = canceledPrior ? 180 : (isMobileBrowser() ? 80 : 0);
-      speakWithSynthesis(chunks, detectedLang, run, onComplete, mobileDelay);
-      return;
-    }
-
-    // Otherwise prefer Authentic Male Neural Audio Stream (Hamed/Christopher/Henri)
+    // Play real MP3 audio (/api/tts locally or public TTS fallback on GitHub Pages) with SpeechSynthesis offline fallback
     playChunksWithAudio(chunks, detectedLang, run, onComplete);
   };
 
@@ -699,61 +766,108 @@
       window.astroVoiceConversationEngine.onSpeakingChunk(normalized);
     }
 
-    if (ttsBackendUnavailable && synth) {
-      speakWithSynthesis([normalized], detectedLang, q.run, () => {
+    const startStreamPlayback = (urlToPlay, allowPublicRetry = true) => {
+      if (!streamQueue || q.run !== speechRun) return;
+      const audio = getSharedAudio();
+      activeAudio = audio;
+
+      let settled = false;
+      const clearHandlers = () => {
+        audio.onended = null;
+        audio.onerror = null;
+        audio.onplaying = null;
+        if (audioStallTimer) {
+          clearTimeout(audioStallTimer);
+          audioStallTimer = null;
+        }
+      };
+
+      const advance = () => {
         if (!streamQueue || q.run !== speechRun) return;
         q.playing = false;
         pumpStreamQueue();
-      });
-      return;
-    }
+      };
 
-    let audio = q.preloaded.get(nextItem);
-    q.preloaded.delete(nextItem);
-    if (!audio) {
-      audio = new Audio(buildAudioUrl(normalized, detectedLang));
-    }
-    activeAudio = audio;
-
-    // Preload next queued sentence if ready
-    if (q.chunks.length > 0 && !q.preloaded.has(q.chunks[0])) {
-      try {
-        const peekNorm = normalizeForDocumentary(q.chunks[0], detectedLang);
-        if (peekNorm) {
-          const pre = new Audio(buildAudioUrl(peekNorm, detectedLang));
-          pre.preload = "auto";
-          q.preloaded.set(q.chunks[0], pre);
-        }
-      } catch {}
-    }
-
-    const advance = () => {
-      if (!streamQueue || q.run !== speechRun) return;
-      q.playing = false;
-      pumpStreamQueue();
-    };
-
-    audio.onended = advance;
-    audio.onerror = () => {
-      if (!streamQueue || q.run !== speechRun) return;
-      ttsBackendUnavailable = true;
-      if (synth) {
-        speakWithSynthesis([normalized], detectedLang, q.run, advance);
-      } else {
-        advance();
-      }
-    };
-    const p = audio.play();
-    if (p !== undefined) {
-      p.catch(() => {
+      const fallbackToSynth = () => {
         if (!streamQueue || q.run !== speechRun) return;
         if (synth) {
           speakWithSynthesis([normalized], detectedLang, q.run, advance);
         } else {
           advance();
         }
-      });
+      };
+
+      audio.onplaying = () => {
+        audioElUnlocked = true;
+        if (audioStallTimer) clearTimeout(audioStallTimer);
+        audioStallTimer = setTimeout(() => {
+          if (streamQueue && q.run === speechRun && !settled) {
+            settled = true;
+            clearHandlers();
+            advance();
+          }
+        }, 26000);
+      };
+
+      audio.onended = () => {
+        if (settled) return;
+        settled = true;
+        clearHandlers();
+        advance();
+      };
+
+      audio.onerror = () => {
+        if (settled) return;
+        settled = true;
+        clearHandlers();
+        if (!streamQueue || q.run !== speechRun) return;
+        if (!isPublicTtsUrl(urlToPlay)) {
+          ttsBackendUnavailable = true;
+          if (allowPublicRetry) {
+            startStreamPlayback(buildPublicTtsUrl(normalized, detectedLang), false);
+            return;
+          }
+        }
+        fallbackToSynth();
+      };
+
+      audioStallTimer = setTimeout(() => {
+        if (streamQueue && q.run === speechRun && !settled) {
+          settled = true;
+          clearHandlers();
+          fallbackToSynth();
+        }
+      }, 9000);
+
+      audio.src = urlToPlay;
+      const p = audio.play();
+      if (p !== undefined) {
+        p.catch(() => {
+          if (settled) return;
+          settled = true;
+          clearHandlers();
+          fallbackToSynth();
+        });
+      }
+    };
+
+    const nextUrl = q.preloaded.get(nextItem) || buildAudioUrl(normalized, detectedLang);
+    q.preloaded.delete(nextItem);
+
+    // Preload next queued sentence into browser cache
+    if (q.chunks.length > 0 && !q.preloaded.has(q.chunks[0])) {
+      try {
+        const peekNorm = normalizeForDocumentary(q.chunks[0], detectedLang);
+        if (peekNorm) {
+          const preUrl = buildAudioUrl(peekNorm, detectedLang);
+          const pre = new Audio(preUrl);
+          pre.preload = "auto";
+          q.preloaded.set(q.chunks[0], preUrl);
+        }
+      } catch {}
     }
+
+    startStreamPlayback(nextUrl, !isPublicTtsUrl(nextUrl));
   };
 
   window.astroSpeakQueuePush = (sentenceText) => {

@@ -423,6 +423,10 @@ async function handleSend(inputText = "") {
     if (!content && !currentImageBase64) return;
     userTextForHistory = content;
 
+    if (window.astroUnlockSpeech) {
+      window.astroUnlockSpeech(false);
+    }
+
     if (window.astroStopSpeaking) {
       window.astroStopSpeaking();
     }
@@ -725,6 +729,10 @@ function setupStopButton() {
     if (activeAbortController) {
       activeAbortController.abort();
     }
+    if (window.astroUnlockSpeech) {
+      window.astroUnlockSpeech(false);
+    }
+
     if (window.astroStopSpeaking) {
       window.astroStopSpeaking();
     }
@@ -915,13 +923,17 @@ function setupDrawersAndPreferences() {
 }
 
 function setupSendButton() {
-  ui.sendBtn?.addEventListener("click", () => handleSend());
+  ui.sendBtn?.addEventListener("click", () => {
+    window.astroUnlockSpeech?.(false);
+    handleSend();
+  });
 }
 
 function setupInputEnter() {
   ui.userInput?.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
+      window.astroUnlockSpeech?.(false);
       handleSend();
     }
   });
