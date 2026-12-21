@@ -1,5 +1,7 @@
 import asyncio
+import concurrent.futures
 import re
+import sys
 import urllib.parse
 import urllib.request
 
@@ -59,8 +61,18 @@ def normalize_tts_text(text: str, tl: str) -> str:
     return re.sub(r"\s+", " ", tts_input).strip()
 
 
-def synthesize_tts_bytes(q: str, tl: str = "ar", rate_param: str = "", pitch_param: str = "") -> bytes:
-    """Generate MP3 speech audio using Microsoft Edge Neural voices, falling back to Google TTS."""
+def _run_coro_safe(coro_fn):
+    """Run an async coroutine safely whether or not an event loop is already running."""
+    try:
+        asyncio.get_running_loop()
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            return pool.submit(lambda: asyncio.run(coro_fn())).result(timeout=15)
+    except RuntimeError:
+        return asyncio.run(coro_fn())
+
+
+def synthesize_tts_with_meta(q: str, tl: str = "ar", rate_param: str = "", pitch_param: str = ""):
+    """Generate MP3 speech bytes + engine label using Microsoft Edge Neural voices, falling back to Google TTS."""
     lang = (tl or "ar").strip().lower()
     if lang not in VOICE_MAP:
         lang = "ar"
@@ -73,11 +85,15 @@ def synthesize_tts_bytes(q: str, tl: str = "ar", rate_param: str = "", pitch_par
         raise ValueError("Empty text after normalization")
 
     audio_data = None
+    engine_used = "google-fallback"
+    edge_error = ""
+
     try:
         import edge_tts
 
         async def fetch_edge():
             fallback_voice = "ar-DZ-IsmaelNeural" if lang == "ar" else "en-US-GuyNeural"
+            errors = []
             for candidate_voice in (voice, fallback_voice):
                 try:
                     com = edge_tts.Communicate(tts_input, candidate_voice, rate=rate, pitch=pitch)
@@ -86,14 +102,19 @@ def synthesize_tts_bytes(q: str, tl: str = "ar", rate_param: str = "", pitch_par
                         if chunk.get("type") == "audio":
                             buf.extend(chunk.get("data", b""))
                     if len(buf) > 0:
-                        return bytes(buf)
-                except Exception:
-                    continue
-            return None
+                        return bytes(buf), f"edge:{candidate_voice}", ""
+                    errors.append(f"{candidate_voice}:empty")
+                except Exception as exc:
+                    errors.append(f"{candidate_voice}:{type(exc).__name__}:{exc}")
+            return None, "google-fallback", "; ".join(errors)
 
-        audio_data = asyncio.run(fetch_edge())
-    except Exception:
+        audio_data, engine_used, edge_error = _run_coro_safe(fetch_edge)
+    except Exception as outer_exc:
+        edge_error = f"{type(outer_exc).__name__}:{outer_exc}"
         audio_data = None
+
+    if edge_error:
+        print(f"[tts_engine] edge_tts fallback ({edge_error})", file=sys.stderr, flush=True)
 
     if not audio_data:
         fallback_url = (
@@ -106,5 +127,12 @@ def synthesize_tts_bytes(q: str, tl: str = "ar", rate_param: str = "", pitch_par
         )
         with urllib.request.urlopen(req, timeout=8) as resp:
             audio_data = resp.read()
+        engine_used = "google-fallback"
 
+    return audio_data, engine_used, edge_error
+
+
+def synthesize_tts_bytes(q: str, tl: str = "ar", rate_param: str = "", pitch_param: str = "") -> bytes:
+    """Backward-compatible helper returning only raw MP3 bytes."""
+    audio_data, _, _ = synthesize_tts_with_meta(q, tl=tl, rate_param=rate_param, pitch_param=pitch_param)
     return audio_data

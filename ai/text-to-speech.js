@@ -53,7 +53,7 @@
     }
   };
 
-  const PUBLIC_NEURAL_TTS_BASE = ""; // Optional Vercel/Render URL serving /api/tts (e.g. "https://astronomy-dz.vercel.app")
+  const PUBLIC_NEURAL_TTS_BASE = "https://astronomy-dz.vercel.app"; // Vercel Edge Neural TTS endpoint (/api/tts)
   const TTS_ENDPOINT_KEY = "astro_tts_endpoint";
 
   const normalizeTtsBase = (raw) => {
@@ -358,10 +358,7 @@
 
   const isPublicTtsUrl = (url = "") => String(url).includes("translate.google.com/translate_tts");
 
-  const buildAudioUrl = (text, lang) => {
-    if (ttsBackendUnavailable) {
-      return buildPublicTtsUrl(text, lang);
-    }
+  const buildAudioUrlForBase = (text, lang, baseUrl = "") => {
     const tl = lang === "fr" ? "fr" : (lang === "en" ? "en" : "ar");
     const customMul = Number(window.ADZSettings?.load?.()?.narratorRate || 1);
     const basePct = tl === "ar" ? 5 : 2;
@@ -369,16 +366,22 @@
     const rate = `${totalPct >= 0 ? "+" : ""}${totalPct}%`;
     const pitch = "+0Hz";
     const qs = `tl=${tl}&rate=${encodeURIComponent(rate)}&pitch=${encodeURIComponent(pitch)}&q=${encodeURIComponent(text)}`;
-
-    const externalBase = resolveExternalTtsBase();
-    if (externalBase && !isPrivateOrLocalHost()) {
-      return `${externalBase}/api/tts?${qs}`;
-    }
+    if (baseUrl) return `${baseUrl}/api/tts?${qs}`;
     if (window.location.protocol === "http:" || window.location.protocol === "https:") {
       return `/api/tts?${qs}`;
     }
-    // Direct link to local server if loaded as file:///
     return `http://127.0.0.1:5500/api/tts?${qs}`;
+  };
+
+  const buildAudioUrl = (text, lang) => {
+    if (ttsBackendUnavailable) {
+      return buildPublicTtsUrl(text, lang);
+    }
+    const externalBase = resolveExternalTtsBase();
+    if (externalBase && !isPrivateOrLocalHost()) {
+      return buildAudioUrlForBase(text, lang, externalBase);
+    }
+    return buildAudioUrlForBase(text, lang);
   };
 
   // High-performance streaming audio player using a single unlocked Audio element for mobile
@@ -472,11 +475,16 @@
           if (run !== speechRun) return;
 
           if (!isPublicTtsUrl(urlToPlay)) {
-            ttsBackendUnavailable = true;
-            if (urlToPlay.includes(":5500/")) {
+            if (urlToPlay.includes(":5500/") && isPrivateOrLocalHost()) {
               startAudioPlayback(urlToPlay.replace(":5500/", ":8000/"), true);
               return;
             }
+            const externalBase = resolveExternalTtsBase();
+            if (externalBase && !urlToPlay.startsWith(externalBase)) {
+              startAudioPlayback(buildAudioUrlForBase(currentChunkText, lang, externalBase), true);
+              return;
+            }
+            ttsBackendUnavailable = true;
             if (allowPublicRetry) {
               startAudioPlayback(buildPublicTtsUrl(currentChunkText, lang), false);
               return;
@@ -927,6 +935,11 @@
         clearHandlers();
         if (!streamQueue || q.run !== speechRun) return;
         if (!isPublicTtsUrl(urlToPlay)) {
+          const externalBase = resolveExternalTtsBase();
+          if (externalBase && !urlToPlay.startsWith(externalBase)) {
+            startStreamPlayback(buildAudioUrlForBase(normalized, detectedLang, externalBase), true);
+            return;
+          }
           ttsBackendUnavailable = true;
           if (allowPublicRetry) {
             startStreamPlayback(buildPublicTtsUrl(normalized, detectedLang), false);

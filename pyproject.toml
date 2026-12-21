@@ -1,0 +1,10 @@
+[project]
+name = "astronomy-dz-tts"
+version = "1.0.0"
+requires-python = ">=3.9"
+dependencies = [
+  "edge-tts>=7.2.7",
+]
+
+[tool.vercel]
+entrypoint = "api.tts:handler"
