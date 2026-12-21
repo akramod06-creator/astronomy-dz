@@ -2351,10 +2351,34 @@
         warn.style.color = "#ffd5d5";
         warn.style.font = '600 14px/1.8 "Cairo", "Segoe UI", Tahoma, Arial, sans-serif';
         warn.style.textAlign = "center";
-        warn.innerHTML =
-          "تعذّر تحميل محاكاة المدار من الملفات المحلية.<br>" +
-          'شغّل <code style="color:#fff">run.bat</code> مباشرة (بدون server mode)،<br>' +
-          'أو استخدم <code style="color:#fff">run.bat server</code> للتشغيل عبر localhost.';
+        const isLocalFile = location.protocol === "file:";
+        if (isLocalFile) {
+          warn.innerHTML =
+            "تعذّر تحميل محاكاة المدار من الملفات المحلية.<br>" +
+            'شغّل <code style="color:#fff">run.bat</code> مباشرة (بدون server mode)،<br>' +
+            'أو استخدم <code style="color:#fff">run.bat server</code> للتشغيل عبر localhost.';
+        } else {
+          warn.innerHTML =
+            '<div style="max-width:440px">' +
+            '<div style="margin-bottom:10px">تعذّر تحميل ملفات محاكاة المدار ثلاثية الأبعاد مؤقتاً بسبب الشبكة أو كاش المتصفح.</div>' +
+            '<button id="retryOrbitLoadBtn" type="button" style="cursor:pointer;padding:9px 18px;border-radius:10px;border:1px solid #f3c669;background:rgba(243,198,105,0.2);color:#fff3d1;font:700 14px Cairo,sans-serif">🔄 تحديث الكاش وإعادة المحاولة</button>' +
+            '</div>';
+          setTimeout(() => {
+            document.getElementById("retryOrbitLoadBtn")?.addEventListener("click", async () => {
+              try {
+                if ("serviceWorker" in navigator) {
+                  const regs = await navigator.serviceWorker.getRegistrations();
+                  await Promise.all(regs.map((r) => r.unregister()));
+                }
+                if ("caches" in window) {
+                  const keys = await caches.keys();
+                  await Promise.all(keys.map((k) => caches.delete(k)));
+                }
+              } catch {}
+              location.reload();
+            });
+          }, 0);
+        }
         document.body.appendChild(warn);
       };
 

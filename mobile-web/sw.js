@@ -1,4 +1,4 @@
-const CACHE_NAME = "astronomydz-v130-pwa-vercel-hamed-tts-20261221";
+const CACHE_NAME = "astronomydz-v131-pwa-sw-orbit-fix-20261221";
 
 const ASSETS = [
   "./",
@@ -107,18 +107,10 @@ const ASSETS = [
   "./assets/menu-icons/space-explorer.png",
   "./assets/menu-icons/settings.png",
   "./assets/menu-icons/README.txt",
-  "./assets/images/earth.png",
-  "./assets/images/jupiter.png",
-  "./assets/images/mars.png",
-  "./assets/images/mercury.png",
-  "./assets/images/neptune.png",
-  "./assets/images/saturn.png",
   "./assets/images/astro-bot-bg.jpg",
   "./assets/images/astrophysics-lab-bg.jpg",
   "./assets/images/developer-about-bg.jpg",
   "./assets/images/space-bg.jpg",
-  "./assets/images/uranus.png",
-  "./assets/images/venus.png",
   "./assets/images/thumbs/mercury.jpg",
   "./assets/images/thumbs/venus.jpg",
   "./assets/images/thumbs/earth.jpg",
@@ -132,22 +124,17 @@ const ASSETS = [
   "./assets/images/thumbs/eris.jpg",
   "./assets/images/thumbs/haumea.jpg",
   "./assets/images/thumbs/makemake.jpg",
-  "./assets/textures/earth.jpg",
-  "./assets/textures/jupiter.jpg",
-  "./assets/textures/mars.jpg",
-  "./assets/textures/mercury.jpg",
-  "./assets/textures/moon.jpg",
-  "./assets/textures/neptune.jpg",
-  "./assets/textures/pluto.jpg",
-  "./assets/textures/saturn.jpg",
-  "./assets/textures/sun.jpg",
-  "./assets/textures/uranus.jpg",
-  "./assets/textures/venus.jpg",
+  "./scripts/warp-effect.js",
   "./assets/vendor/three/build/three.module.js",
   "./assets/vendor/three/examples/jsm/controls/OrbitControls.js",
-  "./assets/audio/nasa/mars_sol1_microphone.mp3",
-  "./assets/audio/nasa/mars_sol4_wind.mp3",
-  "./assets/audio/nasa/mars_ingenuity_flight.mp3"
+  "./assets/vendor/three/examples/jsm/postprocessing/EffectComposer.js",
+  "./assets/vendor/three/examples/jsm/postprocessing/MaskPass.js",
+  "./assets/vendor/three/examples/jsm/postprocessing/Pass.js",
+  "./assets/vendor/three/examples/jsm/postprocessing/RenderPass.js",
+  "./assets/vendor/three/examples/jsm/postprocessing/ShaderPass.js",
+  "./assets/vendor/three/examples/jsm/postprocessing/UnrealBloomPass.js",
+  "./assets/vendor/three/examples/jsm/shaders/CopyShader.js",
+  "./assets/vendor/three/examples/jsm/shaders/LuminosityHighPassShader.js"
 ];
 
 const NETWORK_FIRST_DESTINATIONS = new Set(["document", "script", "style", "worker", "sharedworker"]);
@@ -157,10 +144,23 @@ self.addEventListener("message", (event) => {
   if (event?.data?.type === "SKIP_WAITING") self.skipWaiting();
 });
 
+const fetchWithRetry = async (request) => {
+  try {
+    return await fetch(request);
+  } catch (firstErr) {
+    return await fetch(request);
+  }
+};
+
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.allSettled(ASSETS.map((url) => cache.add(url).catch(() => null)));
+    // Precache core shell & JS modules in gentle batches so browser connections stay free
+    const batchSize = 6;
+    for (let i = 0; i < ASSETS.length; i += batchSize) {
+      const slice = ASSETS.slice(i, i + batchSize);
+      await Promise.allSettled(slice.map((url) => cache.add(url).catch(() => null)));
+    }
     await self.skipWaiting();
   })());
 });
@@ -177,8 +177,29 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  if (event.request.cache === "only-if-cached" && event.request.mode !== "same-origin") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+
+  // Immutable Three.js vendor modules: cache-first with safe network retry fallback
+  if (url.pathname.includes("/assets/vendor/three/")) {
+    event.respondWith((async () => {
+      const cached = (await caches.match(event.request, { ignoreSearch: true }))
+        || (await caches.match(url.pathname));
+      if (cached) return cached;
+      try {
+        const network = await fetchWithRetry(event.request);
+        if (network && network.ok) {
+          const cache = await caches.open(CACHE_NAME);
+          cache.put(event.request, network.clone()).catch(() => {});
+        }
+        return network;
+      } catch {
+        return Response.error();
+      }
+    })());
+    return;
+  }
 
   const isNavigate = event.request.mode === "navigate";
   const isDynamicAsset = NETWORK_FIRST_DESTINATIONS.has(event.request.destination)
@@ -187,10 +208,10 @@ self.addEventListener("fetch", (event) => {
   if (isNavigate || isDynamicAsset) {
     event.respondWith((async () => {
       try {
-        const network = await fetch(event.request);
+        const network = await fetchWithRetry(event.request);
         if (network && network.ok) {
           const cache = await caches.open(CACHE_NAME);
-          cache.put(event.request, network.clone());
+          cache.put(event.request, network.clone()).catch(() => {});
         }
         return network;
       } catch {
@@ -208,10 +229,10 @@ self.addEventListener("fetch", (event) => {
     const cached = await caches.match(event.request, { ignoreSearch: true });
     if (cached) return cached;
     try {
-      const network = await fetch(event.request);
+      const network = await fetchWithRetry(event.request);
       if (network && network.ok) {
         const cache = await caches.open(CACHE_NAME);
-        cache.put(event.request, network.clone());
+        cache.put(event.request, network.clone()).catch(() => {});
       }
       return network;
     } catch {
