@@ -298,7 +298,17 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     habLumVal: $("habLumVal"),
     sandboxLiveStatus: $("sandboxLiveStatus"),
     telescopeReticle: $("telescopeReticle"),
-    telescopeReticleLabel: $("telescopeReticleLabel")
+    telescopeReticleLabel: $("telescopeReticleLabel"),
+    mobileDrawerBackdrop: $("mobileDrawerBackdrop"),
+    mobileDrawerTitle: $("mobileDrawerTitle"),
+    mobileDrawerCloseBtn: $("mobileDrawerCloseBtn"),
+    mobileBottomNav: $("mobileBottomNav"),
+    mobileNavObservatoryBtn: $("mobileNavObservatoryBtn"),
+    mobileNavPlanetsBtn: $("mobileNavPlanetsBtn"),
+    mobileNavExplorationBtn: $("mobileNavExplorationBtn"),
+    mobileNavNavigationBtn: $("mobileNavNavigationBtn"),
+    mobileNavToolsBtn: $("mobileNavToolsBtn"),
+    mobileNavPadsToggleBtn: $("mobileNavPadsToggleBtn")
   };
 
   const spacecraftState = {
@@ -368,6 +378,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
       if (worldUi.photoFovRange) worldUi.photoFovRange.value = String(DEFAULT_CAMERA_FOV);
       if (worldUi.photoFovVal) worldUi.photoFovVal.textContent = `${DEFAULT_CAMERA_FOV}°`;
     }
+    if (typeof syncMobileUiContext === "function") syncMobileUiContext();
   }
 
   function captureAstronomyDzPhoto() {
@@ -483,29 +494,13 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
       && window.Capacitor.isNativePlatform()
     )
   );
-  const isTouchLikeDevice = (
-    !!coarsePointerQuery?.matches
-    || ("ontouchstart" in window)
-    || window.innerWidth <= 900
-  );
   const queryParams = new URLSearchParams(window.location.search);
   const profileParam = queryParams.get("profile");
   const userAgent = navigator.userAgent || "";
-  const glProbe = document.createElement("canvas");
-  const glProbeCtx = glProbe.getContext("webgl2", { antialias: false, powerPreference: "low-power" })
-    || glProbe.getContext("webgl", { antialias: false, powerPreference: "low-power" });
-  const hasWebGLSupport = !!glProbeCtx;
-  let detectedGpuRenderer = "";
-  if (glProbeCtx) {
-    try {
-      const dbg = glProbeCtx.getExtension("WEBGL_debug_renderer_info");
-      detectedGpuRenderer = dbg ? String(glProbeCtx.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "") : "";
-    } catch {
-      detectedGpuRenderer = "";
-    }
-    glProbeCtx.getExtension("WEBGL_lose_context")?.loseContext?.();
-  }
-  const isBudgetMobileGpu = /Mali-G5[0-7]|Mali-T\d+|Mali-4|Adreno\s*\(TM\)\s*[3456]0[0-9]|PowerVR/i.test(detectedGpuRenderer);
+  const isTouchLikeDevice = (
+    !!coarsePointerQuery?.matches
+    || (("ontouchstart" in window) && /Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(userAgent))
+  );
   const isGalaxyF13 = /SM-E135/i.test(userAgent) || /Galaxy\s*F13/i.test(userAgent);
   const forceSafeMobileProfile = (
     queryParams.get("safe") === "1"
@@ -522,15 +517,37 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
   const mobileCpuCores = Math.max(1, Number(navigator.hardwareConcurrency || 4));
   const mobileMemoryGb = Number(navigator.deviceMemory || 0);
   const isUnknownRamAndroidPhone = mobileLiteMode && mobileMemoryGb === 0 && !/iPhone|iPad|Macintosh/i.test(userAgent);
+  const alreadyLikelyLowEndMobile = mobileLiteMode && (
+    (mobileMemoryGb > 0 && mobileMemoryGb <= 4)
+    || isUnknownRamAndroidPhone
+    || mobileCpuCores <= 6
+    || isGalaxyF13
+    || forceSafeMobileProfile
+  );
+  let hasWebGLSupport = true;
+  let detectedGpuRenderer = "";
+  // Avoid allocating and immediately discarding a second WebGL context on desktop or already-classified mobile hardware.
+  if (mobileLiteMode && !alreadyLikelyLowEndMobile) {
+    const glProbe = document.createElement("canvas");
+    const glProbeCtx = glProbe.getContext("webgl2", { antialias: false, powerPreference: "low-power" })
+      || glProbe.getContext("webgl", { antialias: false, powerPreference: "low-power" });
+    hasWebGLSupport = !!glProbeCtx;
+    if (glProbeCtx) {
+      try {
+        const dbg = glProbeCtx.getExtension("WEBGL_debug_renderer_info");
+        detectedGpuRenderer = dbg ? String(glProbeCtx.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "") : "";
+      } catch {
+        detectedGpuRenderer = "";
+      }
+      glProbeCtx.getExtension("WEBGL_lose_context")?.loseContext?.();
+    }
+  }
+  const isBudgetMobileGpu = /Mali-G5[0-7]|Mali-T\d+|Mali-4|Adreno\s*\(TM\)\s*[3456]0[0-9]|PowerVR/i.test(detectedGpuRenderer);
   const lowEndMobile = (
     mobileLiteMode
     && (
-      (mobileMemoryGb > 0 && mobileMemoryGb <= 4)
-      || isUnknownRamAndroidPhone
+      alreadyLikelyLowEndMobile
       || isBudgetMobileGpu
-      || mobileCpuCores <= 6
-      || isGalaxyF13
-      || forceSafeMobileProfile
     )
   );
   const ultraLowEndMobile = (
@@ -744,6 +761,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     roverSteer: 0,
     pointerLocked: false,
     dragActive: false,
+    dragPointerId: null,
     dragMoved: 0,
     dragLastX: 0,
     dragLastY: 0,
@@ -968,10 +986,9 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
   const syncTouchUiMode = () => {
     const isTouchLike = (
       !!coarsePointerQuery?.matches
-      || ("ontouchstart" in window)
-      || window.innerWidth <= 900
+      || (("ontouchstart" in window) && /Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(userAgent))
     );
-    document.body.classList.toggle("touch-ui", isTouchLike);
+    document.body.classList.toggle("touch-ui", isTouchLike || forceMobileProfile);
     document.body.classList.toggle("mobile-simple", isTouchLike || mobileLiteMode);
     document.body.classList.toggle("mobile-profile", mobileLiteMode);
   };
@@ -979,15 +996,15 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
   function getPixelRatioCap(quality) {
     if (mobileLiteMode) {
       if (isGalaxyF13) {
-        if (quality === "high") return 1.0;
-        if (quality === "balanced") return 0.95;
-        if (quality === "low") return 0.88;
-        return 0.92;
+        if (quality === "high") return 0.86;
+        if (quality === "balanced") return 0.78;
+        if (quality === "low") return 0.68;
+        return 0.76;
       }
-      if (quality === "high") return ultraLowEndMobile ? 0.82 : (lowEndMobile ? 0.9 : 1.08);
-      if (quality === "balanced") return ultraLowEndMobile ? 0.74 : (lowEndMobile ? 0.82 : 0.95);
-      if (quality === "low") return ultraLowEndMobile ? 0.66 : (lowEndMobile ? 0.72 : 0.82);
-      return ultraLowEndMobile ? 0.72 : (lowEndMobile ? 0.8 : 0.9);
+      if (quality === "high") return ultraLowEndMobile ? 0.82 : (lowEndMobile ? 0.88 : 1.08);
+      if (quality === "balanced") return ultraLowEndMobile ? 0.74 : (lowEndMobile ? 0.80 : 0.95);
+      if (quality === "low") return ultraLowEndMobile ? 0.66 : (lowEndMobile ? 0.70 : 0.82);
+      return ultraLowEndMobile ? 0.72 : (lowEndMobile ? 0.78 : 0.9);
     }
     if (quality === "low") return 1.15;
     if (quality === "balanced") return 1.7;
@@ -1324,7 +1341,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
   };
   const interstellarEngine = createInterstellarEngine(scene, camera, { mobileLiteMode, lowEndMobile });
   trajectoryViz = createOrbitalTrajectoryVisualizer(THREE, scene, 96);
-  postProcessor = createPostProcessor(renderer, scene, camera);
+  postProcessor = mobileLiteMode ? null : createPostProcessor(renderer, scene, camera);
   phenomenaShadowViz = createPhenomenaShadowVisuals(THREE, scene, 4);
   navRadar = createNavigationRadar(worldUi.navRadarCanvas);
   const sandboxExtras = createOrbitalSandboxExtras(THREE, scene, root, { AU });
@@ -1333,12 +1350,18 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
   const raycaster = new THREE.Raycaster();
   const mouse = new THREE.Vector2();
   const loader = new THREE.TextureLoader();
-  loader.load("./assets/astronomy-dz-badge.jpg", (badgeTex) => {
-    if ("SRGBColorSpace" in THREE) badgeTex.colorSpace = THREE.SRGBColorSpace;
-    badgeTex.needsUpdate = true;
-    evaCharacter.setBadgeTexture(badgeTex);
-    roverCtrl.setBadgeTexture(badgeTex);
-  });
+  let suitBadgeRequested = false;
+  const ensureSuitBadgeLoaded = () => {
+    if (suitBadgeRequested) return;
+    suitBadgeRequested = true;
+    loader.load("./assets/astronomy-dz-badge.jpg", (badgeTex) => {
+      if ("SRGBColorSpace" in THREE) badgeTex.colorSpace = THREE.SRGBColorSpace;
+      badgeTex.needsUpdate = true;
+      evaCharacter.setBadgeTexture(badgeTex);
+      roverCtrl.setBadgeTexture(badgeTex);
+    });
+  };
+  if (!mobileLiteMode) ensureSuitBadgeLoaded();
   const bodyMap = new Map();
   const moonMap = new Map();
   const entityMap = new Map();
@@ -1415,9 +1438,9 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     if (mobileLiteMode) {
       const mobileProfiles = lowEndMobile
         ? {
-            high: { pixel: isGalaxyF13 ? 0.96 : 0.82, star: isGalaxyF13 ? 0.34 : 0.58, weather: 0.18, audioTick: 0.28, hideDust: true, hideLabels: true, hideTech: true },
-            balanced: { pixel: isGalaxyF13 ? 0.92 : 0.72, star: isGalaxyF13 ? 0.28 : 0.46, weather: 0.12, audioTick: 0.34, hideDust: true, hideLabels: true, hideTech: true },
-            eco: { pixel: isGalaxyF13 ? 0.82 : 0.62, star: isGalaxyF13 ? 0.18 : 0.34, weather: 0, audioTick: 0.42, hideDust: true, hideLabels: true, hideTech: true }
+            high: { pixel: isGalaxyF13 ? 0.90 : 0.82, star: isGalaxyF13 ? 0.34 : 0.58, weather: 0.18, audioTick: 0.28, hideDust: true, hideLabels: true, hideTech: true },
+            balanced: { pixel: isGalaxyF13 ? 0.82 : 0.72, star: isGalaxyF13 ? 0.28 : 0.46, weather: 0.12, audioTick: 0.34, hideDust: true, hideLabels: true, hideTech: true },
+            eco: { pixel: isGalaxyF13 ? 0.72 : 0.62, star: isGalaxyF13 ? 0.18 : 0.34, weather: 0, audioTick: 0.42, hideDust: true, hideLabels: true, hideTech: true }
           }
         : {
             high: { pixel: 0.95, star: 0.84, weather: 0.62, audioTick: 0.22, hideDust: false, hideLabels: false, hideTech: false },
@@ -1588,8 +1611,8 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
             ? Math.min(
               maxGpuTexSize,
               (HIGH_PRIORITY_MOBILE_RELIEF.has(name) || name === "sun")
-                ? (ultraLowEndMobile ? 1536 : 2048)
-                : (ultraLowEndMobile ? 1024 : 1536)
+                ? (ultraLowEndMobile ? 1024 : (lowEndMobile ? 1536 : 2048))
+                : (ultraLowEndMobile ? 768 : (lowEndMobile ? 1024 : 1536))
             )
             : maxGpuTexSize;
           const finalTex = downscaleTextureForDevice(tex, maxW);
@@ -2042,6 +2065,8 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
   const applyBodyOrbitalAtmosphereVisuals = (id, mesh) => {
     const atmoProfile = getOrbitalAtmosphereProfile(id);
     if (!atmoProfile || !mesh) return;
+    const existingRecord = bodyVisualRuntime.get(id);
+    if (existingRecord?.orbitalAtmosphereMesh) return;
     const radius = getEntityRadius(id);
     const segW = PERF.orbitalAtmoSegW;
     const segH = PERF.orbitalAtmoSegH;
@@ -2383,14 +2408,14 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
   const makeLabel = (text, scale = [14, 3.6, 1], opts = {}) => {
     const { alwaysOnTop = false } = opts;
     const c = document.createElement("canvas");
-    c.width = 512;
-    c.height = 128;
+    c.width = mobileLiteMode ? 256 : 512;
+    c.height = mobileLiteMode ? 64 : 128;
     const x = c.getContext("2d");
-    x.font = "bold 50px Cairo, Segoe UI";
+    x.font = mobileLiteMode ? "bold 25px Cairo, Segoe UI" : "bold 50px Cairo, Segoe UI";
     x.fillStyle = "rgba(226,238,255,0.96)";
     x.shadowColor = "rgba(90,145,230,0.9)";
-    x.shadowBlur = 14;
-    x.fillText(text, 20, 82);
+    x.shadowBlur = mobileLiteMode ? 7 : 14;
+    x.fillText(text, mobileLiteMode ? 10 : 20, mobileLiteMode ? 41 : 82);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     const s = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -2591,6 +2616,87 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     ui.navToggleBtn.setAttribute("aria-pressed", spaceNav.enabled ? "true" : "false");
   };
 
+  const MOBILE_SECTION_TITLES = {
+    observatory: "🔭 المرصد والزمن والطبقات",
+    planets: "🪐 الكواكب والبيانات العلمية",
+    exploration: "🚀 الاستكشاف والمناخ والتضاريس",
+    navigation: "🧭 الملاحة والكاميرا واللمس",
+    tools: "🛠️ الأدوات والتصوير والصوت"
+  };
+
+  const setMobileNavSection = (section = "none") => {
+    const validSections = ["observatory", "planets", "exploration", "navigation", "tools"];
+    const nextSection = mobileLiteMode && validSections.includes(section) ? section : "none";
+    const isOpen = nextSection !== "none";
+    document.body.dataset.mobileSection = nextSection;
+    document.body.classList.toggle("mobile-drawer-open", isOpen);
+    if (worldUi.mobileDrawerBackdrop) worldUi.mobileDrawerBackdrop.hidden = !isOpen;
+    if (worldUi.mobileDrawerTitle && isOpen) {
+      worldUi.mobileDrawerTitle.textContent = MOBILE_SECTION_TITLES[nextSection] || "";
+    }
+    [
+      worldUi.mobileNavObservatoryBtn,
+      worldUi.mobileNavPlanetsBtn,
+      worldUi.mobileNavExplorationBtn,
+      worldUi.mobileNavNavigationBtn,
+      worldUi.mobileNavToolsBtn
+    ].forEach((btn) => {
+      if (!btn) return;
+      const active = btn.dataset.mobileNav === nextSection;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+  };
+
+  let lastMobileUiContext = "";
+  function syncMobileUiContext() {
+    if (!mobileLiteMode) return;
+    let nextCtx = "orbital";
+    if (photoModeActive) {
+      nextCtx = "photo";
+    } else if (flight.active) {
+      nextCtx = "travel";
+    } else if (surface.active && eva.active) {
+      nextCtx = "eva";
+    } else if (surface.active && (surface.skyAssist > 0 || isLookingAtSurfaceSky())) {
+      nextCtx = "sky";
+    } else if (surface.active && surface.isGasPlunge) {
+      nextCtx = "gas_plunge";
+    } else if (surface.active) {
+      nextCtx = "surface";
+    }
+    if (nextCtx === lastMobileUiContext) return;
+    lastMobileUiContext = nextCtx;
+    document.body.dataset.mobileContext = nextCtx;
+    if (nextCtx === "photo" || nextCtx === "travel") {
+      setMobileNavSection("none");
+    }
+    if (nextCtx === "eva" && worldUi.worldSurvivalCard && !surface.hudCompact) {
+      // Minimize survival readout in EVA so terrain and astronaut remain clear.
+      surface.hudCompact = true;
+      worldUi.worldSurvivalCard.hidden = true;
+      if (worldUi.expeditionCompactBtn) worldUi.expeditionCompactBtn.textContent = "بيانات ▸";
+    }
+  }
+
+  const setMobilePadsOpen = (open) => {
+    const next = !!open && mobileLiteMode;
+    document.body.classList.toggle("mobile-pads-open", next);
+    if (worldUi.mobileNavPadsToggleBtn) {
+      worldUi.mobileNavPadsToggleBtn.classList.toggle("active", next);
+      worldUi.mobileNavPadsToggleBtn.textContent = next
+        ? "🎮 إخفاء لوحات التحكم اللمسية"
+        : "🎮 إظهار لوحات التحكم اللمسية";
+    }
+    if (next) {
+      setMobileNavSection("none");
+      if (worldUi.planetSheet && !worldUi.planetSheet.classList.contains("collapsed")) {
+        worldUi.planetSheet.classList.add("collapsed");
+        if (worldUi.sheetCloseBtn) worldUi.sheetCloseBtn.textContent = "فتح";
+      }
+    }
+  };
+
   const setSpaceNavEnabled = (enabled) => {
     const next = !!enabled;
     if (spaceNav.enabled === next) {
@@ -2599,6 +2705,9 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
       return;
     }
     spaceNav.enabled = next;
+    if (mobileLiteMode && next) {
+      setMobilePadsOpen(true);
+    }
     if (!spaceNav.enabled) {
       ["KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE", "ShiftLeft", "ControlLeft"].forEach((code) => {
         setVirtualKey(code, false);
@@ -3222,10 +3331,14 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     const startKey = `${baseKey}Start`;
     const deltaKey = `${baseKey}Delta`;
     if (!touchControls[startKey] || !touchControls[deltaKey]) return;
+    let activePointerId = null;
+
     const start = (ev) => {
-      const point = ev.touches ? ev.touches[0] : ev;
+      if (activePointerId !== null && ev.pointerId !== activePointerId) return;
+      if (ev.pointerType === "mouse" && ev.button !== 0) return;
+      activePointerId = typeof ev.pointerId === "number" ? ev.pointerId : -1;
       touchControls[stateKey] = true;
-      touchControls[startKey].set(point.clientX, point.clientY);
+      touchControls[startKey].set(ev.clientX, ev.clientY);
       touchControls[deltaKey].set(0, 0);
       if (typeof ev.pointerId === "number" && pad.setPointerCapture) {
         try {
@@ -3234,28 +3347,35 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
           // Ignore unsupported pointer capture environments.
         }
       }
+      ev.preventDefault();
     };
     const move = (ev) => {
       if (!touchControls[stateKey]) return;
-      const point = ev.touches ? ev.touches[0] : ev;
+      if (activePointerId !== null && typeof ev.pointerId === "number" && ev.pointerId !== activePointerId) return;
       touchControls[deltaKey].set(
-        point.clientX - touchControls[startKey].x,
-        point.clientY - touchControls[startKey].y
+        ev.clientX - touchControls[startKey].x,
+        ev.clientY - touchControls[startKey].y
       );
       ev.preventDefault();
     };
-    const end = () => {
+    const end = (ev) => {
+      if (ev && activePointerId !== null && typeof ev.pointerId === "number" && ev.pointerId !== activePointerId) return;
+      if (typeof ev?.pointerId === "number" && pad.hasPointerCapture?.(ev.pointerId)) {
+        try {
+          pad.releasePointerCapture(ev.pointerId);
+        } catch {
+          // Ignore unsupported pointer capture release.
+        }
+      }
+      activePointerId = null;
       touchControls[stateKey] = false;
       touchControls[deltaKey].set(0, 0);
     };
     pad.addEventListener("pointerdown", start);
     pad.addEventListener("pointermove", move);
     pad.addEventListener("pointerup", end);
-    pad.addEventListener("pointerleave", end);
-    pad.addEventListener("touchstart", start, { passive: false });
-    pad.addEventListener("touchmove", move, { passive: false });
-    pad.addEventListener("touchend", end);
-    pad.addEventListener("touchcancel", end);
+    pad.addEventListener("pointercancel", end);
+    pad.addEventListener("lostpointercapture", end);
   };
 
   const updateVirtualControls = () => {
@@ -3893,11 +4013,18 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
       parentId = bodyDef.host;
       const parentDef = bodies.find(b => b.id === parentId);
       if (parentDef) {
-         const loader = new THREE.TextureLoader();
-         let texName = parentDef.textures?.map || parentDef.map || parentDef.tex;
-         if (texName && !texName.includes(".")) texName += ".jpg";
-         let texPath = "assets/textures/" + texName;
-         const tex = loader.load(texPath);
+         const existingTex = bodyMap.get(parentId)?.mesh?.material?.map || null;
+         const cachedTex = existingTex || (parentDef.tex ? texCacheMap.get(parentDef.tex) : null) || null;
+         let tex = cachedTex;
+         if (!tex) {
+           const texBase = parentDef.tex || (parentDef.textures?.map || parentDef.map || "").replace(/\.(jpg|jpeg|png|webp)$/i, "");
+           if (texBase) {
+             tex = loader.load(texturePath(texBase), (loadedTex) => {
+               loadedTex.colorSpace = THREE.SRGBColorSpace;
+               if (!texCacheMap.has(texBase)) texCacheMap.set(texBase, loadedTex);
+             });
+           }
+         }
          
          parentBodyInfo = {
             texture: tex,
@@ -4243,6 +4370,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     controls.target.copy(camera.position).addScaledVector(tmpV1.normalize(), 100);
     surface.skyAssist = 1.3;
     setSkyStatus("SKY: LOCKED", true);
+    if (mobileLiteMode) syncMobileUiContext();
     refreshMissionHud(missionTracker.recordSkyLook(surface.targetId));
   };
 
@@ -4292,6 +4420,10 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     }
     setCameraState();
     syncWalkUi();
+    if (mobileLiteMode) {
+      if (!spaceNav.enabled) setMobilePadsOpen(false);
+      syncMobileUiContext();
+    }
   };
 
   const enterEvaMode = () => {
@@ -4317,6 +4449,11 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     tmpV1.normalize();
     eva.yaw = Math.atan2(tmpV1.dot(tmpV3), tmpV1.dot(tmpV4));
     eva.active = true;
+    ensureSuitBadgeLoaded();
+    if (mobileLiteMode) {
+      setMobilePadsOpen(true);
+      syncMobileUiContext();
+    }
     eva.thirdPerson = true;
     eva.windClock = 0;
     eva.hover = 0;
@@ -4676,6 +4813,18 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     touchControls.sprintHeld = false;
     touchControls.brakeHeld = false;
     touchControls.jumpHeld = false;
+    touchControls.moveActive = false;
+    touchControls.lookActive = false;
+    touchControls.moveDelta.set(0, 0);
+    touchControls.lookDelta.set(0, 0);
+    eva.dragActive = false;
+    eva.dragPointerId = null;
+    if (typeof canvasTouchState !== "undefined") {
+      canvasTouchState.activePointers.clear();
+      canvasTouchState.primaryId = null;
+      canvasTouchState.moved = 0;
+      canvasTouchState.hadMultiTouch = false;
+    }
     if (surface.traverseMode) setSurfaceTraverseMode(false);
   };
 
@@ -5950,6 +6099,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     if (isGas) selectGasPlungeLayer(0);
     if (immersion.enabled) ui.vrTelemetry.style.opacity = "1";
     if (selected) updateInfo(selected);
+    if (mobileLiteMode) syncMobileUiContext();
   };
 
   const startSurfaceLiftoffSequence = (exploreAfter = true) => {
@@ -6060,6 +6210,10 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     controls.minDistance = surface.baseMinDistance;
     controls.maxDistance = surface.baseMaxDistance;
     document.body.classList.remove("in-world-experience");
+    if (mobileLiteMode) {
+      setMobilePadsOpen(false);
+      syncMobileUiContext();
+    }
     if (worldUi.expeditionHud) worldUi.expeditionHud.hidden = true;
     if (worldUi.jupiterDiveControl) worldUi.jupiterDiveControl.hidden = true;
     if (worldUi.expLandingSiteWrap) worldUi.expLandingSiteWrap.hidden = true;
@@ -7034,7 +7188,10 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     });
   }
 
+  let dustAndAsteroidsBuilt = false;
   function buildDustAndAsteroids() {
+    if (dustAndAsteroidsBuilt) return;
+    dustAndAsteroidsBuilt = true;
     const dustCount = PERF.dustCount;
     const dustArr = new Float32Array(dustCount * 3);
     for (let i = 0; i < dustCount; i += 1) {
@@ -7344,7 +7501,9 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     });
 
     buildStarfield();
-    buildDustAndAsteroids();
+    if (!mobileLiteMode || settings.showDust || settings.showAsteroids) {
+      buildDustAndAsteroids();
+    }
     if (!stormEngine) {
       stormEngine = createPlanetaryStormEngine(scene);
       stormEngine.attachStormsToBodies(bodyMap);
@@ -7370,7 +7529,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
       ...textureQueue
     ].filter((t) => t && textureQueue.includes(t)))];
 
-    const tasks = ordered.map(async (texName) => {
+    const processTextureItem = async (texName) => {
       const tex = await loadTex(texName);
       if (!tex) return;
       await nextFrameYield();
@@ -7409,9 +7568,24 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
         }
         await nextFrameYield();
       }
-    });
+    };
 
-    await Promise.allSettled(tasks);
+    if (mobileLiteMode) {
+      // Bound concurrent network/image decode + canvas downscale work on mobile RAM/CPU.
+      const concurrency = lowEndMobile ? 1 : 2;
+      let cursor = 0;
+      const runWorker = async () => {
+        while (cursor < ordered.length) {
+          const idx = cursor;
+          cursor += 1;
+          await processTextureItem(ordered[idx]);
+          await nextFrameYield();
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(concurrency, ordered.length) }, runWorker));
+    } else {
+      await Promise.allSettled(ordered.map((texName) => processTextureItem(texName)));
+    }
     if (pill) pill.hidden = true;
   }
 
@@ -7429,7 +7603,15 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     }
   };
 
-  function updatePositions(dt = 0.016) {
+  const galMoonScratch = ["io", "europa", "ganymede", "callisto"].map((id) => ({
+    id,
+    name: id,
+    radius: 0.25,
+    pos: new THREE.Vector3()
+  }));
+  const planetListScratch = [];
+
+  function updatePositions(dt = 0.016, runPhenomenaCheck = true) {
     const simDays = getSimDaysTt();
     updateEntityKinematics("sun", sunMesh, dt);
     if (running && sunMesh && !(surface.active && surface.targetId === "sun")) {
@@ -7551,21 +7733,27 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
       c.label.position.set(p.x + 1.3, p.y + 1, p.z);
     });
 
-    if (phenomenaShadowViz) {
+    if (phenomenaShadowViz && runPhenomenaCheck) {
       const sunPosNow = getEntityPosition("sun", tmpPosA);
       const earthPosNow = getEntityPosition("earth", tmpPosB);
       const moonPosNow = getEntityPosition("moon", tmpPosC);
       const jupPosNow = getEntityPosition("jupiter", tmpV4);
-      const galIds = ["io", "europa", "ganymede", "callisto"];
       const galMoons = [];
-      for (const gid of galIds) {
-        const gm = moonMap.get(gid);
-        if (gm?.mesh) galMoons.push({ id: gid, name: gm.def.name, radius: gm.def.r, pos: getMeshWorldPosition(gm.mesh, new THREE.Vector3()) });
+      for (let gi = 0; gi < galMoonScratch.length; gi += 1) {
+        const slot = galMoonScratch[gi];
+        const gm = moonMap.get(slot.id);
+        if (gm?.mesh) {
+          slot.name = gm.def.name;
+          slot.radius = gm.def.r;
+          getMeshWorldPosition(gm.mesh, slot.pos);
+          galMoons.push(slot);
+        }
       }
-      const pList = [];
-      bodyMap.forEach((bEntry, bId) => {
-        pList.push({ id: bId, name: bEntry.def.name, pos: bEntry.mesh.position });
-      });
+      if (planetListScratch.length === 0) {
+        bodyMap.forEach((bEntry, bId) => {
+          planetListScratch.push({ id: bId, name: bEntry.def.name, pos: bEntry.mesh.position });
+        });
+      }
       latestPhenomena = evaluateLivePhenomena({
         sunPos: sunPosNow,
         earthPos: earthPosNow,
@@ -7575,7 +7763,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
         jupiterPos: jupPosNow,
         jupiterRadius: getEntityRadius("jupiter"),
         galileanMoons: galMoons,
-        planetPositions: pList
+        planetPositions: planetListScratch
       });
       if (!surface.active) {
         phenomenaShadowViz.update(latestPhenomena);
@@ -7854,8 +8042,18 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     floatingOrigin.offset.add(tmpV1);
   }
 
+  let labelsHiddenApplied = false;
   function updateLabelReadability() {
-    const visible = settings.showLabels;
+    const visible = settings.showLabels && !adaptiveQuality.hideLabels;
+    if (!visible) {
+      if (labelsHiddenApplied) return;
+      bodyMap.forEach((entry) => { if (entry.label) entry.label.material.opacity = 0; });
+      moonMap.forEach((entry) => { if (entry.label) entry.label.material.opacity = 0; });
+      comets.forEach((c) => { if (c.label) c.label.material.opacity = 0; });
+      labelsHiddenApplied = true;
+      return;
+    }
+    labelsHiddenApplied = false;
     bodyMap.forEach((entry) => {
       const d = camera.position.distanceTo(getMeshWorldPosition(entry.mesh, tmpPosA));
       const s = Math.max(9, Math.min(18, d * 0.045));
@@ -7979,6 +8177,9 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
   function updateSceneVisibility() {
     const inSurfaceMode = surface.active && !!surface.targetId;
     const orbitalLayerVisible = !inSurfaceMode;
+    if (!dustAndAsteroidsBuilt && orbitalLayerVisible && (settings.showAsteroids || (settings.showDust && !adaptiveQuality.hideDust))) {
+      buildDustAndAsteroids();
+    }
     groups.orbits.visible = settings.showOrbits && orbitalLayerVisible;
     groups.innerOrbits.visible = settings.showOrbits && settings.showInnerOrbits && orbitalLayerVisible;
     groups.asteroids.visible = settings.showAsteroids && orbitalLayerVisible;
@@ -8837,6 +9038,10 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     const entity = pickEntityAtClient(ev.clientX, ev.clientY);
     if (!entity) return;
     setSelectedEntity(entity);
+    if (mobileLiteMode && !surface.active && document.body.dataset.mobileSection === "none" && worldUi.planetSheet) {
+      worldUi.planetSheet.classList.remove("collapsed");
+      if (worldUi.sheetCloseBtn) worldUi.sheetCloseBtn.textContent = "إغلاق";
+    }
   }
 
   function onDoubleClick() {
@@ -8850,10 +9055,35 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
   }
 
   const RIGHT_CLICK_MENU_DRAG_PX = 8;
+  const TAP_SELECTION_MAX_DRAG_PX = 10;
+  const canvasTouchState = {
+    activePointers: new Set(),
+    primaryId: null,
+    startX: 0,
+    startY: 0,
+    moved: 0,
+    hadMultiTouch: false
+  };
 
   function onCanvasPointerDown(ev) {
-    if (eva.active && !eva.pointerLocked && ev.button === 0) {
+    if (typeof ev.pointerId === "number") {
+      canvasTouchState.activePointers.add(ev.pointerId);
+      if (canvasTouchState.activePointers.size > 1) {
+        canvasTouchState.hadMultiTouch = true;
+        // Abort single-finger EVA camera drag when a second finger starts pinching.
+        eva.dragActive = false;
+        eva.dragPointerId = null;
+      } else {
+        canvasTouchState.primaryId = ev.pointerId;
+        canvasTouchState.startX = ev.clientX;
+        canvasTouchState.startY = ev.clientY;
+        canvasTouchState.moved = 0;
+        canvasTouchState.hadMultiTouch = false;
+      }
+    }
+    if (eva.active && !eva.pointerLocked && ev.button === 0 && !canvasTouchState.hadMultiTouch) {
       eva.dragActive = true;
+      eva.dragPointerId = typeof ev.pointerId === "number" ? ev.pointerId : null;
       eva.dragMoved = 0;
       eva.dragLastX = ev.clientX;
       eva.dragLastY = ev.clientY;
@@ -8866,15 +9096,21 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
   }
 
   function onCanvasPointerMove(ev) {
+    if (typeof ev.pointerId === "number" && ev.pointerId === canvasTouchState.primaryId) {
+      const dist = Math.hypot(ev.clientX - canvasTouchState.startX, ev.clientY - canvasTouchState.startY);
+      canvasTouchState.moved = Math.max(canvasTouchState.moved, dist);
+    }
     if (eva.active && !eva.pointerLocked && eva.dragActive) {
-      const dx = ev.clientX - eva.dragLastX;
-      const dy = ev.clientY - eva.dragLastY;
-      eva.dragLastX = ev.clientX;
-      eva.dragLastY = ev.clientY;
-      eva.dragMoved += Math.hypot(dx, dy);
-      const dragSens = 0.0032 * controlPrefs.touchSensitivity;
-      eva.yaw -= dx * dragSens;
-      eva.pitch = THREE.MathUtils.clamp(eva.pitch - dy * dragSens, -1.45, 1.45);
+      if (eva.dragPointerId === null || ev.pointerId === eva.dragPointerId) {
+        const dx = ev.clientX - eva.dragLastX;
+        const dy = ev.clientY - eva.dragLastY;
+        eva.dragLastX = ev.clientX;
+        eva.dragLastY = ev.clientY;
+        eva.dragMoved += Math.hypot(dx, dy);
+        const dragSens = 0.0032 * controlPrefs.touchSensitivity;
+        eva.yaw -= dx * dragSens;
+        eva.pitch = THREE.MathUtils.clamp(eva.pitch - dy * dragSens, -1.45, 1.45);
+      }
     }
     if (!mouseContext.pointerDown) return;
     if ((ev.buttons & 2) === 0) return;
@@ -8884,12 +9120,37 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
   }
 
   function onCanvasPointerUp(ev) {
-    if (ev.button === 0 && eva.dragActive) {
+    if (typeof ev.pointerId === "number") {
+      canvasTouchState.activePointers.delete(ev.pointerId);
+      if (ev.pointerId === canvasTouchState.primaryId) {
+        if (canvasTouchState.hadMultiTouch || canvasTouchState.moved > TAP_SELECTION_MAX_DRAG_PX) {
+          mouseContext.suppressClick = true;
+        }
+        canvasTouchState.primaryId = null;
+      }
+      if (canvasTouchState.activePointers.size === 0) {
+        canvasTouchState.hadMultiTouch = false;
+      }
+    }
+    if (eva.dragActive && (eva.dragPointerId === null || ev.pointerId === eva.dragPointerId || ev.button === 0)) {
       eva.dragActive = false;
+      eva.dragPointerId = null;
       if (eva.dragMoved > 6) mouseContext.suppressClick = true;
     }
     if (ev.button !== 2) return;
     mouseContext.pointerDown = false;
+  }
+
+  function onCanvasPointerCancel(ev) {
+    if (typeof ev?.pointerId === "number") {
+      canvasTouchState.activePointers.delete(ev.pointerId);
+      if (ev.pointerId === canvasTouchState.primaryId) canvasTouchState.primaryId = null;
+      if (canvasTouchState.activePointers.size === 0) canvasTouchState.hadMultiTouch = false;
+    }
+    eva.dragActive = false;
+    eva.dragPointerId = null;
+    mouseContext.pointerDown = false;
+    mouseContext.moved = 0;
   }
 
   function onCanvasContextMenu(ev) {
@@ -8923,9 +9184,9 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
 
   function resize() {
     syncTouchUiMode();
-    applyMobileStartupProfile();
     if (mouseContext.open) closeMouseMenu();
     const r = ui.canvas.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return;
     applyRendererQualityFromSettings();
     renderer.setSize(r.width, r.height, false);
     if (postProcessor) postProcessor.resize(r.width, r.height);
@@ -8980,6 +9241,46 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
         worldUi.sheetCloseBtn.textContent = collapsed ? "فتح" : "إغلاق";
       });
     }
+    if (worldUi.mobileDrawerCloseBtn) {
+      worldUi.mobileDrawerCloseBtn.addEventListener("click", () => setMobileNavSection("none"));
+    }
+    if (worldUi.mobileDrawerBackdrop) {
+      worldUi.mobileDrawerBackdrop.addEventListener("click", () => setMobileNavSection("none"));
+    }
+    [
+      worldUi.mobileNavObservatoryBtn,
+      worldUi.mobileNavPlanetsBtn,
+      worldUi.mobileNavExplorationBtn,
+      worldUi.mobileNavNavigationBtn,
+      worldUi.mobileNavToolsBtn
+    ].forEach((navBtn) => {
+      navBtn?.addEventListener("click", () => {
+        const targetSection = navBtn.dataset.mobileNav || "observatory";
+        const currentlyActive = document.body.dataset.mobileSection === targetSection;
+        setMobileNavSection(currentlyActive ? "none" : targetSection);
+      });
+    });
+    if (worldUi.mobileNavPadsToggleBtn) {
+      worldUi.mobileNavPadsToggleBtn.addEventListener("click", () => {
+        setMobilePadsOpen(!document.body.classList.contains("mobile-pads-open"));
+      });
+    }
+    [
+      ui.quickLandBtn,
+      ui.quickExploreBtn,
+      ui.surfaceEnterBtn,
+      ui.walkModeBtn,
+      ui.skyLookBtn,
+      ui.photoModeBtn,
+      worldUi.warpDriveBtn,
+      worldUi.probeVisitBtn,
+      worldUi.phenomenaGoBtn
+    ].forEach((el) => {
+      el?.addEventListener("click", () => {
+        if (mobileLiteMode) setMobileNavSection("none");
+      });
+    });
+    setMobileNavSection("none");
     if (worldUi.cinematic4kBtn) {
       worldUi.cinematic4kBtn.addEventListener("click", () => {
         cinematic4kActive = !cinematic4kActive;
@@ -9639,16 +9940,14 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     ui.canvas.addEventListener("pointerdown", (event) => {
       if (mouseContext.open && event.button !== 2) closeMouseMenu({ suppressClick: event.button === 0 });
       if (ui.audioEnable.checked && !audio.enabled) setAudioEnabled(true);
-      if (eva.active && !eva.pointerLocked) requestEvaPointerLock();
+      if (!mobileLiteMode && eva.active && !eva.pointerLocked) requestEvaPointerLock();
     }, { passive: true });
     ui.canvas.addEventListener("pointerdown", onCanvasPointerDown, { passive: true });
     ui.canvas.addEventListener("pointermove", onCanvasPointerMove, { passive: true });
     ui.canvas.addEventListener("pointerup", onCanvasPointerUp, { passive: true });
     window.addEventListener("pointerup", onCanvasPointerUp, { passive: true });
-    ui.canvas.addEventListener("pointercancel", () => {
-      mouseContext.pointerDown = false;
-      mouseContext.moved = 0;
-    }, { passive: true });
+    ui.canvas.addEventListener("pointercancel", onCanvasPointerCancel, { passive: true });
+    window.addEventListener("pointercancel", onCanvasPointerCancel, { passive: true });
     ui.canvas.addEventListener("wheel", (event) => {
       if (surface.active) {
          camera.fov += event.deltaY * 0.05;
@@ -9665,9 +9964,24 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     document.addEventListener("pointerdown", onDocumentPointerDown, true);
     document.addEventListener("pointerlockchange", onEvaPointerLockChange);
     document.addEventListener("mousemove", onEvaMouseMove, { passive: true });
+    let resizeTimerId = 0;
+    const scheduleResize = (delayMs = 80) => {
+      if (resizeTimerId) window.clearTimeout(resizeTimerId);
+      resizeTimerId = window.setTimeout(() => {
+        resizeTimerId = 0;
+        resize();
+      }, delayMs);
+    };
     window.addEventListener("keydown", onSimKeyDown);
     window.addEventListener("keyup", onSimKeyUp);
-    window.addEventListener("resize", resize);
+    window.addEventListener("resize", () => scheduleResize(mobileLiteMode ? 90 : 16));
+    window.addEventListener("orientationchange", () => {
+      scheduleResize(120);
+      window.setTimeout(resize, 340);
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", () => scheduleResize(100));
+    }
     window.addEventListener("blur", onWindowBlur);
     document.addEventListener("visibilitychange", onVisibilityChange);
     ui.canvas.addEventListener("webglcontextlost", onWebGlContextLost, false);
@@ -9736,22 +10050,39 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
           setFlightComputerMode("off");
           setCameraState();
         }
-        if (action === "jump" || action === "sprint" || action === "boost" || action === "brake") btn.classList.add("active");
+        if (action === "jump" || action === "sprint" || action === "boost" || action === "brake") {
+          btn.classList.add("active");
+          if (typeof e.pointerId === "number" && btn.setPointerCapture) {
+            try {
+              btn.setPointerCapture(e.pointerId);
+            } catch {
+              // Ignore unsupported pointer capture environments.
+            }
+          }
+        }
         e.preventDefault();
       });
-      btn.addEventListener("pointerup", () => {
+      const releaseHoldAction = (ev) => {
         const action = btn.dataset.action;
         if (action === "jump") touchControls.jumpHeld = false;
         if (action === "sprint" || action === "boost") touchControls.sprintHeld = false;
         if (action === "brake") touchControls.brakeHeld = false;
-        if (action === "jump" || action === "sprint" || action === "boost" || action === "brake") btn.classList.remove("active");
-      });
-      btn.addEventListener("pointerleave", () => {
-        const action = btn.dataset.action;
-        if (action === "jump") touchControls.jumpHeld = false;
-        if (action === "sprint" || action === "boost") touchControls.sprintHeld = false;
-        if (action === "brake") touchControls.brakeHeld = false;
-        if (action === "jump" || action === "sprint" || action === "boost" || action === "brake") btn.classList.remove("active");
+        if (action === "jump" || action === "sprint" || action === "boost" || action === "brake") {
+          btn.classList.remove("active");
+          if (typeof ev?.pointerId === "number" && btn.hasPointerCapture?.(ev.pointerId)) {
+            try {
+              btn.releasePointerCapture(ev.pointerId);
+            } catch {
+              // Ignore pointer capture release failures.
+            }
+          }
+        }
+      };
+      btn.addEventListener("pointerup", releaseHoldAction);
+      btn.addEventListener("pointercancel", releaseHoldAction);
+      btn.addEventListener("lostpointercapture", releaseHoldAction);
+      btn.addEventListener("pointerleave", (ev) => {
+        if (!btn.hasPointerCapture?.(ev.pointerId)) releaseHoldAction(ev);
       });
     });
   }
@@ -9771,7 +10102,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
   function clearTerrainMeshes() {
     for (const [key, mesh] of activeTerrainMeshes.entries()) {
       terrainGroup.remove(mesh);
-      if (mesh.material && mesh.material.normalMap) mesh.material.dispose();
+      if (mesh.material) mesh.material.dispose();
     }
     activeTerrainMeshes.clear();
   }
@@ -9783,7 +10114,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     for (const [key, mesh] of activeTerrainMeshes.entries()) {
       if (!activeKeys.has(key)) {
         terrainGroup.remove(mesh);
-        if (mesh.material && mesh.material.normalMap) mesh.material.dispose();
+        if (mesh.material) mesh.material.dispose();
         activeTerrainMeshes.delete(key);
       }
     }
@@ -9822,6 +10153,12 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     }
   }
 
+  const skyVecPool = [];
+  const getSkyScratchVec = (index) => {
+    if (!skyVecPool[index]) skyVecPool[index] = new THREE.Vector3();
+    return skyVecPool[index];
+  };
+
   function tick(now) {
     if (runtimeState.contextLost || runtimeState.pageHidden) {
       lastT = now;
@@ -9830,14 +10167,16 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     }
     perfFrameCounter += 1;
     const dt = Math.min((now - lastT) / 1000, 0.1);
+    const runHeavyUpdate = PERF.heavyUpdateDivider <= 1 || (perfFrameCounter % PERF.heavyUpdateDivider === 0);
+    const heavyDt = dt * PERF.heavyUpdateDivider;
     if (weatherEngine && weatherEngine.isActive) {
       weatherEngine.update(camera.position, dt);
     }
-    if (stormEngine) {
-      stormEngine.update(dt);
+    if (stormEngine && (!mobileLiteMode || runHeavyUpdate)) {
+      stormEngine.update(mobileLiteMode ? heavyDt : dt, { cameraPos: camera.position });
     }
-    if (moonPhenomenaEngine) {
-      moonPhenomenaEngine.update(dt);
+    if (moonPhenomenaEngine && (!mobileLiteMode || runHeavyUpdate)) {
+      moonPhenomenaEngine.update(mobileLiteMode ? heavyDt : dt, { cameraPos: camera.position });
     }
     if (warpEffect?.isActive) {
       warpEffect.update(dt);
@@ -9846,7 +10185,6 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
         camera.updateProjectionMatrix();
       }
     }
-    const runHeavyUpdate = PERF.heavyUpdateDivider <= 1 || (perfFrameCounter % PERF.heavyUpdateDivider === 0);
     lastT = now;
     fpsFrames += 1;
     fpsTime += dt;
@@ -9883,7 +10221,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
 
     updateVirtualControls();
     updateSpaceEngineNavigation(dt);
-    updatePositions(dt);
+    updatePositions(dt, !mobileLiteMode || runHeavyUpdate);
     updateFollow(dt);
     updateFlightComputer();
     applyFloatingOrigin();
@@ -9937,7 +10275,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     updateImmersiveFlight(dt);
     updateCameraClipRange();
     if (runHeavyUpdate) updateLabelReadability();
-    if (runHeavyUpdate && navRadar && worldUi.navRadarCanvas) {
+    if (runHeavyUpdate && navRadar && worldUi.navRadarCanvas && worldUi.navRadarCanvas.offsetParent !== null) {
       const modeKey = spacecraftState.lastTelemetry?.context?.key || "ORBITAL";
       if (surface.active && surface.targetId) {
         const tPos = getEntityPosition(surface.targetId, tmpPosA);
@@ -9992,6 +10330,9 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
       updateStats();
       updateSpaceNavHud();
     }
+    if (mobileLiteMode && runHeavyUpdate) {
+      syncMobileUiContext();
+    }
     updateAdaptiveQuality(dt);
     audioProbe += dt;
     if (audioProbe > adaptiveQuality.audioUpdateInterval) {
@@ -10011,14 +10352,20 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
         ? tmpPosC.copy(surfacePosition).addScaledVector(getEffectiveSurfaceSunDir(obsId, tmpV7), 400)
         : getEntityPosition("sun", tmpPosC);
 
-      // Build complete list of sky objects with true physical distanceKm & real radiusKm
+      // Build complete list of sky objects with true physical distanceKm & real radiusKm (zero per-frame Vector3 churn)
+      let skyVecCursor = 0;
+      const allocSkyVec = () => {
+        const v = getSkyScratchVec(skyVecCursor);
+        skyVecCursor += 1;
+        return v;
+      };
       const skyBodies = [];
       const addSkyCandidate = (candId, candName, candHostId, candOrbitKm, candWorldPos, candTex, colorNum, hasRings = false, tiltRad = 0) => {
         if (!candId || candId === obsId || !candWorldPos) return;
         const phys = PHYSICAL_DATA_BY_ID[candId];
         const radiusKm = phys?.radiusKm || geoProfiles[candId]?.radiusKm;
         if (!radiusKm) return;
-        const tgtHostPos = candHostId ? getEntityPosition(candHostId, new THREE.Vector3()) : null;
+        const tgtHostPos = candHostId ? getEntityPosition(candHostId, allocSkyVec()) : null;
         const distKm = computePhysicalBodyDistanceKm({
           observerId: obsId,
           observerHostId: parentId,
@@ -10055,7 +10402,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
           pDef.name,
           null,
           0,
-          parentPosition?.clone(),
+          parentPosition ? allocSkyVec().copy(parentPosition) : null,
           pEntry?.mesh?.material?.map || null,
           pDef.color,
           parentId === "saturn" || parentId === "uranus",
@@ -10069,7 +10416,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
           const mEntry = moonMap.get(m.id);
           if (mEntry?.mesh) {
             const mTex = mEntry.mesh?.material?.map || moonPhenomenaEngine?.getWorldTexture(m.id) || null;
-            addSkyCandidate(m.id, m.name, m.host, m.orbitKm, getMeshWorldPosition(mEntry.mesh, new THREE.Vector3()), mTex, 0xd8dee9, false, 0);
+            addSkyCandidate(m.id, m.name, m.host, m.orbitKm, getMeshWorldPosition(mEntry.mesh, allocSkyVec()), mTex, 0xd8dee9, false, 0);
           }
         }
       });
@@ -10078,14 +10425,14 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
         if (pid === obsId || pid === parentId) return;
         const pEntry = bodyMap.get(pid);
         if (pEntry?.mesh) {
-          addSkyCandidate(pid, pEntry.def.name, null, 0, getMeshWorldPosition(pEntry.mesh, new THREE.Vector3()), pEntry.mesh?.material?.map || null, pEntry.def.color, false, 0);
+          addSkyCandidate(pid, pEntry.def.name, null, 0, getMeshWorldPosition(pEntry.mesh, allocSkyVec()), pEntry.mesh?.material?.map || null, pEntry.def.color, false, 0);
         }
       });
 
       const transitBodies = obsId === "mars"
         ? ["phobos", "deimos"].map((tid) => {
           const tm = moonMap.get(tid);
-          return tm?.mesh ? { id: tid, name: tm.def.name, radius: tm.def.r, worldPosition: getMeshWorldPosition(tm.mesh, new THREE.Vector3()) } : null;
+          return tm?.mesh ? { id: tid, name: tm.def.name, radius: tm.def.r, worldPosition: getMeshWorldPosition(tm.mesh, allocSkyVec()) } : null;
         }).filter(Boolean)
         : [];
       const parentMeshRef = parentId ? bodyMap.get(parentId)?.mesh : null;
@@ -10103,7 +10450,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
       );
       surface.starVisibility = typeof skyResult === "number" ? skyResult : skyResult.starVisibility;
 
-      if (worldUi.expSkyReadout && typeof skyResult === "object") {
+      if (worldUi.expSkyReadout && typeof skyResult === "object" && (!mobileLiteMode || runHeavyUpdate)) {
         const obsDef = bodyDefById.get(obsId);
         const hostBody = parentId ? bodyDefById.get(parentId) : null;
         const solarDistAu = Number(obsDef?.a || hostBody?.a || 1.0);
@@ -10190,22 +10537,26 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     // Update Orbit & Surface Sandbox Extras (Probes, Light Ping, Slingshot Gravity Wells, Solar Outpost, Telescope FOV)
     const sunWorldNow = getEntityPosition("sun", tmpPosB);
     const earthWorldNow = getEntityPosition("earth", tmpPosC);
-    sandboxExtras.updateHistoricProbes(getSimDaysTt(), sunWorldNow, earthWorldNow);
+    if (!mobileLiteMode || runHeavyUpdate) {
+      sandboxExtras.updateHistoricProbes(getSimDaysTt(), sunWorldNow, earthWorldNow);
+    }
     sandboxExtras.updateLightPing(dt);
-    if (gravityWellsCache.length === 0) {
-      gravityWellsCache.push({ id: "sun", nameAr: "الشمس", pos: new THREE.Vector3(), radius: 5.2, mu: 4800 });
-      bodyMap.forEach((bEntry, bId) => {
-        const massMul = bId === "jupiter" ? 680 : (bId === "saturn" ? 260 : (bId === "uranus" || bId === "neptune" ? 95 : 22));
-        gravityWellsCache.push({ id: bId, nameAr: bEntry.def.name, pos: new THREE.Vector3(), radius: bEntry.def.r, mu: massMul });
-      });
-    }
-    for (let gi = 0; gi < gravityWellsCache.length; gi += 1) {
-      const gw = gravityWellsCache[gi];
-      getEntityPosition(gw.id, gw.pos);
-    }
-    const slingText = sandboxExtras.updateSlingshotProbe(dt, gravityWellsCache);
-    if (slingText && worldUi.sandboxLiveStatus && runHeavyUpdate) {
-      worldUi.sandboxLiveStatus.textContent = slingText;
+    if (sandboxExtras.isSlingshotActive?.()) {
+      if (gravityWellsCache.length === 0) {
+        gravityWellsCache.push({ id: "sun", nameAr: "الشمس", pos: new THREE.Vector3(), radius: 5.2, mu: 4800 });
+        bodyMap.forEach((bEntry, bId) => {
+          const massMul = bId === "jupiter" ? 680 : (bId === "saturn" ? 260 : (bId === "uranus" || bId === "neptune" ? 95 : 22));
+          gravityWellsCache.push({ id: bId, nameAr: bEntry.def.name, pos: new THREE.Vector3(), radius: bEntry.def.r, mu: massMul });
+        });
+      }
+      for (let gi = 0; gi < gravityWellsCache.length; gi += 1) {
+        const gw = gravityWellsCache[gi];
+        getEntityPosition(gw.id, gw.pos);
+      }
+      const slingText = sandboxExtras.updateSlingshotProbe(dt, gravityWellsCache);
+      if (slingText && worldUi.sandboxLiveStatus && runHeavyUpdate) {
+        worldUi.sandboxLiveStatus.textContent = slingText;
+      }
     }
     if (surface.active && surface.targetId) {
       const outBodyPos = getEntityPosition(surface.targetId, tmpPosA);
@@ -10266,6 +10617,10 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     ui.floatingOriginEnable.checked = settings.floatingOrigin;
     bindUi();
     setSpaceNavEnabled(false);
+    if (mobileLiteMode) {
+      document.querySelectorAll("details.mobile-sub-details").forEach((det) => det.removeAttribute("open"));
+      syncMobileUiContext();
+    }
     setImmersiveMode(!immersiveRestrictedMobile && !mobileLiteMode, { allowFullscreen: false });
     armAudioUnlock();
     populateFocusList();
@@ -10307,7 +10662,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     requestAnimationFrame((t) => {
       lastT = t;
       tick(t);
-      if (!ultraLowEndMobile) {
+      if (!lowEndMobile && !ultraLowEndMobile) {
         setTimeout(() => createSpaceEnvironmentReflection(THREE, renderer, scene), 120);
       }
       hydrateSceneTexturesProgressive(sceneBoot?.textureQueue || [], urlTarget || "earth");

@@ -516,9 +516,18 @@ export function createMoonPhenomenaEngine(THREE, { mobileLiteMode = false } = {}
     });
   };
 
-  const update = (dt = 0.016) => {
+  const tmpCamWorld = new THREE.Vector3();
+
+  const update = (dt = 0.016, opts = null) => {
+    const camPos = opts?.cameraPos || null;
     for (let eIdx = 0; eIdx < emitters.length; eIdx += 1) {
       const em = emitters[eIdx];
+      if (em.points?.parent && !em.points.parent.visible) continue;
+      if (camPos && em.points?.parent) {
+        em.points.parent.getWorldPosition(tmpCamWorld);
+        const maxDist = opts?.maxDist ?? Math.max(14, em.radius * 44);
+        if (camPos.distanceToSquared(tmpCamWorld) > maxDist * maxDist) continue;
+      }
       for (let i = 0; i < em.count; i += 1) {
         em.phases[i] = (em.phases[i] + dt * em.speed) % 1.0;
         const p = em.phases[i];

@@ -543,6 +543,7 @@ export function createOrbitalSandboxExtras(THREE, scene, root, { AU = 22 } = {})
     updateSolarOutpost,
     rotateOutpostAnchor,
     clearSolarOutpost,
+    isSlingshotActive: () => probeSim.active,
     getPingStatus: () => pingState.statusText,
     getProbeStatus: () => probeSim.statusText,
     getOutpostWatts: () => outpostState.lastWatts

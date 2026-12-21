@@ -1461,67 +1461,67 @@
       pointer-events: auto;
     }
 
-    body.mobile-simple .overlay,
-    body.mobile-simple #mouseMenu,
-    body.mobile-simple .flight-hud,
-    body.mobile-simple #cameraState,
-    body.mobile-simple #seControlTag,
-    body.mobile-simple #freeCamBtn,
-    body.mobile-simple #uiDensityBtn,
-    body.mobile-simple #uiModeTag,
-    body.mobile-simple .se-toolbar .os-chip,
-    body.mobile-simple .se-toolbar label,
-    body.mobile-simple .se-toolbar input[type="range"],
-    body.mobile-simple .se-toolbar .os-btn[data-action="speed_down"],
-    body.mobile-simple .se-toolbar .os-btn[data-action="speed_up"],
-    body.mobile-simple .se-toolbar .os-btn[data-action="hand"],
-    body.mobile-simple .se-toolbar .os-btn[data-action="immersive"],
-    body.mobile-simple #movePanel .os-row:nth-of-type(2),
-    body.mobile-simple #lookPanel .os-row .os-btn[data-action="eva"],
-    body.mobile-simple #lookPanel .os-row .os-btn[data-action="sky"],
-    body.mobile-simple .panel .control-group:not(:first-of-type),
-    body.mobile-simple .panel .stats,
-    body.mobile-simple .panel .object-info,
-    body.mobile-simple .panel .explorer-info {
+    body.mobile-simple:not(.mobile-profile) .overlay,
+    body.mobile-simple:not(.mobile-profile) #mouseMenu,
+    body.mobile-simple:not(.mobile-profile) .flight-hud,
+    body.mobile-simple:not(.mobile-profile) #cameraState,
+    body.mobile-simple:not(.mobile-profile) #seControlTag,
+    body.mobile-simple:not(.mobile-profile) #freeCamBtn,
+    body.mobile-simple:not(.mobile-profile) #uiDensityBtn,
+    body.mobile-simple:not(.mobile-profile) #uiModeTag,
+    body.mobile-simple:not(.mobile-profile) .se-toolbar .os-chip,
+    body.mobile-simple:not(.mobile-profile) .se-toolbar label,
+    body.mobile-simple:not(.mobile-profile) .se-toolbar input[type="range"],
+    body.mobile-simple:not(.mobile-profile) .se-toolbar .os-btn[data-action="speed_down"],
+    body.mobile-simple:not(.mobile-profile) .se-toolbar .os-btn[data-action="speed_up"],
+    body.mobile-simple:not(.mobile-profile) .se-toolbar .os-btn[data-action="hand"],
+    body.mobile-simple:not(.mobile-profile) .se-toolbar .os-btn[data-action="immersive"],
+    body.mobile-simple:not(.mobile-profile) #movePanel .os-row:nth-of-type(2),
+    body.mobile-simple:not(.mobile-profile) #lookPanel .os-row .os-btn[data-action="eva"],
+    body.mobile-simple:not(.mobile-profile) #lookPanel .os-row .os-btn[data-action="sky"],
+    body.mobile-simple:not(.mobile-profile) .panel .control-group:not(:first-of-type),
+    body.mobile-simple:not(.mobile-profile) .panel .stats,
+    body.mobile-simple:not(.mobile-profile) .panel .object-info,
+    body.mobile-simple:not(.mobile-profile) .panel .explorer-info {
       display: none !important;
     }
 
-    body.mobile-simple .panel {
+    body.mobile-simple:not(.mobile-profile) .panel {
       grid-template-rows: auto auto;
       gap: 10px;
     }
 
-    body.mobile-simple .hud-top {
+    body.mobile-simple:not(.mobile-profile) .hud-top {
       gap: 6px;
     }
 
-    body.mobile-simple .hud-card {
+    body.mobile-simple:not(.mobile-profile) .hud-card {
       padding: 6px 8px;
       gap: 6px;
       font-size: 12px;
     }
 
-    body.mobile-simple .metric-mini:not(:has(#selectedBodyName)) {
+    body.mobile-simple:not(.mobile-profile) .metric-mini:not(:has(#selectedBodyName)) {
       display: none;
     }
 
-    body.mobile-simple .hud-card select {
+    body.mobile-simple:not(.mobile-profile) .hud-card select {
       min-width: 132px;
       font-size: 12px;
     }
 
-    body.mobile-simple .se-toolbar {
+    body.mobile-simple:not(.mobile-profile) .se-toolbar {
       justify-content: center;
       padding: 6px 10px;
     }
 
-    body.mobile-simple .os-pad {
+    body.mobile-simple:not(.mobile-profile) .os-pad {
       width: 92px;
       height: 92px;
       font-size: 10px;
     }
 
-    body.mobile-simple .bottom-sheet {
+    body.mobile-simple:not(.mobile-profile) .bottom-sheet {
       bottom: 142px;
       right: 8px;
       left: 8px;
@@ -1529,51 +1529,44 @@
       padding: 9px 10px 10px;
     }
 
-    body.mobile-simple .sheet-handle {
+    body.mobile-simple:not(.mobile-profile) .sheet-handle {
       margin-bottom: 6px;
     }
 
-    body.mobile-simple .sheet-header {
+    body.mobile-simple:not(.mobile-profile) .sheet-header {
       margin-bottom: 5px;
     }
 
-    body.mobile-simple .sheet-meta {
+    body.mobile-simple:not(.mobile-profile) .sheet-meta {
       margin-bottom: 6px;
     }
 
-    body.mobile-simple .sheet-grid {
+    body.mobile-simple:not(.mobile-profile) .sheet-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 5px;
     }
 
-    body.mobile-simple .sheet-stat {
+    body.mobile-simple:not(.mobile-profile) .sheet-stat {
       padding: 5px 7px;
       gap: 2px;
     }
 
-    body.mobile-simple .sheet-actions {
+    body.mobile-simple:not(.mobile-profile) .sheet-actions {
       gap: 5px;
       margin-top: 7px;
       flex-wrap: nowrap;
     }
 
-    body.mobile-simple .sheet-actions button {
+    body.mobile-simple:not(.mobile-profile) .sheet-actions button {
       min-width: 0;
       flex: 1 1 0;
       padding: 7px 5px;
       font-size: 11px;
     }
 
-    body.mobile-simple .os-btn {
+    body.mobile-simple:not(.mobile-profile) .os-btn {
       padding: 7px 9px;
       font-size: 11px;
-    }
-
-    body.mobile-profile #quickAudioBtn,
-    body.mobile-profile #quickFollowBtn,
-    body.mobile-profile #freeCamBtn,
-    body.mobile-profile #seSpeedTag {
-      display: none !important;
     }
 
     @media (max-width: 1100px) {
@@ -1655,20 +1648,20 @@
         padding: 9px 10px;
       }
 
-      body.mobile-simple .bottom-sheet {
+      body.mobile-simple:not(.mobile-profile) .bottom-sheet {
         bottom: 142px;
       }
 
-      body.mobile-simple .bottom-sheet.collapsed {
+      body.mobile-simple:not(.mobile-profile) .bottom-sheet.collapsed {
         bottom: 82px;
         transform: translateY(100%);
       }
 
-      body.mobile-simple .se-grid {
+      body.mobile-simple:not(.mobile-profile) .se-grid {
         margin-bottom: 32px;
       }
 
-      body.mobile-simple .controls-help-btn {
+      body.mobile-simple:not(.mobile-profile) .controls-help-btn {
         display: none;
       }
     }
@@ -1783,12 +1776,825 @@
       font-size: 12px;
       font-weight: 700;
     }
+
+    /* Desktop default: hide mobile-only scaffolding and keep wrappers completely transparent */
+    .mobile-only {
+      display: none !important;
+    }
+
+    .mobile-drawer-backdrop {
+      display: none;
+    }
+
+    .mobile-section-group,
+    details.mobile-sub-details {
+      display: contents;
+    }
+
+    summary.mobile-sub-summary {
+      display: none;
+    }
+
+    /* =========================================================================
+       PHASE 3: CONTEXT-AWARE 5-SECTION MOBILE UX ARCHITECTURE (body.mobile-profile)
+       Desktop (body:not(.mobile-profile)) remains completely untouched.
+       ========================================================================= */
+    body.mobile-profile {
+      padding: 0;
+      margin: 0;
+      display: block;
+      height: 100dvh;
+      min-height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    body.mobile-profile .mobile-only {
+      display: inline-flex !important;
+    }
+
+    body.mobile-profile .app {
+      width: 100%;
+      height: 100dvh;
+      min-height: 100dvh;
+      max-height: 100dvh;
+      display: block;
+      position: relative;
+      border: 0;
+      border-radius: 0;
+      overflow: hidden;
+    }
+
+    body.mobile-profile .viewport {
+      width: 100%;
+      height: 100dvh;
+      min-height: 100dvh;
+      position: relative;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    /* Phase 4: Touch-action and gesture isolation on mobile profile */
+    body.mobile-profile #orbitCanvas {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body.mobile-profile .mobile-nav-btn,
+    body.mobile-profile .mobile-drawer-close,
+    body.mobile-profile button,
+    body.mobile-profile select {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body.mobile-profile .os-pad,
+    body.mobile-profile .os-btn[data-action="jump"],
+    body.mobile-profile .os-btn[data-action="boost"],
+    body.mobile-profile .os-btn[data-action="brake"] {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body.mobile-profile #orbitPanel,
+    body.mobile-profile .bottom-sheet,
+    body.mobile-profile .world-survival-card {
+      touch-action: pan-y;
+    }
+
+    /* Layer 1: Minimal Context-Aware Top Status Header */
+    body.mobile-profile .hud-top {
+      top: max(8px, env(safe-area-inset-top));
+      left: max(8px, env(safe-area-inset-left));
+      right: max(8px, env(safe-area-inset-right));
+      gap: 6px;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 16;
+    }
+
+    body.mobile-profile .hud-top .metric-mini:not(:has(#selectedBodyName)):not(:has(#topFps)),
+    body.mobile-profile .hud-top #cameraState,
+    body.mobile-profile .hud-top #seControlTag,
+    body.mobile-profile .hud-top #seSpeedTag,
+    body.mobile-profile .controls-help-btn,
+    body.mobile-profile .overlay {
+      display: none !important;
+    }
+
+    body.mobile-profile .hud-top .hud-card {
+      padding: 4px 8px;
+      gap: 6px;
+      border-radius: 12px;
+      min-height: 44px;
+      background: rgba(8, 14, 26, 0.78);
+      border-color: rgba(212, 175, 55, 0.34);
+    }
+
+    body.mobile-profile .hud-top .metric-mini:has(#selectedBodyName) {
+      min-width: 0;
+      flex: 0 1 auto;
+      padding: 4px 10px;
+      flex-direction: row;
+      gap: 6px;
+    }
+
+    body.mobile-profile .hud-top .metric-mini:has(#selectedBodyName) .label {
+      display: none;
+    }
+
+    body.mobile-profile .hud-top .metric-mini:has(#selectedBodyName) strong {
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 110px;
+    }
+
+    body.mobile-profile .hud-top .hud-card:has(#focusSelect) {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    body.mobile-profile .hud-top .hud-card:has(#focusSelect) > span {
+      display: none;
+    }
+
+    body.mobile-profile .hud-top #focusSelect {
+      flex: 1 1 auto;
+      min-width: 0;
+      width: 100%;
+      min-height: 36px;
+      font-size: 13.5px;
+      padding: 6px 8px;
+    }
+
+    body.mobile-profile .hud-top #followBtn {
+      min-height: 38px;
+      min-width: 48px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      flex-shrink: 0;
+    }
+
+    body.mobile-profile .hud-top #freeCamBtn {
+      display: none;
+    }
+
+    body.mobile-profile .hud-top #expContextTag {
+      font-size: 11px;
+      padding: 6px 9px;
+      border-radius: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 140px;
+    }
+
+    body.mobile-profile .hud-top .metric-mini:has(#topFps) {
+      min-width: 46px;
+      padding: 4px 7px;
+      flex-shrink: 0;
+    }
+
+    /* Flight HUD inside Top stays hidden unless Navigation section is open in Orbital context */
+    body.mobile-profile .hud-top .flight-hud {
+      display: none;
+    }
+
+    body.mobile-profile[data-mobile-section="navigation"][data-mobile-context="orbital"] .hud-top .flight-hud {
+      display: flex;
+      position: fixed;
+      top: calc(max(8px, env(safe-area-inset-top)) + 52px);
+      left: max(8px, env(safe-area-inset-left));
+      right: max(8px, env(safe-area-inset-right));
+      max-width: none;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding: 6px 8px;
+      z-index: 43;
+      background: rgba(8, 15, 30, 0.94);
+      border-color: rgba(243, 198, 105, 0.48);
+    }
+
+    body.mobile-profile[data-mobile-section="navigation"][data-mobile-context="orbital"] .hud-top #freeCamBtn {
+      display: inline-flex;
+      min-height: 44px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    body.mobile-profile #texStreamPill {
+      top: calc(max(8px, env(safe-area-inset-top)) + 54px);
+      bottom: auto !important;
+      left: 50% !important;
+      transform: translateX(-50%);
+      max-width: calc(100vw - 24px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      z-index: 15 !important;
+    }
+
+    body.mobile-profile .travel-hud {
+      top: calc(max(8px, env(safe-area-inset-top)) + 56px);
+      width: min(400px, calc(100% - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+      z-index: 20;
+    }
+
+    body.mobile-profile .cancel-travel-btn {
+      min-height: 44px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+    }
+
+    /* Layer 5: Fixed 5-Section Mobile Bottom Navigation Bar */
+    body.mobile-profile .mobile-bottom-nav {
+      display: grid !important;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      padding: 6px max(6px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+      background: rgba(6, 11, 22, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid rgba(212, 175, 55, 0.34);
+      box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.62);
+    }
+
+    body.mobile-profile .mobile-nav-btn {
+      min-height: 48px;
+      min-width: 0;
+      padding: 5px 2px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #b7cde8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+
+    body.mobile-profile .mobile-nav-btn .mnav-icon {
+      font-size: 16px;
+      line-height: 1.1;
+    }
+
+    body.mobile-profile .mobile-nav-btn .mnav-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    body.mobile-profile .mobile-nav-btn.is-active {
+      background: linear-gradient(180deg, rgba(24, 84, 152, 0.48), rgba(14, 46, 92, 0.65));
+      border-color: rgba(243, 198, 105, 0.68);
+      color: #fff3d1;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.22);
+    }
+
+    /* Layer 3b: Context-Aware Planet Quick-Card (#planetSheet) docked cleanly above Bottom Nav */
+    body.mobile-profile .bottom-sheet {
+      position: fixed;
+      left: max(8px, env(safe-area-inset-left));
+      right: max(8px, env(safe-area-inset-right));
+      bottom: calc(68px + env(safe-area-inset-bottom));
+      z-index: 22;
+      padding: 9px 12px 10px;
+      border-radius: 16px;
+      max-height: 40dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      background: rgba(7, 13, 25, 0.88);
+      border: 1px solid rgba(212, 175, 55, 0.34);
+    }
+
+    body.mobile-profile .bottom-sheet.collapsed {
+      transform: translateY(calc(100% - 58px));
+      overflow: hidden;
+    }
+
+    /* Hide planet card whenever a bottom-nav drawer is open, pads are active, or in non-orbital modes */
+    body.mobile-profile.mobile-drawer-open .bottom-sheet,
+    body.mobile-profile.mobile-pads-open .bottom-sheet,
+    body.mobile-profile[data-mobile-context="travel"] .bottom-sheet,
+    body.mobile-profile[data-mobile-context="surface"] .bottom-sheet,
+    body.mobile-profile[data-mobile-context="gas_plunge"] .bottom-sheet,
+    body.mobile-profile[data-mobile-context="eva"] .bottom-sheet,
+    body.mobile-profile[data-mobile-context="sky"] .bottom-sheet,
+    body.mobile-profile[data-mobile-context="photo"] .bottom-sheet {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(24px);
+    }
+
+    body.mobile-profile .sheet-handle {
+      margin-bottom: 5px;
+      width: 46px;
+      height: 4px;
+    }
+
+    body.mobile-profile .sheet-header {
+      margin-bottom: 5px;
+      gap: 10px;
+    }
+
+    body.mobile-profile #sheetCloseBtn {
+      min-height: 44px;
+      min-width: 64px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    body.mobile-profile .sheet-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    body.mobile-profile .sheet-stat {
+      padding: 6px 8px;
+      gap: 2px;
+    }
+
+    body.mobile-profile .sheet-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    body.mobile-profile .sheet-actions button {
+      min-width: 0;
+      min-height: 44px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    body.mobile-profile #sheetLandBtn {
+      grid-column: 1 / -1;
+      min-height: 46px;
+      font-size: 14px;
+    }
+
+    /* Layer 3c: Context-Aware On-Screen Virtual Touch Pads (EVA or Space Navigation only) */
+    body.mobile-profile .on-screen-controls {
+      position: fixed;
+      inset: calc(max(8px, env(safe-area-inset-top)) + 52px)
+        max(8px, env(safe-area-inset-right))
+        calc(68px + env(safe-area-inset-bottom))
+        max(8px, env(safe-area-inset-left));
+      z-index: 23;
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    body.mobile-profile.mobile-pads-open:not(.mobile-drawer-open) .on-screen-controls,
+    body.mobile-profile[data-mobile-context="eva"]:not(.mobile-drawer-open) .on-screen-controls,
+    body.mobile-profile.vr-mode:not(.mobile-drawer-open) .on-screen-controls {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    body.mobile-profile[data-mobile-context="sky"] .on-screen-controls,
+    body.mobile-profile[data-mobile-context="photo"] .on-screen-controls,
+    body.mobile-profile[data-mobile-context="travel"] .on-screen-controls {
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    /* Filter On-Screen toolbar/action buttons strictly by active simulation mode */
+    body.mobile-profile[data-mobile-context="eva"] .se-toolbar .os-btn[data-action="speed_down"],
+    body.mobile-profile[data-mobile-context="eva"] .se-toolbar .os-btn[data-action="speed_up"],
+    body.mobile-profile[data-mobile-context="eva"] #navToggleBtn,
+    body.mobile-profile[data-mobile-context="eva"] #lookPanel .os-btn[data-action="land"] {
+      display: none;
+    }
+
+    body.mobile-profile[data-mobile-context="orbital"] #lookPanel .os-btn[data-action="eva"],
+    body.mobile-profile[data-mobile-context="orbital"] #lookPanel .os-btn[data-action="sky"],
+    body.mobile-profile[data-mobile-context="orbital"] #lookPanel .os-btn[data-action="exit"],
+    body.mobile-profile[data-mobile-context="orbital"] #movePanel .os-btn[data-action="jump"] {
+      display: none;
+    }
+
+    body.mobile-profile .se-toolbar {
+      max-width: 100%;
+      padding: 6px 8px;
+      gap: 6px;
+      border-radius: 14px;
+      justify-content: center;
+    }
+
+    body.mobile-profile .se-toolbar .os-chip {
+      display: none;
+    }
+
+    body.mobile-profile .os-pad {
+      width: 108px;
+      height: 108px;
+      border-radius: 20px;
+      font-size: 12px;
+      touch-action: none;
+    }
+
+    body.mobile-profile .os-btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    body.mobile-profile .os-row {
+      gap: 6px;
+    }
+
+    /* Layer 4: Context-Aware Section Sheet (#orbitPanel) above Bottom Nav */
+    body.mobile-profile .mobile-drawer-backdrop[hidden] {
+      display: none;
+    }
+
+    body.mobile-profile.mobile-drawer-open .mobile-drawer-backdrop {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(2, 5, 12, 0.58);
+      backdrop-filter: blur(4px);
+    }
+
+    body.mobile-profile #orbitPanel {
+      position: fixed;
+      left: max(6px, env(safe-area-inset-left));
+      right: max(6px, env(safe-area-inset-right));
+      bottom: calc(64px + env(safe-area-inset-bottom));
+      top: auto;
+      z-index: 42;
+      width: auto;
+      max-width: 560px;
+      margin-inline: auto;
+      max-height: min(68dvh, calc(100dvh - 134px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+      padding: 10px 12px 14px;
+      border: 1px solid var(--dz-gold-line-strong);
+      border-radius: 20px;
+      box-shadow: 0 -16px 42px rgba(0, 0, 0, 0.76);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      transform: translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.22s ease, opacity 0.18s ease;
+    }
+
+    body.mobile-profile.mobile-drawer-open #orbitPanel {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    body.mobile-profile #orbitPanel.collapsed {
+      width: auto;
+      padding: 10px 12px 14px;
+    }
+
+    body.mobile-profile #orbitPanel.collapsed > *:not(.panel-header) {
+      display: revert !important;
+    }
+
+    body.mobile-profile #orbitPanel .panel-header,
+    body.mobile-profile #orbitPanel .ui-mode-row {
+      display: none !important;
+    }
+
+    body.mobile-profile .mobile-drawer-bar {
+      display: flex !important;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: -10px;
+      z-index: 5;
+      background: rgba(9, 17, 36, 0.97);
+      padding: 8px 2px 10px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.24);
+    }
+
+    body.mobile-profile .mobile-drawer-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--dz-gold-pale);
+    }
+
+    body.mobile-profile .mobile-drawer-close {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* Make desktop .control-group transparent so .mobile-section-group routes cleanly */
+    body.mobile-profile #orbitPanel > .control-group {
+      display: contents !important;
+    }
+
+    body.mobile-profile #orbitPanel .mobile-section-group {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      border: 1px solid var(--line);
+      background: rgba(10, 21, 43, 0.78);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    body.mobile-profile[data-mobile-section="observatory"] #orbitPanel .mobile-section-group[data-mobile-section~="observatory"],
+    body.mobile-profile[data-mobile-section="planets"] #orbitPanel .mobile-section-group[data-mobile-section~="planets"],
+    body.mobile-profile[data-mobile-section="exploration"] #orbitPanel .mobile-section-group[data-mobile-section~="exploration"],
+    body.mobile-profile[data-mobile-section="navigation"] #orbitPanel .mobile-section-group[data-mobile-section~="navigation"],
+    body.mobile-profile[data-mobile-section="tools"] #orbitPanel .mobile-section-group[data-mobile-section~="tools"] {
+      display: flex;
+    }
+
+    /* Secondary Expandable Details on Mobile */
+    body.mobile-profile #orbitPanel details.mobile-sub-details {
+      display: block;
+      border: 1px solid rgba(140, 196, 255, 0.2);
+      border-radius: 12px;
+      background: rgba(6, 14, 30, 0.65);
+      padding: 4px 10px;
+    }
+
+    body.mobile-profile #orbitPanel details.mobile-sub-details[open] {
+      padding-bottom: 10px;
+    }
+
+    body.mobile-profile #orbitPanel summary.mobile-sub-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 44px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #a9d0ff;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    body.mobile-profile #orbitPanel summary.mobile-sub-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    body.mobile-profile #orbitPanel summary.mobile-sub-summary::after {
+      content: "▾";
+      font-size: 13px;
+      transition: transform 0.2s ease;
+    }
+
+    body.mobile-profile #orbitPanel details.mobile-sub-details[open] > summary.mobile-sub-summary::after {
+      transform: rotate(180deg);
+    }
+
+    body.mobile-profile #orbitPanel .mobile-sub-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 6px;
+    }
+
+    /* Unlock .advanced-only inside mobile drawer (organized into sections & accordions) */
+    body.mobile-profile #orbitPanel .advanced-only {
+      display: block !important;
+    }
+
+    body.mobile-profile #orbitPanel label.advanced-only {
+      display: grid !important;
+    }
+
+    body.mobile-profile #orbitPanel button.advanced-only {
+      display: inline-flex !important;
+      align-items: center;
+      justify-content: center;
+    }
+
+    body.mobile-profile #orbitPanel .row.advanced-only,
+    body.mobile-profile #orbitPanel .row {
+      display: flex !important;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    body.mobile-profile #orbitPanel .row > button,
+    body.mobile-profile #orbitPanel .row > select {
+      flex: 1 1 120px;
+    }
+
+    body.mobile-profile #orbitPanel .checks.advanced-only {
+      display: grid !important;
+      gap: 8px;
+    }
+
+    body.mobile-profile #orbitPanel .mini-actions.advanced-only {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    body.mobile-profile #orbitPanel .audio-row.advanced-only {
+      display: grid !important;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    body.mobile-profile #orbitPanel button,
+    body.mobile-profile #orbitPanel select {
+      min-height: 44px;
+      font-size: 13.5px;
+    }
+
+    body.mobile-profile #orbitPanel .checks label {
+      min-height: 44px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(12, 24, 48, 0.55);
+    }
+
+    body.mobile-profile #orbitPanel input[type="range"] {
+      min-height: 32px;
+    }
+
+    /* Navigation section shortcut card for SpaceNav toggle inside drawer */
+    body.mobile-profile .mobile-nav-pads-card {
+      display: flex !important;
+      flex-direction: column;
+      gap: 8px;
+      padding: 8px;
+      border-radius: 10px;
+      background: rgba(14, 30, 62, 0.72);
+      border: 1px solid rgba(110, 200, 255, 0.25);
+    }
+
+    /* Strict Context-Aware Hiding Inside Sections (Never show irrelevant controls simultaneously) */
+    body.mobile-profile:not([data-mobile-context="orbital"]) [data-ctx-only="orbital"],
+    body.mobile-profile[data-mobile-context="orbital"] [data-ctx-only="surface"],
+    body.mobile-profile[data-mobile-context="gas_plunge"] [data-ctx-only="solid_surface"],
+    body.mobile-profile[data-mobile-context="orbital"] [data-ctx-only="solid_surface"] {
+      display: none !important;
+    }
+
+    /* Layer 2: Surface, Plunge, EVA & Sky HUD (#expeditionHud) */
+    body.mobile-profile .expedition-hud {
+      top: max(8px, env(safe-area-inset-top));
+      width: calc(100% - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));
+      max-width: 540px;
+      z-index: 26;
+    }
+
+    body.mobile-profile .expedition-compact-btn,
+    body.mobile-profile .expedition-return-btn,
+    body.mobile-profile .survival-actions button,
+    body.mobile-profile #expSunCycleBtn,
+    body.mobile-profile #expLandingSiteSelect {
+      min-height: 44px;
+      font-size: 12.5px;
+      padding: 8px 12px;
+    }
+
+    body.mobile-profile .world-survival-card {
+      width: 100%;
+      max-height: calc(100dvh - 196px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      gap: 9px;
+      padding: 10px;
+    }
+
+    body.mobile-profile .survival-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    /* In Gas Giant Plunge, hide solid-world survival actions */
+    body.mobile-profile[data-mobile-context="gas_plunge"] #expEvaBtn,
+    body.mobile-profile[data-mobile-context="gas_plunge"] #expRoverBtn,
+    body.mobile-profile[data-mobile-context="gas_plunge"] #expCameraViewBtn,
+    body.mobile-profile[data-mobile-context="gas_plunge"] #expDropBtn,
+    body.mobile-profile[data-mobile-context="gas_plunge"] #expChuteBtn,
+    body.mobile-profile[data-mobile-context="gas_plunge"] #expPlantFlagBtn,
+    body.mobile-profile[data-mobile-context="gas_plunge"] #expOutpostBtn,
+    body.mobile-profile[data-mobile-context="gas_plunge"] #expLandingSiteWrap {
+      display: none !important;
+    }
+
+    /* In EVA mode, surface pads stay visible below expedition badge while survival card yields space */
+    body.mobile-profile[data-mobile-context="eva"] .world-survival-card {
+      max-height: calc(100dvh - 330px);
+    }
+
+    body.mobile-profile .dive-btn {
+      min-height: 48px;
+      padding: 8px 6px;
+    }
+
+    /* Photo Mode: unobstructed clean viewfinder */
+    body.mobile-profile.photo-mode .mobile-bottom-nav,
+    body.mobile-profile[data-mobile-context="photo"] .mobile-bottom-nav,
+    body.mobile-profile.photo-mode .hud-top,
+    body.mobile-profile.photo-mode #orbitPanel {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    body.mobile-profile .photo-hud-bar {
+      bottom: max(12px, env(safe-area-inset-bottom));
+      max-width: calc(100vw - 16px);
+      flex-wrap: wrap;
+      justify-content: center;
+      border-radius: 18px;
+      padding: 10px;
+      z-index: 50;
+    }
+
+    body.mobile-profile .photo-hud-bar button {
+      min-height: 44px;
+      padding: 8px 14px;
+    }
+
+    /* Ultra-narrow screens (320px width) */
+    @media (max-width: 375px) {
+      body.mobile-profile .hud-top .metric-mini:has(#topFps) {
+        display: none;
+      }
+
+      body.mobile-profile .mobile-nav-btn .mnav-label {
+        font-size: 9.5px;
+      }
+
+      body.mobile-profile #orbitPanel .checks.advanced-only {
+        grid-template-columns: 1fr;
+      }
+
+      body.mobile-profile .survival-actions {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Landscape phones */
+    @media (max-height: 520px) and (orientation: landscape) {
+      body.mobile-profile #orbitPanel {
+        max-width: 390px;
+        left: max(8px, env(safe-area-inset-left));
+        right: auto;
+        max-height: calc(100dvh - 82px - env(safe-area-inset-top));
+      }
+
+      body.mobile-profile .bottom-sheet {
+        max-width: 340px;
+        right: auto;
+        left: max(10px, env(safe-area-inset-left));
+        max-height: calc(100dvh - 88px);
+      }
+
+      body.mobile-profile .os-pad {
+        width: 88px;
+        height: 88px;
+      }
+
+      body.mobile-profile .world-survival-card {
+        max-height: calc(100dvh - 130px);
+      }
+    }
   </style>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 
-<body class="ui-compact is-loading dz-identity-body">
+<body class="ui-compact is-loading dz-identity-body" data-mobile-section="none" data-mobile-context="orbital">
   <section class="app">
+    <div id="mobileDrawerBackdrop" class="mobile-drawer-backdrop" hidden></div>
     <aside class="panel" id="orbitPanel">
       <div class="panel-header">
         <div>
@@ -1797,235 +2603,301 @@
         </div>
         <button type="button" class="panel-toggle" id="panelToggleBtn" aria-label="طي/فتح الشريط الجانبي">☰</button>
       </div>
+      <div class="mobile-drawer-bar mobile-only" role="heading" aria-level="2">
+        <span id="mobileDrawerTitle" class="mobile-drawer-title">🔭 المرصد</span>
+        <button id="mobileDrawerCloseBtn" class="mobile-drawer-close" type="button" aria-label="إغلاق اللوحة">✕</button>
+      </div>
 
       <div class="control-group">
-        <div class="row advanced-only">
-          <button id="toggleBtn">إيقاف</button>
-          <button id="timeReverseBtn" type="button" title="عكس اتجاه الزمن">⏪ عكس</button>
-          <button id="resetBtn">إعادة الضبط</button>
+        <div class="mobile-section-group" data-mobile-section="observatory">
+          <div class="row advanced-only">
+            <button id="toggleBtn">إيقاف</button>
+            <button id="timeReverseBtn" type="button" title="عكس اتجاه الزمن">⏪ عكس</button>
+            <button id="resetBtn">إعادة الضبط</button>
+          </div>
+          <label for="speedRange" class="advanced-only">سرعة الزمن: <span id="speedValue">1.0x</span>
+            <input id="speedRange" type="range" min="0.1" max="20" step="0.1" value="1" />
+          </label>
+          <div class="row advanced-only">
+            <button id="timeNowBtn" type="button">الآن (UTC)</button>
+            <button id="timeJ2000Btn" type="button">مرجع J2000</button>
+          </div>
+          <div class="checks advanced-only" data-ctx-only="orbital">
+            <label><input type="checkbox" id="showOrbits" checked /> المدارات</label>
+            <label><input type="checkbox" id="showInnerOrbits" checked /> إبراز الداخلية</label>
+            <label><input type="checkbox" id="showAsteroids" checked /> الكويكبات</label>
+            <label><input type="checkbox" id="showComets" checked /> المذنبات</label>
+            <label><input type="checkbox" id="showDust" checked /> الغبار الكوني</label>
+            <label><input type="checkbox" id="showTech" checked /> الأجسام التقنية</label>
+            <label><input type="checkbox" id="showLabels" checked /> التسميات</label>
+            <label><input type="checkbox" id="floatingOriginEnable" checked /> Floating Origin</label>
+          </div>
+          <details class="mobile-sub-details" data-ctx-only="orbital" open>
+            <summary class="mobile-sub-summary">خيارات الحساب والظواهر ونطاق السكن</summary>
+            <div class="mobile-sub-body">
+              <label for="orbitPrecisionSelect" class="advanced-only">الدقة المدارية
+                <select id="orbitPrecisionSelect">
+                  <option value="fast">Kepler Fast</option>
+                  <option value="precise" selected>Kepler Precise</option>
+                  <option value="research">Kepler Research</option>
+                </select>
+              </label>
+              <span id="orbitPrecisionTag" class="audio-status advanced-only">Ephemeris: Kepler Precise</span>
+              <label for="validationCheckpointSelect" class="advanced-only">Validation Checkpoint
+                <select id="validationCheckpointSelect">
+                  <option value="j2000">J2000 Epoch (2000-01-01)</option>
+                  <option value="apollo11">Apollo 11 Landing (1969-07-20)</option>
+                  <option value="cassini_soi">Cassini Saturn Orbit Insertion (2004-07-01)</option>
+                  <option value="new_horizons_pluto">New Horizons Pluto Flyby (2015-07-14)</option>
+                  <option value="europa_clipper_launch">Europa Clipper Launch (2024-10-14)</option>
+                </select>
+              </label>
+              <div class="row advanced-only">
+                <button id="validationGoBtn" type="button">تطبيق Checkpoint</button>
+                <span id="validationStatus" class="audio-status">Validation: READY</span>
+              </div>
+              <label for="phenomenaSelect" class="advanced-only">الظواهر الفلكية (حساب هندسي حي)
+                <select id="phenomenaSelect">
+                  <option value="jupiter_transit">عبور أقمار المشتري (ظلال)</option>
+                  <option value="lunar_eclipse">خسوف قمري</option>
+                  <option value="solar_eclipse">كسوف شمسي</option>
+                  <option value="conjunction">اقتران كوكبي (&lt;6°)</option>
+                  <optgroup label="تقويم 2026–2027 الفلكي">
+                    <option value="real_lunar_2026_03">3 مارس 2026 — خسوف قمري كلي</option>
+                    <option value="real_conj_2026_06">9 يونيو 2026 — اقتران الزهرة والمشتري</option>
+                    <option value="real_solar_2026_08">12 أغسطس 2026 — كسوف شمسي كلي</option>
+                    <option value="real_conj_2027_02">11 فبراير 2027 — تقابل المشتري</option>
+                  </optgroup>
+                </select>
+              </label>
+              <div class="row advanced-only">
+                <button id="phenomenaGoBtn" type="button">🔭 رصد الظاهرة التالية</button>
+                <span id="phenomenaLiveStatus" class="audio-status">القمر: --</span>
+              </div>
+              <div class="checks advanced-only">
+                <label><input type="checkbox" id="habZoneCheck" /> النطاق الصالح للسكن (HZ)</label>
+              </div>
+              <label for="habLumRange" class="advanced-only">لمعان الشمس: <span id="habLumVal">1.00x</span>
+                <input id="habLumRange" type="range" min="0.4" max="2.4" step="0.05" value="1.0" />
+              </label>
+              <span id="timeScaleTag" class="audio-status advanced-only">Time: UTC/TT scientific pipeline</span>
+            </div>
+          </details>
         </div>
+
         <div class="ui-mode-row">
           <button id="uiDensityBtn" class="ghost-btn" type="button">إظهار الأدوات المتقدمة</button>
           <span id="uiModeTag" class="audio-status">وضع مبسط</span>
         </div>
-        <div class="quick-deck">
-          <label for="quickFocusSelect">اختيار الهدف</label>
-          <select id="quickFocusSelect"></select>
-          <div class="quick-grid">
-            <button id="quickLandBtn" class="quick-btn hero-visit-btn" type="button">🚀 زيارة الكوكب</button>
-            <button id="quickExploreBtn" class="quick-btn" type="button">🔭 نظرة مدارية</button>
-            <button id="quickFollowBtn" class="quick-btn" type="button">📍 تتبع الكوكب</button>
-            <button id="quickAudioBtn" class="quick-btn" type="button">🔊 الصوت العلمي</button>
+
+        <div class="mobile-section-group" data-mobile-section="planets">
+          <div class="quick-deck">
+            <label for="quickFocusSelect">اختيار الهدف</label>
+            <select id="quickFocusSelect"></select>
+            <div class="quick-grid">
+              <button id="quickLandBtn" class="quick-btn hero-visit-btn" type="button">🚀 زيارة الكوكب</button>
+              <button id="quickExploreBtn" class="quick-btn" type="button">🔭 نظرة مدارية</button>
+              <button id="quickFollowBtn" class="quick-btn" type="button">📍 تتبع الكوكب</button>
+              <button id="quickAudioBtn" class="quick-btn" type="button">🔊 الصوت العلمي</button>
+            </div>
           </div>
         </div>
-        <div class="row advanced-only">
-          <button id="scopePresetBtn">SolarSystemScope</button>
-          <button id="cinematic4kBtn" class="ghost-btn" type="button">4K واقعي</button>
-        </div>
-        <label for="speedRange" class="advanced-only">سرعة الزمن: <span id="speedValue">1.0x</span>
-          <input id="speedRange" type="range" min="0.1" max="20" step="0.1" value="1" />
-        </label>
-        <label for="orbitPrecisionSelect" class="advanced-only">الدقة المدارية
-          <select id="orbitPrecisionSelect">
-            <option value="fast">Kepler Fast</option>
-            <option value="precise" selected>Kepler Precise</option>
-            <option value="research">Kepler Research</option>
-          </select>
-        </label>
-        <span id="orbitPrecisionTag" class="audio-status advanced-only">Ephemeris: Kepler Precise</span>
 
-        <div class="row">
-          <button id="nBodySandboxBtn" type="button"
-            style="background: rgba(255, 87, 87, 0.2); border: 1px solid #ff5757; color: #ffcccc;">تفعيل فيزياء الجاذبية
-            (N-Body)</button>
-          <button id="warpDriveBtn" type="button"
-            style="background: rgba(187, 134, 252, 0.2); border: 1px solid #bb86fc; color: #e1ccff;"
-            title="القفز بسرعة تتجاوز الضوء نحو النجوم القريبة والثقب الأسود">طية الفضاء (Warp Drive)</button>
+        <div class="mobile-section-group" data-mobile-section="tools">
+          <details class="mobile-sub-details" open>
+            <summary class="mobile-sub-summary">أدوات الفيزياء الضوئية وجودة العرض</summary>
+            <div class="mobile-sub-body">
+              <div class="row advanced-only">
+                <button id="scopePresetBtn">SolarSystemScope</button>
+                <button id="cinematic4kBtn" class="ghost-btn" type="button">4K واقعي</button>
+              </div>
+              <div class="row advanced-only" data-ctx-only="orbital">
+                <button id="launchProbeBtn" type="button">☄️ مقلاع/مسبار حر</button>
+                <button id="lightPingBtn" type="button">📡 نبضة الضوء (c)</button>
+                <button id="telescopeBtn" type="button">🔭 عدسة (O)</button>
+              </div>
+              <div id="sandboxLiveStatus" class="audio-status advanced-only" style="display:block;min-height:18px;" data-ctx-only="orbital">جاهز للمناورات العميقة واختبارات سرعة الضوء</div>
+            </div>
+          </details>
         </div>
-        <label for="interstellarSelect" class="advanced-only">وجهة ما بعد المجموعة الشمسية
-          <select id="interstellarSelect">
-            <option value="solar_system">المجموعة الشمسية (العودة للمنزل)</option>
-            <option value="proxima_centauri">قنطورس الأقرب (Proxima Centauri b — 4.24 ly)</option>
-            <option value="trappist_1">نظام ترابيست-1 (TRAPPIST-1e — 40.7 ly)</option>
-            <option value="gargantua_sgr_a">الثقب الأسود الهائل (Sagittarius A* — Sgr A*)</option>
-          </select>
-        </label>
 
-        <div class="row advanced-only" style="margin-top:4px;">
-          <select id="historicProbeSelect" style="flex:1;min-width:130px;">
-            <option value="jwst">🛰️ تلسكوب جيمس ويب (JWST @ L2)</option>
-            <option value="parker">☀️ مسبار باركر الشمسي (Parker)</option>
-            <option value="voyager1">📡 مسبار فوياجر 1 (166 AU)</option>
-          </select>
-          <button id="probeVisitBtn" type="button">زيارة المسبار</button>
+        <div class="mobile-section-group" data-mobile-section="exploration" data-ctx-only="orbital">
+          <div class="row">
+            <button id="nBodySandboxBtn" type="button"
+              style="background: rgba(255, 87, 87, 0.2); border: 1px solid #ff5757; color: #ffcccc;">تفعيل فيزياء الجاذبية
+              (N-Body)</button>
+            <button id="warpDriveBtn" type="button"
+              style="background: rgba(187, 134, 252, 0.2); border: 1px solid #bb86fc; color: #e1ccff;"
+              title="القفز بسرعة تتجاوز الضوء نحو النجوم القريبة والثقب الأسود">طية الفضاء (Warp Drive)</button>
+          </div>
+          <details class="mobile-sub-details" open>
+            <summary class="mobile-sub-summary">الرحلات النجمية والمسابير التاريخية</summary>
+            <div class="mobile-sub-body">
+              <label for="interstellarSelect" class="advanced-only">وجهة ما بعد المجموعة الشمسية
+                <select id="interstellarSelect">
+                  <option value="solar_system">المجموعة الشمسية (العودة للمنزل)</option>
+                  <option value="proxima_centauri">قنطورس الأقرب (Proxima Centauri b — 4.24 ly)</option>
+                  <option value="trappist_1">نظام ترابيست-1 (TRAPPIST-1e — 40.7 ly)</option>
+                  <option value="gargantua_sgr_a">الثقب الأسود الهائل (Sagittarius A* — Sgr A*)</option>
+                </select>
+              </label>
+              <div class="row advanced-only" style="margin-top:4px;">
+                <select id="historicProbeSelect" style="flex:1;min-width:130px;">
+                  <option value="jwst">🛰️ تلسكوب جيمس ويب (JWST @ L2)</option>
+                  <option value="parker">☀️ مسبار باركر الشمسي (Parker)</option>
+                  <option value="voyager1">📡 مسبار فوياجر 1 (166 AU)</option>
+                </select>
+                <button id="probeVisitBtn" type="button">زيارة المسبار</button>
+              </div>
+            </div>
+          </details>
         </div>
-        <div class="row advanced-only">
-          <button id="launchProbeBtn" type="button">☄️ مقلاع/مسبار حر</button>
-          <button id="lightPingBtn" type="button">📡 نبضة الضوء (c)</button>
-          <button id="telescopeBtn" type="button">🔭 عدسة (O)</button>
-        </div>
-        <div class="checks advanced-only">
-          <label><input type="checkbox" id="habZoneCheck" /> النطاق الصالح للسكن (HZ)</label>
-        </div>
-        <label for="habLumRange" class="advanced-only">لمعان الشمس: <span id="habLumVal">1.00x</span>
-          <input id="habLumRange" type="range" min="0.4" max="2.4" step="0.05" value="1.0" />
-        </label>
-        <div id="sandboxLiveStatus" class="audio-status advanced-only" style="display:block;min-height:18px;">جاهز للمناورات العميقة واختبارات سرعة الضوء</div>
 
-        <div class="row advanced-only">
-          <button id="timeNowBtn" type="button">الآن (UTC)</button>
-          <button id="timeJ2000Btn" type="button">مرجع J2000</button>
-        </div>
-        <label for="validationCheckpointSelect" class="advanced-only">Validation Checkpoint
-          <select id="validationCheckpointSelect">
-            <option value="j2000">J2000 Epoch (2000-01-01)</option>
-            <option value="apollo11">Apollo 11 Landing (1969-07-20)</option>
-            <option value="cassini_soi">Cassini Saturn Orbit Insertion (2004-07-01)</option>
-            <option value="new_horizons_pluto">New Horizons Pluto Flyby (2015-07-14)</option>
-            <option value="europa_clipper_launch">Europa Clipper Launch (2024-10-14)</option>
-          </select>
-        </label>
-        <div class="row advanced-only">
-          <button id="validationGoBtn" type="button">تطبيق Checkpoint</button>
-          <span id="validationStatus" class="audio-status">Validation: READY</span>
-        </div>
-        <label for="phenomenaSelect" class="advanced-only">الظواهر الفلكية (حساب هندسي حي)
-          <select id="phenomenaSelect">
-            <option value="jupiter_transit">عبور أقمار المشتري (ظلال)</option>
-            <option value="lunar_eclipse">خسوف قمري</option>
-            <option value="solar_eclipse">كسوف شمسي</option>
-            <option value="conjunction">اقتران كوكبي (&lt;6°)</option>
-            <optgroup label="تقويم 2026–2027 الفلكي">
-              <option value="real_lunar_2026_03">3 مارس 2026 — خسوف قمري كلي</option>
-              <option value="real_conj_2026_06">9 يونيو 2026 — اقتران الزهرة والمشتري</option>
-              <option value="real_solar_2026_08">12 أغسطس 2026 — كسوف شمسي كلي</option>
-              <option value="real_conj_2027_02">11 فبراير 2027 — تقابل المشتري</option>
-            </optgroup>
-          </select>
-        </label>
-        <div class="row advanced-only">
-          <button id="phenomenaGoBtn" type="button">🔭 رصد الظاهرة التالية</button>
-          <span id="phenomenaLiveStatus" class="audio-status">القمر: --</span>
-        </div>
-        <span id="timeScaleTag" class="audio-status advanced-only">Time: UTC/TT scientific pipeline</span>
-        <label for="zoomRange">التكبير: <span id="zoomValue">1.00x</span>
-          <input id="zoomRange" type="range" min="0.12" max="4.5" step="0.01" value="1" />
-        </label>
-        <div class="checks advanced-only">
-          <label><input type="checkbox" id="showOrbits" checked /> المدارات</label>
-          <label><input type="checkbox" id="showInnerOrbits" checked /> إبراز الداخلية</label>
-          <label><input type="checkbox" id="showAsteroids" checked /> الكويكبات</label>
-          <label><input type="checkbox" id="showComets" checked /> المذنبات</label>
-          <label><input type="checkbox" id="showDust" checked /> الغبار الكوني</label>
-          <label><input type="checkbox" id="showTech" checked /> الأجسام التقنية</label>
-          <label><input type="checkbox" id="showLabels" checked /> التسميات</label>
-          <label><input type="checkbox" id="floatingOriginEnable" checked /> Floating Origin</label>
+        <div class="mobile-section-group" data-mobile-section="navigation">
+          <label for="zoomRange">التكبير: <span id="zoomValue">1.00x</span>
+            <input id="zoomRange" type="range" min="0.12" max="4.5" step="0.01" value="1" />
+          </label>
+          <div class="mobile-nav-pads-card mobile-only">
+            <button id="mobileNavPadsToggleBtn" type="button">🎮 إظهار / إخفاء لوحات التحكم اللمسية</button>
+          </div>
         </div>
       </div>
 
-      <div class="stats" id="simStats"></div>
-
-      <div class="object-info" id="objectInfo">
-        اختر جرمًا بالنقر عليه لعرض البيانات العلمية.
+      <div class="mobile-section-group" data-mobile-section="observatory">
+        <details class="mobile-sub-details" open>
+          <summary class="mobile-sub-summary">إحصائيات المحاكاة الحية</summary>
+          <div class="stats" id="simStats"></div>
+        </details>
       </div>
 
-      <div class="stats" id="scienceSources">
-        مصادر علمية: سيتم عرض مصادر الجرم المختار هنا.
+      <div class="mobile-section-group" data-mobile-section="planets">
+        <details class="mobile-sub-details" open>
+          <summary class="mobile-sub-summary">البيانات العلمية والمصادر الموثقة</summary>
+          <div class="mobile-sub-body">
+            <div class="object-info" id="objectInfo">
+              اختر جرمًا بالنقر عليه لعرض البيانات العلمية.
+            </div>
+            <div class="stats" id="scienceSources">
+              مصادر علمية: سيتم عرض مصادر الجرم المختار هنا.
+            </div>
+          </div>
+        </details>
       </div>
 
       <div class="control-group">
         <div class="panel-title">Explorer Lab</div>
-        <div class="row advanced-only">
-          <button id="exploreBtn">استكشاف الهدف</button>
-          <button id="resetClimateBtn" class="advanced-only">إعادة المناخ</button>
+        <div class="mobile-section-group" data-mobile-section="exploration">
+          <div class="row advanced-only">
+            <button id="exploreBtn" data-ctx-only="orbital">استكشاف الهدف</button>
+            <button id="resetClimateBtn" class="advanced-only">إعادة المناخ</button>
+          </div>
+          <div class="row advanced-only">
+            <button id="surfaceEnterBtn" data-ctx-only="orbital">هبوط/دخول</button>
+            <button id="surfaceExitBtn" disabled>خروج مداري</button>
+          </div>
+          <div class="row advanced-only" data-ctx-only="solid_surface">
+            <button id="walkModeBtn" disabled>FPS / EVA</button>
+            <span id="walkStatus" class="audio-status">EVA: OFF</span>
+          </div>
+          <div class="row advanced-only" data-ctx-only="solid_surface">
+            <button id="surfaceTraverseBtn" disabled>تنقل كوكبي كامل</button>
+            <span id="surfaceTraverseStatus" class="audio-status">TRAVERSE: OFF</span>
+          </div>
+          <div class="row advanced-only" data-ctx-only="surface">
+            <button id="skyLookBtn">النظر للسماء</button>
+            <span id="skyStatus" class="audio-status">SKY: READY</span>
+          </div>
+          <details class="mobile-sub-details" open>
+            <summary class="mobile-sub-summary">تخصيص الارتفاع والتضاريس والمناخ</summary>
+            <div class="mobile-sub-body">
+              <label for="surfaceAltitudeRange" class="advanced-only">ارتفاع السطح: <span
+                  id="surfaceAltitudeValue">1.03xR</span>
+                <input id="surfaceAltitudeRange" type="range" min="1.005" max="2.4" step="0.01" value="1.03" />
+              </label>
+              <label for="landingRealismSelect" class="advanced-only">نمط الهبوط
+                <select id="landingRealismSelect">
+                  <option value="assist">مساعد</option>
+                  <option value="realistic" selected>واقعي</option>
+                  <option value="hardcore">احترافي</option>
+                </select>
+              </label>
+              <span id="landingRealismTag" class="audio-status advanced-only">Landing Model: REALISTIC</span>
+              <label for="terrainDetailSelect" class="advanced-only">جودة التضاريس
+                <select id="terrainDetailSelect">
+                  <option value="balanced" selected>Balanced</option>
+                  <option value="ultra">Ultra Terrain</option>
+                </select>
+              </label>
+              <span id="terrainDetailTag" class="audio-status advanced-only">Terrain: BALANCED</span>
+              <label for="tempOffsetRange" class="advanced-only">تعديل الحرارة: <span id="tempOffsetValue">0°</span>
+                <input id="tempOffsetRange" type="range" min="-180" max="180" step="1" value="0" />
+              </label>
+              <label for="pressureRange" class="advanced-only">مضاعف الضغط: <span id="pressureValue">1.00x</span>
+                <input id="pressureRange" type="range" min="0.1" max="4" step="0.01" value="1" />
+              </label>
+              <label for="windRange" class="advanced-only">شدة الرياح: <span id="windValue">1.00x</span>
+                <input id="windRange" type="range" min="0" max="4" step="0.01" value="1" />
+              </label>
+              <div class="mini-actions advanced-only">
+                <button id="presetCalmBtn">هادئ</button>
+                <button id="presetStormBtn">عاصفة</button>
+                <button id="presetFreezeBtn">تجمد</button>
+                <button id="presetHeatBtn">حار</button>
+              </div>
+              <div class="explorer-info" id="explorerInfo">اختر جرمًا ثم اضغط "استكشاف الهدف" لتفعيل وضع الاستكشاف المناخي.
+              </div>
+            </div>
+          </details>
         </div>
-        <div class="row advanced-only">
-          <button id="surfaceEnterBtn">هبوط/دخول</button>
-          <button id="surfaceExitBtn" disabled>خروج مداري</button>
+
+        <div class="mobile-section-group" data-mobile-section="navigation">
+          <details class="mobile-sub-details" open>
+            <summary class="mobile-sub-summary">تفضيلات اللمس والانغماس</summary>
+            <div class="mobile-sub-body">
+              <div class="row">
+                <button id="immersiveBtn">وضع الغمر VR</button>
+              </div>
+              <label for="touchSensitivityRange" class="advanced-only">حساسية اللمس: <span
+                  id="touchSensitivityValue">1.00x</span>
+                <input id="touchSensitivityRange" type="range" min="0.4" max="2.2" step="0.01" value="1" />
+              </label>
+              <label for="handednessSelect" class="advanced-only">تخطيط أزرار الهاتف
+                <select id="handednessSelect">
+                  <option value="right">يميني (الافتراضي)</option>
+                  <option value="left">أعسر</option>
+                </select>
+              </label>
+            </div>
+          </details>
         </div>
-        <div class="row advanced-only">
-          <button id="walkModeBtn" disabled>FPS / EVA</button>
-          <span id="walkStatus" class="audio-status">EVA: OFF</span>
-        </div>
-        <div class="row advanced-only">
-          <button id="surfaceTraverseBtn" disabled>تنقل كوكبي كامل</button>
-          <span id="surfaceTraverseStatus" class="audio-status">TRAVERSE: OFF</span>
-        </div>
-        <div class="row advanced-only">
-          <button id="skyLookBtn">النظر للسماء</button>
-          <span id="skyStatus" class="audio-status">SKY: READY</span>
-        </div>
-        <div class="row">
-          <button id="immersiveBtn">وضع الغمر VR</button>
+
+        <div class="mobile-section-group" data-mobile-section="tools">
           <span id="audioStatus" class="audio-status">الصوت غير مفعل</span>
-        </div>
-        <label for="surfaceAltitudeRange" class="advanced-only">ارتفاع السطح: <span
-            id="surfaceAltitudeValue">1.03xR</span>
-          <input id="surfaceAltitudeRange" type="range" min="1.005" max="2.4" step="0.01" value="1.03" />
-        </label>
-        <label for="landingRealismSelect" class="advanced-only">نمط الهبوط
-          <select id="landingRealismSelect">
-            <option value="assist">مساعد</option>
-            <option value="realistic" selected>واقعي</option>
-            <option value="hardcore">احترافي</option>
-          </select>
-        </label>
-        <span id="landingRealismTag" class="audio-status advanced-only">Landing Model: REALISTIC</span>
-        <label for="terrainDetailSelect" class="advanced-only">جودة التضاريس
-          <select id="terrainDetailSelect">
-            <option value="balanced" selected>Balanced</option>
-            <option value="ultra">Ultra Terrain</option>
-          </select>
-        </label>
-        <span id="terrainDetailTag" class="audio-status advanced-only">Terrain: BALANCED</span>
-        <label for="tempOffsetRange" class="advanced-only">تعديل الحرارة: <span id="tempOffsetValue">0°</span>
-          <input id="tempOffsetRange" type="range" min="-180" max="180" step="1" value="0" />
-        </label>
-        <label for="pressureRange" class="advanced-only">مضاعف الضغط: <span id="pressureValue">1.00x</span>
-          <input id="pressureRange" type="range" min="0.1" max="4" step="0.01" value="1" />
-        </label>
-        <label for="windRange" class="advanced-only">شدة الرياح: <span id="windValue">1.00x</span>
-          <input id="windRange" type="range" min="0" max="4" step="0.01" value="1" />
-        </label>
-        <div class="mini-actions advanced-only">
-          <button id="presetCalmBtn">هادئ</button>
-          <button id="presetStormBtn">عاصفة</button>
-          <button id="presetFreezeBtn">تجمد</button>
-          <button id="presetHeatBtn">حار</button>
-        </div>
-        <div class="audio-row advanced-only">
-          <label for="audioEnable" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-            <input type="checkbox" id="audioEnable" checked />
-            صوت الفضاء
+          <div class="audio-row advanced-only">
+            <label for="audioEnable" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="audioEnable" checked />
+              صوت الفضاء
+            </label>
+            <label for="audioVolume">مستوى الصوت: <span id="audioVolumeValue">45%</span>
+              <input id="audioVolume" type="range" min="0" max="1" step="0.01" value="0.45" />
+            </label>
+          </div>
+          <label for="audioMode">نمط الصوت
+            <select id="audioMode">
+              <option value="realism">Planetary Realism</option>
+              <option value="cinematic">Cinematic Drift</option>
+              <option value="nasa">NASA Data Blend</option>
+              <option value="deep">Deep Space</option>
+              <option value="orbital">Orbital Hum</option>
+            </select>
           </label>
-          <label for="audioVolume">مستوى الصوت: <span id="audioVolumeValue">45%</span>
-            <input id="audioVolume" type="range" min="0" max="1" step="0.01" value="0.45" />
-          </label>
-        </div>
-        <label for="audioMode">نمط الصوت
-          <select id="audioMode">
-            <option value="realism">Planetary Realism</option>
-            <option value="cinematic">Cinematic Drift</option>
-            <option value="nasa">NASA Data Blend</option>
-            <option value="deep">Deep Space</option>
-            <option value="orbital">Orbital Hum</option>
-          </select>
-        </label>
-        <label for="touchSensitivityRange" class="advanced-only">حساسية اللمس: <span
-            id="touchSensitivityValue">1.00x</span>
-          <input id="touchSensitivityRange" type="range" min="0.4" max="2.2" step="0.01" value="1" />
-        </label>
-        <label for="handednessSelect" class="advanced-only">تخطيط أزرار الهاتف
-          <select id="handednessSelect">
-            <option value="right">يميني (الافتراضي)</option>
-            <option value="left">أعسر</option>
-          </select>
-        </label>
-        <div id="missionTrackerCard" class="mission-tracker-card"></div>
-        <div class="row" style="margin-top:6px;">
-          <button id="photoModeBtn" type="button">📸 وضع التصوير الفلكي (K)</button>
-        </div>
-        <div class="explorer-info" id="explorerInfo">اختر جرمًا ثم اضغط "استكشاف الهدف" لتفعيل وضع الاستكشاف المناخي.
+          <div class="row" style="margin-top:6px;">
+            <button id="photoModeBtn" type="button">📸 وضع التصوير الفلكي (K)</button>
+          </div>
+          <details class="mobile-sub-details" open>
+            <summary class="mobile-sub-summary">سجل المهام العلمية</summary>
+            <div id="missionTrackerCard" class="mission-tracker-card"></div>
+          </details>
         </div>
       </div>
     </aside>
@@ -2321,6 +3193,28 @@
         • كمبيوتر الطيران: <b>T / P / R / N / F</b> | التصوير الفلكي: <b>K</b> | تنقل كوكبي: <b>G</b>
       </div>
     </main>
+    <nav id="mobileBottomNav" class="mobile-bottom-nav mobile-only" aria-label="أقسام المرصد" role="tablist">
+      <button id="mobileNavObservatoryBtn" class="mobile-nav-btn" type="button" data-mobile-nav="observatory" role="tab" aria-selected="false">
+        <span class="mnav-icon" aria-hidden="true">🔭</span>
+        <span class="mnav-label">المرصد</span>
+      </button>
+      <button id="mobileNavPlanetsBtn" class="mobile-nav-btn" type="button" data-mobile-nav="planets" role="tab" aria-selected="false">
+        <span class="mnav-icon" aria-hidden="true">🪐</span>
+        <span class="mnav-label">الكواكب</span>
+      </button>
+      <button id="mobileNavExplorationBtn" class="mobile-nav-btn" type="button" data-mobile-nav="exploration" role="tab" aria-selected="false">
+        <span class="mnav-icon" aria-hidden="true">🚀</span>
+        <span class="mnav-label">الاستكشاف</span>
+      </button>
+      <button id="mobileNavNavigationBtn" class="mobile-nav-btn" type="button" data-mobile-nav="navigation" role="tab" aria-selected="false">
+        <span class="mnav-icon" aria-hidden="true">🧭</span>
+        <span class="mnav-label">الملاحة</span>
+      </button>
+      <button id="mobileNavToolsBtn" class="mobile-nav-btn" type="button" data-mobile-nav="tools" role="tab" aria-selected="false">
+        <span class="mnav-icon" aria-hidden="true">🛠️</span>
+        <span class="mnav-label">الأدوات</span>
+      </button>
+    </nav>
   </section>
 
   <script type="importmap">

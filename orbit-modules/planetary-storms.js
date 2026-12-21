@@ -462,9 +462,19 @@ export function createPlanetaryStormEngine(scene) {
   /**
    * Updates storm rotation and random atmospheric lightning flashes.
    */
-  function update(dt = 0.016) {
+  const tmpStormWorld = new THREE.Vector3();
+
+  function update(dt = 0.016, opts = null) {
     lightningTimer += dt;
+    const camPos = opts?.cameraPos || null;
     activeStorms.forEach((storm) => {
+      const host = storm.group?.parent;
+      if (host && !host.visible) return;
+      if (camPos && host) {
+        host.getWorldPosition(tmpStormWorld);
+        const maxDistSq = opts?.maxDistSq ?? 16000;
+        if (camPos.distanceToSquared(tmpStormWorld) > maxDistSq) return;
+      }
       if (storm.mesh) {
         // Counter-clockwise anticyclonic rotation in southern hemisphere
         storm.mesh.rotation.z -= dt * storm.spinSpeed;
