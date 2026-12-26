@@ -140,10 +140,11 @@
 	            && window.Capacitor.isNativePlatform()
 	          )
 	        );
+	        const ua = navigator.userAgent || "";
+	        const isMobileOsUa = /Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(ua);
 	        const isTouchLike = (
-	          window.matchMedia?.("(pointer: coarse)")?.matches
-	          || ("ontouchstart" in window)
-	          || window.innerWidth <= 900
+	          !!window.matchMedia?.("(pointer: coarse)")?.matches
+	          || (("ontouchstart" in window) && isMobileOsUa)
 	        );
 	        if (!isTouchLike && !isNativeApp) return;
 	        link.href = "./orbit.html?profile=mobile";

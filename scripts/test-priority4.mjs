@@ -54,13 +54,14 @@ for (const mod of ["eva-character.js", "hud-controller.js", "ephemeris-jpl.js", 
 
 // 5. Static DOM control & module import integrity audit
 const html = fs.readFileSync("orbit.html", "utf8");
+const staticHtmlMarkup = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
 const orbitJs = fs.readFileSync("orbit.js", "utf8");
-const htmlIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+const htmlIds = new Set([...staticHtmlMarkup.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
 const jsGetIds = [...orbitJs.matchAll(/\$\("([^"]+)"\)/g)].map((m) => m[1]);
 const missingInHtml = jsGetIds.filter((id) => !htmlIds.has(id));
 assert.deepEqual(missingInHtml, [], `orbit.js references missing HTML IDs: ${missingInHtml.join(", ")}`);
 
-const interactiveIds = [...html.matchAll(/<(?:button|select|input|textarea)[^>]*\bid="([^"]+)"/g)].map((m) => m[1]);
+const interactiveIds = [...staticHtmlMarkup.matchAll(/<(?:button|select|input|textarea)[^>]*\bid="([^"]+)"/g)].map((m) => m[1]);
 const unreferencedControls = interactiveIds.filter((id) => !orbitJs.includes(id));
 assert.deepEqual(unreferencedControls, [], `Unreferenced interactive HTML controls: ${unreferencedControls.join(", ")}`);
 

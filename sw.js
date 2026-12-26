@@ -1,4 +1,4 @@
-const CACHE_NAME = "astronomydz-v132-mobile-ux-20261221";
+const CACHE_NAME = "astronomydz-v133-phase5-scheduler-20261227";
 
 const ASSETS = [
   "./",
@@ -10,6 +10,7 @@ const ASSETS = [
   "./orbit-modules/audio-signatures.js",
   "./orbit-modules/science-sources.js",
   "./orbit-modules/adaptive-quality.js",
+  "./orbit-modules/mobile-scheduler.js",
   "./orbit-modules/ephemeris-engine.js",
   "./orbit-modules/ephemeris-jpl.js",
   "./orbit-modules/time-system.js",

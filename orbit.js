@@ -101,8 +101,11 @@ import { INTERSTELLAR_DESTINATIONS } from "./orbit-modules/interstellar-data.js"
 import { createInterstellarEngine } from "./orbit-modules/interstellar-engine.js";
 import { createMissionTracker, composeAstronomyDzPhotoDataUrl } from "./orbit-modules/missions-photo.js";
 import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orbital-sandbox-extras.js";
+import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-modules/mobile-scheduler.js";
 
 (() => {
+  const startupBeginMs = performance.now();
+  let startupDurationMs = 0;
   const $ = (id) => document.getElementById(id);
   const ui = {
     viewportRoot: $("viewportRoot"),
@@ -308,7 +311,8 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     mobileNavExplorationBtn: $("mobileNavExplorationBtn"),
     mobileNavNavigationBtn: $("mobileNavNavigationBtn"),
     mobileNavToolsBtn: $("mobileNavToolsBtn"),
-    mobileNavPadsToggleBtn: $("mobileNavPadsToggleBtn")
+    mobileNavPadsToggleBtn: $("mobileNavPadsToggleBtn"),
+    devPerfPanel: $("devPerfPanel")
   };
 
   const spacecraftState = {
@@ -497,36 +501,28 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
   const queryParams = new URLSearchParams(window.location.search);
   const profileParam = queryParams.get("profile");
   const userAgent = navigator.userAgent || "";
-  const isTouchLikeDevice = (
-    !!coarsePointerQuery?.matches
-    || (("ontouchstart" in window) && /Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(userAgent))
-  );
-  const isGalaxyF13 = /SM-E135/i.test(userAgent) || /Galaxy\s*F13/i.test(userAgent);
-  const forceSafeMobileProfile = (
-    queryParams.get("safe") === "1"
-    || queryParams.get("safe") === "true"
-    || profileParam === "safe"
-  );
-  const forceMobileProfile = (
-    profileParam === "mobile"
-    || profileParam === "phone"
-    || profileParam === "lite"
-    || queryParams.get("mobile") === "1"
-  );
-  const mobileLiteMode = forceMobileProfile || isNativeApp || isTouchLikeDevice;
-  const mobileCpuCores = Math.max(1, Number(navigator.hardwareConcurrency || 4));
-  const mobileMemoryGb = Number(navigator.deviceMemory || 0);
+  const hardwareProfile = detectMobileDeviceProfile({
+    userAgent,
+    search: window.location.search,
+    coarsePointer: !!coarsePointerQuery?.matches,
+    hasTouchStart: "ontouchstart" in window,
+    isNativeApp,
+    hardwareConcurrency: navigator.hardwareConcurrency || 4,
+    deviceMemory: navigator.deviceMemory || 0,
+    screenWidth: window.screen?.width || 0,
+    screenHeight: window.screen?.height || 0,
+    devicePixelRatio: window.devicePixelRatio || 1
+  });
+  const isTouchLikeDevice = hardwareProfile.isTouchLikeDevice;
+  const forceSafeMobileProfile = hardwareProfile.forceSafeMobileProfile;
+  const forceMobileProfile = hardwareProfile.forceMobileProfile;
+  const mobileLiteMode = hardwareProfile.mobileLiteMode;
+  const mobileCpuCores = hardwareProfile.cpuCores;
+  const mobileMemoryGb = hardwareProfile.ramGb;
   const isUnknownRamAndroidPhone = mobileLiteMode && mobileMemoryGb === 0 && !/iPhone|iPad|Macintosh/i.test(userAgent);
-  const alreadyLikelyLowEndMobile = mobileLiteMode && (
-    (mobileMemoryGb > 0 && mobileMemoryGb <= 4)
-    || isUnknownRamAndroidPhone
-    || mobileCpuCores <= 6
-    || isGalaxyF13
-    || forceSafeMobileProfile
-  );
+  const alreadyLikelyLowEndMobile = mobileLiteMode && hardwareProfile.lowEndMobile;
   let hasWebGLSupport = true;
   let detectedGpuRenderer = "";
-  // Avoid allocating and immediately discarding a second WebGL context on desktop or already-classified mobile hardware.
   if (mobileLiteMode && !alreadyLikelyLowEndMobile) {
     const glProbe = document.createElement("canvas");
     const glProbeCtx = glProbe.getContext("webgl2", { antialias: false, powerPreference: "low-power" })
@@ -543,21 +539,14 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     }
   }
   const isBudgetMobileGpu = /Mali-G5[0-7]|Mali-T\d+|Mali-4|Adreno\s*\(TM\)\s*[3456]0[0-9]|PowerVR/i.test(detectedGpuRenderer);
-  const lowEndMobile = (
-    mobileLiteMode
-    && (
-      alreadyLikelyLowEndMobile
-      || isBudgetMobileGpu
-    )
-  );
-  const ultraLowEndMobile = (
-    lowEndMobile
-    && (
-      (mobileMemoryGb > 0 && mobileMemoryGb <= 3)
-      || mobileCpuCores <= 4
-      || forceSafeMobileProfile
-    )
-  );
+  const isGalaxyF13 = hardwareProfile.isGalaxyF13 || (isBudgetMobileGpu && mobileMemoryGb <= 4);
+  const lowEndMobile = hardwareProfile.lowEndMobile || (mobileLiteMode && isBudgetMobileGpu);
+  const ultraLowEndMobile = hardwareProfile.ultraLowEndMobile;
+  const targetMobileFps = hardwareProfile.targetFps || ((lowEndMobile || isGalaxyF13 || forceSafeMobileProfile) ? 30 : 0);
+  const frameScheduler = createMobileFrameScheduler({
+    targetFps: mobileLiteMode ? targetMobileFps : 0,
+    maxDtSec: 0.25
+  });
   const immersiveRestrictedMobile = lowEndMobile;
   const PERF = mobileLiteMode
     ? {
@@ -589,7 +578,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
         targetLodBoost: ultraLowEndMobile ? 18 : 26,
         targetLodCapBalanced: ultraLowEndMobile ? 132 : (lowEndMobile ? 156 : 192),
         targetLodCapUltra: ultraLowEndMobile ? 176 : (lowEndMobile ? 208 : 242),
-        heavyUpdateDivider: ultraLowEndMobile || isGalaxyF13 ? 4 : (lowEndMobile ? 3 : 2),
+        heavyUpdateDivider: targetMobileFps === 30 ? 2 : (ultraLowEndMobile || isGalaxyF13 ? 4 : (lowEndMobile ? 3 : 2)),
         antialias: false,
         powerPreference: "low-power"
       }
@@ -1201,6 +1190,15 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
   renderer.shadowMap.enabled = !mobileLiteMode;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, getPixelRatioCap(appSettings.quality)));
+  if (!detectedGpuRenderer) {
+    try {
+      const glCtx = renderer.getContext();
+      const dbg = glCtx?.getExtension("WEBGL_debug_renderer_info");
+      if (dbg) detectedGpuRenderer = String(glCtx.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "");
+    } catch {
+      detectedGpuRenderer = "";
+    }
+  }
 
   const scene = new THREE.Scene();
   
@@ -4830,19 +4828,28 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
 
   const onVisibilityChange = () => {
     runtimeState.pageHidden = document.visibilityState === "hidden";
-    if (runtimeState.pageHidden) onWindowBlur();
+    if (runtimeState.pageHidden) {
+      onWindowBlur();
+      frameScheduler.suspend();
+    } else if (!runtimeState.contextLost) {
+      lastT = performance.now();
+      frameScheduler.resume(lastT);
+    }
   };
 
   const onWebGlContextLost = (event) => {
     event?.preventDefault?.();
     runtimeState.contextLost = true;
     onWindowBlur();
+    frameScheduler.suspend();
     setValidationStatus("WEBGL: CONTEXT LOST", true);
   };
 
   const onWebGlContextRestored = () => {
     runtimeState.contextLost = false;
     setValidationStatus("WEBGL: RESTORING", true);
+    lastT = performance.now();
+    frameScheduler.resume(lastT);
     window.setTimeout(() => window.location.reload(), 120);
   };
 
@@ -7227,6 +7234,52 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     groups.asteroids.add(asteroidPoints);
   }
 
+  let cometsBuilt = false;
+  function ensureCometsBuilt() {
+    if (cometsBuilt) return;
+    cometsBuilt = true;
+    comets.forEach((c) => {
+      const cometGeo = new THREE.SphereGeometry(c.r, mobileLiteMode ? 14 : 20, mobileLiteMode ? 14 : 20);
+      applyIrregularBodyGeometry(cometGeo, c.id);
+      const mesh = new THREE.Mesh(
+        cometGeo,
+        new THREE.MeshStandardMaterial({ color: c.color, roughness: 0.94, metalness: 0 })
+      );
+      mesh.userData.entity = { id: c.id, name: c.name, type: "مذنب" };
+      groups.comets.add(mesh);
+      clickable.push(mesh);
+      entityMap.set(c.id, mesh.userData.entity);
+      c.mesh = mesh;
+      const tailGeometry = new THREE.BufferGeometry();
+      tailGeometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3));
+      c.tail = new THREE.Line(
+        tailGeometry,
+        new THREE.LineBasicMaterial({ color: 0xdcefff, transparent: true, opacity: 0.74 })
+      );
+      groups.comets.add(c.tail);
+      c.label = makeLabel(c.name, [8.6, 2.1, 1]);
+      groups.comets.add(c.label);
+      groups.orbits.add(makeOrbitLine(c, 0xa8ddff, 0.26));
+    });
+  }
+
+  let progressiveSceneComplete = false;
+  async function runProgressiveSceneStages() {
+    if (progressiveSceneComplete) return;
+    await nextFrameYield();
+    if (!cometsBuilt) {
+      ensureCometsBuilt();
+      await nextFrameYield();
+    }
+    if (!stormEngine) {
+      stormEngine = createPlanetaryStormEngine(scene);
+      stormEngine.attachStormsToBodies(bodyMap);
+      await nextFrameYield();
+    }
+    moonPhenomenaEngine?.attachMoonEffects?.(moonMap);
+    progressiveSceneComplete = true;
+  }
+
   function buildScene() {
     if (!surfaceSky) surfaceSky = new SurfaceSkyEngine(scene, camera, renderer);
     if (!surfaceDetails) {
@@ -7476,39 +7529,19 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
       });
     });
 
-    comets.forEach((c) => {
-      const cometGeo = new THREE.SphereGeometry(c.r, mobileLiteMode ? 14 : 20, mobileLiteMode ? 14 : 20);
-      applyIrregularBodyGeometry(cometGeo, c.id);
-      const mesh = new THREE.Mesh(
-        cometGeo,
-        new THREE.MeshStandardMaterial({ color: c.color, roughness: 0.94, metalness: 0 })
-      );
-      mesh.userData.entity = { id: c.id, name: c.name, type: "مذنب" };
-      groups.comets.add(mesh);
-      clickable.push(mesh);
-      entityMap.set(c.id, mesh.userData.entity);
-      c.mesh = mesh;
-      const tailGeometry = new THREE.BufferGeometry();
-      tailGeometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3));
-      c.tail = new THREE.Line(
-        tailGeometry,
-        new THREE.LineBasicMaterial({ color: 0xdcefff, transparent: true, opacity: 0.74 })
-      );
-      groups.comets.add(c.tail);
-      c.label = makeLabel(c.name, [8.6, 2.1, 1]);
-      groups.comets.add(c.label);
-      groups.orbits.add(makeOrbitLine(c, 0xa8ddff, 0.26));
-    });
-
     buildStarfield();
     if (!mobileLiteMode || settings.showDust || settings.showAsteroids) {
       buildDustAndAsteroids();
     }
-    if (!stormEngine) {
-      stormEngine = createPlanetaryStormEngine(scene);
-      stormEngine.attachStormsToBodies(bodyMap);
+    if (!mobileLiteMode) {
+      ensureCometsBuilt();
+      if (!stormEngine) {
+        stormEngine = createPlanetaryStormEngine(scene);
+        stormEngine.attachStormsToBodies(bodyMap);
+      }
+      moonPhenomenaEngine.attachMoonEffects(moonMap);
+      progressiveSceneComplete = true;
     }
-    moonPhenomenaEngine.attachMoonEffects(moonMap);
     return { textureQueue };
   }
 
@@ -7707,6 +7740,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     );
     const shouldUpdateComets = settings.showComets && !surface.active;
     comets.forEach((c) => {
+      if (!c.mesh) return;
       const forceUpdate = cometFocusId === c.id;
       if (!forceUpdate && !shouldUpdateComets) {
         if (c.tail) c.tail.visible = false;
@@ -7952,7 +7986,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
       const comet = comets.find((c) => c.id === followId);
       if (body) target = getMeshWorldPosition(body.mesh, tmpPosA);
       else if (moon) target = getMeshWorldPosition(moon.mesh, tmpPosA);
-      else if (comet) target = getMeshWorldPosition(comet.mesh, tmpPosA);
+      else if (comet?.mesh) target = getMeshWorldPosition(comet.mesh, tmpPosA);
     }
     if (!surface.active && !eva.active && target) {
       if (followLastId === followId) {
@@ -8079,6 +8113,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
       entry.label.material.opacity = labelOpacity;
     });
     comets.forEach((c) => {
+      if (!c.mesh || !c.label) return;
       const d = camera.position.distanceTo(getMeshWorldPosition(c.mesh, tmpPosA));
       const s = Math.max(6, Math.min(13, d * 0.035));
       c.label.scale.set(s, s * 0.24, 1);
@@ -9457,6 +9492,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
 
     const handleFocusChange = (nextId) => {
       explorerTargetId = nextId || "sun";
+      if (cometDefById.has(explorerTargetId)) ensureCometsBuilt();
       setFocusValue(explorerTargetId);
       if (surface.active) {
         if (isWorldVisitable(explorerTargetId)) enterSurfaceMode(explorerTargetId);
@@ -9485,6 +9521,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
       beginExploreFlight(id);
     });
     const followTarget = (id) => {
+      if (cometDefById.has(id)) ensureCometsBuilt();
       if (!getEntityById(id)) return;
       if (flight.active) cancelInterplanetaryTravel();
       if (surface.active) exitSurfaceMode();
@@ -10159,14 +10196,74 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     return skyVecPool[index];
   };
 
-  function tick(now) {
-    if (runtimeState.contextLost || runtimeState.pageHidden) {
-      lastT = now;
-      requestAnimationFrame(tick);
+  let devPerfHudEnabled = (
+    queryParams.get("perf") === "1"
+    || queryParams.get("debugPerf") === "1"
+    || (() => {
+      try {
+        return localStorage.getItem("astronomy_dz_perf_hud") === "1";
+      } catch {
+        return false;
+      }
+    })()
+  );
+  let lastDevPerfDrawMs = 0;
+  let cachedSceneObjCount = 0;
+  let lastSceneCountMs = 0;
+
+  const updateDevPerfPanel = (now, step) => {
+    const panel = worldUi.devPerfPanel;
+    if (!panel) return;
+    if (!devPerfHudEnabled) {
+      if (!panel.hidden) panel.hidden = true;
       return;
     }
+    if (panel.hidden) panel.hidden = false;
+    if (now - lastDevPerfDrawMs < 450) return;
+    lastDevPerfDrawMs = now;
+    if (now - lastSceneCountMs > 2000 || cachedSceneObjCount === 0) {
+      lastSceneCountMs = now;
+      let count = 0;
+      scene.traverse(() => {
+        count += 1;
+      });
+      cachedSceneObjCount = count;
+    }
+    const sched = frameScheduler.getStats();
+    const curFps = step ? step.instantFps : fps;
+    const avgFps = step ? step.avgFps : fps;
+    const ftMs = step ? step.frameTimeMs : (1000 / Math.max(1, curFps));
+    const mem = performance?.memory;
+    const memLine = mem && Number.isFinite(mem.usedJSHeapSize)
+      ? `${(mem.usedJSHeapSize / 1048576).toFixed(1)} / ${(mem.totalJSHeapSize / 1048576).toFixed(0)} MB`
+      : "N/A";
+    const safeTag = mobilePerfGuard.emergency ? " [SAFE]" : "";
+    const targetTag = sched.targetFps > 0 ? `${sched.targetFps} FPS` : "Uncapped";
+    panel.textContent =
+      `[DEV PERF]\n` +
+      `FPS: ${curFps.toFixed(1)} (avg ${avgFps.toFixed(1)} / ${targetTag})\n` +
+      `Frame: ${ftMs.toFixed(1)} ms | Calls: ${renderer.info?.render?.calls ?? "--"}\n` +
+      `Tier: ${adaptiveQuality.tier}${safeTag} | DPR: ${renderer.getPixelRatio().toFixed(2)}\n` +
+      `Canvas: ${ui.canvas.width}x${ui.canvas.height} | Objs: ${cachedSceneObjCount}\n` +
+      `Startup: ${startupDurationMs} ms | Mem: ${memLine}`;
+  };
+
+  window.__ADZ_TOGGLE_PERF_HUD = (next) => {
+    devPerfHudEnabled = typeof next === "boolean" ? next : !devPerfHudEnabled;
+    if (worldUi.devPerfPanel) worldUi.devPerfPanel.hidden = !devPerfHudEnabled;
+    return devPerfHudEnabled;
+  };
+
+  function tick(now, step = null) {
+    if (runtimeState.contextLost || runtimeState.pageHidden) {
+      lastT = now;
+      return;
+    }
+    if (startupDurationMs === 0) {
+      startupDurationMs = Math.max(1, Math.round(performance.now() - startupBeginMs));
+    }
     perfFrameCounter += 1;
-    const dt = Math.min((now - lastT) / 1000, 0.1);
+    const dt = step ? step.dtSim : Math.min((now - lastT) / 1000, 0.25);
     const runHeavyUpdate = PERF.heavyUpdateDivider <= 1 || (perfFrameCounter % PERF.heavyUpdateDivider === 0);
     const heavyDt = dt * PERF.heavyUpdateDivider;
     if (weatherEngine && weatherEngine.isActive) {
@@ -10186,12 +10283,16 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
       }
     }
     lastT = now;
-    fpsFrames += 1;
-    fpsTime += dt;
-    if (fpsTime > 0.4) {
-      fps = fpsFrames / fpsTime;
-      fpsFrames = 0;
-      fpsTime = 0;
+    if (step) {
+      fps = step.avgFps || step.instantFps;
+    } else {
+      fpsFrames += 1;
+      fpsTime += dt;
+      if (fpsTime > 0.4) {
+        fps = fpsFrames / fpsTime;
+        fpsFrames = 0;
+        fpsTime = 0;
+      }
     }
 
     if (running) simClock.advanceDays(dt * timeDirection * (surface.active ? 0.015 : 9) * speed);
@@ -10582,7 +10683,7 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
     }
     interstellarEngine.update(dt);
     renderSingleFrameSync(dt);
-    requestAnimationFrame(tick);
+    updateDevPerfPanel(now, step);
   }
 
   function renderSingleFrameSync(dt = 0.016) {
@@ -10659,13 +10760,16 @@ import { createOrbitalSandboxExtras, HISTORIC_PROBES } from "./orbit-modules/orb
       setTimeout(() => loadingEl.remove(), 220);
     }
 
-    requestAnimationFrame((t) => {
-      lastT = t;
-      tick(t);
-      if (!lowEndMobile && !ultraLowEndMobile) {
+    frameScheduler.start((now, step) => tick(now, step));
+    requestAnimationFrame(() => {
+      if (mobileLiteMode) {
+        runProgressiveSceneStages().then(() => {
+          hydrateSceneTexturesProgressive(sceneBoot?.textureQueue || [], urlTarget || "earth");
+        });
+      } else {
         setTimeout(() => createSpaceEnvironmentReflection(THREE, renderer, scene), 120);
+        hydrateSceneTexturesProgressive(sceneBoot?.textureQueue || [], urlTarget || "earth");
       }
-      hydrateSceneTexturesProgressive(sceneBoot?.textureQueue || [], urlTarget || "earth");
     });
   }
 
