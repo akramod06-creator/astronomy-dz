@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>استوديو المهمات والتلسكوب وغرفة الفضاء | Astronomy DZ</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="./assets/logo.png">
+  <link rel="apple-touch-icon" href="./assets/logo.png">
+  <link rel="stylesheet" href="./identity-theme.css">
+  <style>
+    * { box-sizing: border-box; }
+    body.dz-identity-body.dz-mission-studio-body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: "Cairo", "Segoe UI", Tahoma, sans-serif;
+      color: #eaf3ff;
+      background-color: #02050c !important;
+      background-image:
+        linear-gradient(166deg, rgba(4, 9, 20, 0.66), rgba(2, 5, 12, 0.84) 68%),
+        url("./assets/images/mission-studio-bg.jpg") !important;
+      background-size: cover !important;
+      background-position: center center !important;
+      background-attachment: fixed !important;
+    }
+    .studio-shell {
+      width: min(1240px, 100%);
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+    }
+    .studio-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(212, 175, 55, 0.34);
+      background: rgba(7, 15, 32, 0.88);
+    }
+    .studio-header h1 {
+      margin: 0;
+      font-size: clamp(19px, 2.6vw, 25px);
+      color: #f6d58e;
+    }
+    .studio-header p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: #b8d3f2;
+    }
+    .studio-nav-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn-link, button {
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(130, 185, 255, 0.34);
+      background: rgba(15, 32, 62, 0.82);
+      color: #ecf5ff;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    button.primary {
+      background: linear-gradient(135deg, #1b6ef3, #0ca678);
+      border-color: rgba(125, 232, 255, 0.65);
+    }
+    .studio-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .studio-tab.active {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.24), rgba(28, 88, 168, 0.56));
+      border-color: rgba(243, 198, 105, 0.8);
+      color: #fff3cf;
+    }
+    .pane[hidden] { display: none; }
+    .pane-grid {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    .card {
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      background: rgba(7, 14, 29, 0.9);
+      display: grid;
+      gap: 10px;
+    }
+    label {
+      display: grid;
+      gap: 4px;
+      font-size: 12.5px;
+      color: #cfe3fb;
+    }
+    input[type="range"], select {
+      width: 100%;
+      min-height: 36px;
+      accent-color: #f3c669;
+    }
+    select {
+      background: rgba(8, 18, 38, 0.95);
+      color: #eef6ff;
+      border: 1px solid rgba(130, 185, 255, 0.34);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font: inherit;
+    }
+    canvas.stage {
+      width: 100%;
+      height: clamp(320px, 52vh, 500px);
+      display: block;
+      border-radius: 16px;
+      border: 1px solid rgba(130, 185, 255, 0.28);
+      background: #030712;
+    }
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+    }
+    .metric-box {
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      background: rgba(11, 22, 44, 0.78);
+    }
+    .metric-box small { display: block; color: #9fc0e6; font-size: 11px; }
+    .metric-box strong { font-size: 14px; color: #fff; }
+    .ops-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .status-banner {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(99, 230, 216, 0.35);
+      background: rgba(9, 27, 45, 0.75);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    @media (max-width: 860px) {
+      .pane-grid { grid-template-columns: 1fr; }
+      .studio-tabs { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="dz-identity-body dz-mission-studio-body">
+  <div class="studio-shell">
+    <header class="studio-header">
+      <div>
+        <h1>🚀 استوديو المهمات، التلسكوب، وغرفة الفضاء الحي</h1>
+        <p>صمّم مداراً انتقالياً، جرّب عدسة التلسكوب تحت التلوث الضوئي، وتابع أسطول الفضاء والطقس الشمسي لحظياً.</p>
+      </div>
+      <div class="studio-nav-actions">
+        <span id="studioPassportPill" style="padding:6px 10px;border-radius:999px;border:1px solid rgba(212,175,55,0.35);font-size:12px;">🔭 0 XP</span>
+        <a class="btn-link" href="./arab-navigation.html">🧭 الملاحة والمسارات</a>
+        <a class="btn-link" href="./index.html">🏠 الرئيسية</a>
+        <div class="dz-crest-badge" style="padding:4px 9px;">
+          <img class="dz-crest-avatar" src="./assets/images/astro-dz-identity.jpg" alt="Astronomy DZ Crest" style="width:26px;height:26px;" />
+          <span class="dz-crest-wordmark" style="font-size:11px;">ASTRONOMY DZ</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="studio-tabs" role="tablist">
+      <button type="button" class="studio-tab active" data-pane="missionPane">🛰️ مصمم المهمات المدارية</button>
+      <button type="button" class="studio-tab" data-pane="telescopePane">🔭 استوديو عدسة التلسكوب</button>
+      <button type="button" class="studio-tab" data-pane="opsPane">📡 غرفة عمليات الفضاء الحي</button>
+    </div>
+
+    <!-- PANE 1: Orbital Mission Designer -->
+    <section id="missionPane" class="pane">
+      <div class="pane-grid">
+        <div class="card">
+          <label>الوجهة الفضائية (من مدار الأرض):
+            <select id="missionTargetSelect">
+              <option value="moon">🌕 القمر (مدار قريب ~384,400 كم)</option>
+              <option value="mercury">🪨 عطارد (0.39 AU)</option>
+              <option value="venus">🟡 الزهرة (0.72 AU)</option>
+              <option value="mars" selected>🔴 المريخ (1.52 AU)</option>
+              <option value="jupiter">🟠 المشتري (5.20 AU)</option>
+              <option value="saturn">🪐 زحل (9.54 AU)</option>
+            </select>
+          </label>
+          <label>زاوية نافذة الإطلاق (Phase Angle): <b id="phaseAngleVal">44°</b>
+            <input id="phaseAngleSlider" type="range" min="-180" max="180" step="1" value="44">
+          </label>
+          <label>دفعة الحقن المداري (Δv Boost): <b id="deltaVVal">1.00x</b>
+            <input id="deltaVSlider" type="range" min="0.55" max="1.65" step="0.02" value="1.00">
+          </label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="launchMissionBtn" type="button" class="primary">🚀 أطلق المركبة</button>
+            <button id="idealWindowBtn" type="button">📐 نافذة هوهمان المثالية</button>
+          </div>
+          <div id="missionResultBox" class="status-banner">اضبط زاوية الإطلاق وΔv ثم أطلق المركبة للالتقاء بالهدف!</div>
+        </div>
+        <div style="display:grid;gap:10px;">
+          <canvas id="missionCanvas" class="stage"></canvas>
+          <div class="metrics-row">
+            <div class="metric-box"><small>Δv الإقلاع المطلوبة (هوهمان)</small><strong id="mReqDv">--</strong></div>
+            <div class="metric-box"><small>Δv المُدخلة من مركبتك</small><strong id="mUserDv">--</strong></div>
+            <div class="metric-box"><small>زمن الرحلة الانتقالية</small><strong id="mTransferDays">--</strong></div>
+            <div class="metric-box"><small>الزاوية المثالية للكوكب</small><strong id="mIdealPhase">--</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANE 2: Virtual Eyepiece & Astrophotography Studio -->
+    <section id="telescopePane" class="pane" hidden>
+      <div class="pane-grid">
+        <div class="card">
+          <label>الجرم المرصود:
+            <select id="scopeTargetSelect">
+              <option value="saturn">🪐 زحل وحلقاته</option>
+              <option value="jupiter">🟠 المشتري وأقماره الغاليلية</option>
+              <option value="mars">🔴 المريخ (القلنسوة القطبية)</option>
+              <option value="moon">🌕 فوهات القمر</option>
+              <option value="m31">🌌 مجرة المرأة المسلسلة (M31)</option>
+              <option value="m42">✨ سديم الجبار (M42)</option>
+            </select>
+          </label>
+          <label>قطر المرآة / العدسة (Aperture): <b id="apVal">130 مم</b>
+            <input id="apSlider" type="range" min="50" max="350" step="10" value="130">
+          </label>
+          <label>البعد البؤري للتلسكوب: <b id="flScopeVal">900 مم</b>
+            <input id="flScopeSlider" type="range" min="350" max="2400" step="50" value="900">
+          </label>
+          <label>العدسة العينية (Eyepiece): <b id="epVal">10 مم</b>
+            <input id="epSlider" type="range" min="4" max="32" step="1" value="10">
+          </label>
+          <label>التلوث الضوئي (مقياس بورتل Bortle): <b id="bortleVal">5 (ضواحي)</b>
+            <input id="bortleSlider" type="range" min="1" max="9" step="1" value="5">
+          </label>
+          <div id="scopeTipBox" class="status-banner">غيّر البعد البؤري والعدسة العينية لترى التكبير والتفاصيل كما تظهر فعلياً في العين!</div>
+        </div>
+        <div style="display:grid;gap:10px;">
+          <canvas id="telescopeCanvas" class="stage"></canvas>
+          <div class="metrics-row">
+            <div class="metric-box"><small>التكبير الفعلي</small><strong id="scMag">--</strong></div>
+            <div class="metric-box"><small>حد التكبير العملي (2×D)</small><strong id="scMaxMag">--</strong></div>
+            <div class="metric-box"><small>حد التمييز الزاوي (رايلي)</small><strong id="scRes">--</strong></div>
+            <div class="metric-box"><small>البؤبؤ الخارجي (Exit Pupil)</small><strong id="scPupil">--</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANE 3: Live Space Operations & Deep-Space Fleet -->
+    <section id="opsPane" class="pane" hidden>
+      <div class="ops-grid" id="opsCardsGrid">
+        <div class="card">
+          <h3>🛰️ محطة الفضاء الدولية (ISS)</h3>
+          <div id="opsIssDetail">جاري جلب الإحداثيات الحية...</div>
+        </div>
+        <div class="card">
+          <h3>☀️ طقس الفضاء الحي (NOAA)</h3>
+          <div id="opsKpDetail">جاري فحص مؤشر Kp والرياح الشمسية...</div>
+        </div>
+        <div class="card">
+          <h3>☄️ الكويكبات المقتربة (JPL CNEOS)</h3>
+          <div id="opsNeoDetail">جاري فحص الكويكبات...</div>
+        </div>
+        <div class="card">
+          <h3>🔭 تلسكوب جيمس ويب (JWST @ L2)</h3>
+          <div>الموقع: نقطة لاغرانج L2 (~1.5 مليون كم خلف الأرض) • زمن إشارة الضوء: ~5 ثوانٍ • الرصد: الأشعة تحت الحمراء للمجرات الأولى والأغلفة الكوكبية.</div>
+        </div>
+        <div class="card">
+          <h3>🛸 فوييجر 1 (Voyager 1 — الفضاء البينجمي)</h3>
+          <div id="opsVoyagerDetail">المسافة: ~166 وحدة فلكية (~24.8 مليار كم) • زمن ذهاب الإشارة وحدها: ~23 ساعة ضوئية!</div>
+        </div>
+        <div class="card">
+          <h3>🤖 مركبة برسيفيرانس (المريخ — فوهة جيزيرو)</h3>
+          <div>الإحداثيات: 18.38°N, 77.58°E • الجاذبية: 0.38g • المهمة: البحث عن آثار حياة ميكروبية قديمة وجمع عينات الصخور. <a href="./orbit.html?focus=mars" style="color:#7ff0c4;">زُر فوهة جيزيرو في 3D ↗</a></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="./shared/device-capability.js"></script>
+  <script src="./app-settings.js"></script>
+  <script src="./shared/i18n.js"></script>
+  <script src="./shared/explorer-passport.js"></script>
+  <script src="./shared/live-telemetry.js"></script>
+  <script src="./mission-studio.js"></script>
+  <script>try{window.ADZPassport?.recordModuleVisit("mission-studio");}catch{}</script>
+  <script src="./pwa-register.js"></script>
+</body>
+</html>

@@ -294,6 +294,7 @@
   function completeMission(id) {
     if (state.done.has(id)) return;
     state.done.add(id);
+    try { window.ADZPassport?.recordMission?.(`quran:${id}`, 20); } catch { /* ignore */ }
     safeSaveMastery();
     syncMasteryUI();
   }

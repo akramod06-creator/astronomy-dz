@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>الملاحة العربية بالنجوم والمسارات التعليمية | Astronomy DZ</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="./assets/logo.png">
+  <link rel="apple-touch-icon" href="./assets/logo.png">
+  <link rel="stylesheet" href="./identity-theme.css">
+  <style>
+    * { box-sizing: border-box; }
+    body.dz-identity-body.dz-arab-nav-body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: "Cairo", "Segoe UI", Tahoma, sans-serif;
+      color: #eaf3ff;
+      background-color: #02050c !important;
+      background-image:
+        linear-gradient(166deg, rgba(4, 9, 20, 0.62), rgba(2, 5, 12, 0.80) 68%),
+        url("./assets/images/arab-navigation-bg.jpg") !important;
+      background-size: cover !important;
+      background-position: center center !important;
+      background-attachment: fixed !important;
+    }
+    .nav-shell {
+      width: min(1200px, 100%);
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(212, 175, 55, 0.34);
+      background: rgba(7, 15, 32, 0.88);
+    }
+    .top-bar h1 { margin: 0; font-size: clamp(19px, 2.5vw, 24px); color: #f6d58e; }
+    .top-bar p { margin: 4px 0 0; font-size: 13px; color: #b8d3f2; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(130, 185, 255, 0.34);
+      background: rgba(15, 32, 62, 0.82);
+      color: #ecf5ff;
+      text-decoration: none;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn.primary { background: linear-gradient(135deg, #1b6ef3, #0ca678); border-color: rgba(125,232,255,0.7); }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+      align-items: start;
+    }
+    .card {
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      background: rgba(7, 14, 29, 0.9);
+      display: grid;
+      gap: 10px;
+    }
+    canvas#desertSkyCanvas {
+      width: 100%;
+      height: clamp(300px, 46vh, 430px);
+      display: block;
+      border-radius: 14px;
+      border: 1px solid rgba(130, 185, 255, 0.28);
+      background: #020612;
+      touch-action: pan-y;
+    }
+    .track-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px;
+    }
+    .track-card {
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(130, 185, 255, 0.25);
+      background: rgba(10, 20, 42, 0.82);
+      display: grid;
+      gap: 6px;
+    }
+    .bar-bg { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #f3c669); width: 0%; }
+    input[type="range"] { width: 100%; min-height: 36px; accent-color: #f3c669; }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body class="dz-identity-body dz-arab-nav-body">
+  <div class="nav-shell">
+    <header class="top-bar">
+      <div>
+        <h1>🧭 الملاحة العربية بالنجوم والأنواء والمسارات التعليمية</h1>
+        <p>تحديد الشمال الحقيقي والقبلة عبر نجوم التراث العربي بدون GPS، ومتابعة مسارك التعليمي الشامل عبر المنصة.</p>
+      </div>
+      <div class="actions">
+        <a class="btn" href="./mission-studio.html">🚀 استوديو المهمات</a>
+        <a class="btn" href="./index.html">🏠 الرئيسية</a>
+        <div class="dz-crest-badge" style="padding:4px 9px;">
+          <img class="dz-crest-avatar" src="./assets/images/astro-dz-identity.jpg" alt="Astronomy DZ Crest" style="width:26px;height:26px;" />
+          <span class="dz-crest-wordmark" style="font-size:11px;">ASTRONOMY DZ</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2 style="margin:0;font-size:17px;color:#f3c669;">✨ تحدي الملاحة الصحراوية بدون بوصلة</h2>
+        <p style="margin:0;font-size:12.5px;color:#c3daf6;">تائه في الصحراء ليلاً؟ أدر السماء حتى تضع سهم الرصد على <b>نجم القطب (الجدي — Polaris)</b> الذي يشير للشمال، مستعيناً بنجمي «الدليلين» (ظهر الدب الأكبر والمراق في بنات نعش)!</p>
+        <canvas id="desertSkyCanvas"></canvas>
+        <label>دوران السماء (السمت): <b id="compassDegLabel">180°</b>
+          <input id="compassSlider" type="range" min="0" max="359" value="180">
+        </label>
+        <div class="actions">
+          <button id="lockNorthBtn" type="button" class="primary">📌 ثبّت اتجاه الشمال المختار</button>
+          <button id="findQiblaHintBtn" type="button" class="btn">🕌 احسب اتجاه القبلة من الشمال (الجزائر ~105°)</button>
+        </div>
+        <div id="navFeedback" style="font-size:13px;padding:8px 10px;border-radius:10px;background:rgba(12,26,50,0.85);border:1px solid rgba(99,230,216,0.28);">أدر السماء ليتمركز سهم الرصد الذهبي على نجم القطب.</div>
+      </section>
+
+      <section class="card">
+        <h2 style="margin:0;font-size:17px;color:#f3c669;">🌙 منازل القمر والأنواء العربية</h2>
+        <p style="margin:0;font-size:12.5px;color:#c3daf6;">استخدم العرب القدماء 28 منزلاً قمرياً ونجوم الأنواء لمعرفة الفصول والمواسم الزراعية وأوقات الإبحار.</p>
+        <label>اختر المنزلة: <b id="mansionNameLabel">1. الشرطان</b>
+          <input id="mansionSlider" type="range" min="0" max="27" value="0">
+        </label>
+        <div id="mansionCard" style="padding:12px;border-radius:12px;background:rgba(12,24,48,0.84);border:1px solid rgba(212,175,55,0.28);line-height:1.7;font-size:13px;"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+        <h2 style="margin:0;font-size:18px;color:#f3c669;">🎓 مساراتك التعليمية الشاملة (Explorer Passport)</h2>
+        <span id="passportOverallBadge" style="font-size:13px;color:#9cf3d6;font-weight:700;">--</span>
+      </div>
+      <div id="tracksGrid" class="track-list"></div>
+    </section>
+  </div>
+
+  <script src="./shared/device-capability.js"></script>
+  <script src="./app-settings.js"></script>
+  <script src="./shared/i18n.js"></script>
+  <script src="./shared/astronomy-core.js"></script>
+  <script src="./shared/explorer-passport.js"></script>
+  <script src="./arab-navigation.js"></script>
+  <script>try{window.ADZPassport?.recordModuleVisit("arab-navigation");}catch{}</script>
+  <script src="./pwa-register.js"></script>
+</body>
+</html>

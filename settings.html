@@ -336,10 +336,10 @@
       <div class="row">
         <label id="soundModeLabel" for="soundModeSelect">نمط الصوت</label>
         <select id="soundModeSelect">
-          <option value="cinematic">Cinematic</option>
-          <option value="nasa">NASA Blend</option>
-          <option value="deep">Deep Space</option>
-          <option value="orbital">Orbital Hum</option>
+          <option value="cinematic">سينمائي</option>
+          <option value="nasa">مزيج ناسا</option>
+          <option value="deep">فضاء عميق</option>
+          <option value="orbital">همهمة مدارية</option>
           <option value="off">إيقاف</option>
         </select>
       </div>
@@ -364,7 +364,7 @@
       </div>
       <div id="customCityWrap" style="display:none; padding: 8px 10px; border: 1px dashed rgba(212,175,55,0.34); border-radius: 10px;">
         <div class="tools-grid" style="justify-content: space-between; align-items:center;">
-          <span style="font-size:12px;color:var(--muted);">إحداثيات المرصد المخصصة</span>
+          <span id="customCityTitle" style="font-size:12px;color:var(--muted);">إحداثيات المرصد المخصصة</span>
           <button id="gpsDetectBtn" type="button" style="font-size:12px;padding:6px 10px;">📍 التقط موقعي (GPS)</button>
         </div>
         <div class="custom-coords-grid">
@@ -420,6 +420,7 @@
     <div id="status" class="status">الحالة: جاهز</div>
   </section>
 
+  <script src="./shared/device-capability.js"></script>
   <script src="./app-settings.js"></script>
   <script>
     (() => {
@@ -436,6 +437,7 @@
         city: document.getElementById("citySelect"),
         cityLabel: document.getElementById("cityLabel"),
         customCityWrap: document.getElementById("customCityWrap"),
+        customCityTitle: document.getElementById("customCityTitle"),
         customCityName: document.getElementById("customCityNameInput"),
         customLat: document.getElementById("customLatInput"),
         customLon: document.getElementById("customLonInput"),
@@ -483,6 +485,7 @@
 
       const I18N = {
         ar: {
+          docTitle: "الإعدادات | Astronomy DZ",
           pageTitle: "الإعدادات",
           homeLink: "العودة للرئيسية",
           experienceTitle: "إعدادات التجربة",
@@ -492,11 +495,50 @@
           soundModeLabel: "نمط الصوت",
           soundVolumeLabel: "مستوى الصوت العام",
           cityLabel: "المدينة الافتراضية للمرصد",
+          customCityTitle: "إحداثيات المرصد المخصصة",
+          gpsDetectBtn: "📍 التقط موقعي (GPS)",
+          customCityNamePh: "اسم المدينة (مثال: تلمسان)",
+          customLatPh: "خط العرض Lat",
+          customLonPh: "خط الطول Lon",
           unitsLabel: "وحدات الحرارة والمسافة",
           narratorRateLabel: "سرعة المعلق الوثائقي",
           toolsTitle: "أدوات النظام والأداء والبيانات",
+          benchFpsBtn: "⚡ فحص أداء الجهاز (FPS)",
+          exportBackupBtn: "📥 تصدير نسخة احتياطية",
+          importBackupBtn: "📤 استيراد نسخة",
+          clearCacheBtn: "🔄 تحديث ملفات الكاش",
           saveBtn: "حفظ الإعدادات",
           resetBtn: "إعادة ضبط",
+          city: {
+            algiers: "الجزائر العاصمة",
+            oran: "وهران",
+            constantine: "قسنطينة",
+            tamanrasset: "تمنراست",
+            mecca: "مكة المكرمة",
+            greenwich: "غرينتش",
+            custom: "📍 موقع مخصص / GPS"
+          },
+          tempUnit: { c: "مئوية (°C)", k: "كلفن (K)" },
+          distUnit: { km: "كيلومتر (km)", au: "وحدة فلكية (AU)" },
+          toolsMsg: {
+            gpsUnsupported: "⚠️ المتصفح لا يدعم تحديد الموقع التلقائي.",
+            gpsWaiting: "📡 جاري التقاط الإحداثيات...",
+            gpsMyPlace: "موقعي (GPS)",
+            gpsCaptured: (lat, lon) => `✓ تم الالتقاط (${lat}°, ${lon}°) — اضغط حفظ الإعدادات.`,
+            gpsFailed: "⚠️ تعذر الوصول للموقع. يمكنك إدخال خط العرض والطول يدوياً.",
+            benchRunning: "⚡ جاري قياس سرعة الإطارات (1 ثانية)...",
+            benchResult: (fps, advice) => `✓ معدل جهازك ~${fps} FPS — تم اختيار الجودة المقترحة: ${advice}. اضغط «حفظ الإعدادات» لتطبيقها.`,
+            benchLow: "منخفضة (لأقصى سلاسة)",
+            benchBalanced: "متوسطة (مناسبة لهواتف مثل Galaxy F13)",
+            benchHigh: "عالية / تلقائي (أداء ممتاز)",
+            backupDone: "✓ تم تنزيل ملف النسخة الاحتياطية.",
+            backupFail: "⚠️ تعذر تصدير النسخة الاحتياطية.",
+            importDone: (n) => `✓ تمت استعادة ${n} عنصر من النسخة الاحتياطية.`,
+            importFail: "⚠️ ملف النسخة الاحتياطية غير صالح.",
+            cacheCleared: "✓ تم تنظيف الكاش وتحديث الملفات — جاري إعادة التحميل...",
+            cacheLocal: "✓ تم تنظيف بيانات الكاش المحلية.",
+            shareCopied: "✓ تم نسخ رابط التطبيق للمشاركة!"
+          },
           developerTitle: "عن المطور",
           developerNote: `
             <div class="developer-note-content">
@@ -528,6 +570,7 @@
           }
         },
         en: {
+          docTitle: "Settings | Astronomy DZ",
           pageTitle: "Settings",
           homeLink: "Back to Home",
           experienceTitle: "Experience Settings",
@@ -537,11 +580,50 @@
           soundModeLabel: "Sound Profile",
           soundVolumeLabel: "Master Volume",
           cityLabel: "Default Observatory City",
+          customCityTitle: "Custom Observatory Coordinates",
+          gpsDetectBtn: "📍 Detect My Location (GPS)",
+          customCityNamePh: "City name (e.g. Tlemcen)",
+          customLatPh: "Latitude",
+          customLonPh: "Longitude",
           unitsLabel: "Temperature & Distance Units",
           narratorRateLabel: "Documentary Voice Speed",
           toolsTitle: "System, Performance & Data Tools",
+          benchFpsBtn: "⚡ Benchmark Device (FPS)",
+          exportBackupBtn: "📥 Export Backup",
+          importBackupBtn: "📤 Import Backup",
+          clearCacheBtn: "🔄 Refresh Cached Files",
           saveBtn: "Save Settings",
           resetBtn: "Reset",
+          city: {
+            algiers: "Algiers",
+            oran: "Oran",
+            constantine: "Constantine",
+            tamanrasset: "Tamanrasset",
+            mecca: "Mecca",
+            greenwich: "Greenwich",
+            custom: "📍 Custom Location / GPS"
+          },
+          tempUnit: { c: "Celsius (°C)", k: "Kelvin (K)" },
+          distUnit: { km: "Kilometers (km)", au: "Astronomical Units (AU)" },
+          toolsMsg: {
+            gpsUnsupported: "⚠️ Geolocation is not supported in this browser.",
+            gpsWaiting: "📡 Detecting GPS coordinates...",
+            gpsMyPlace: "My Location (GPS)",
+            gpsCaptured: (lat, lon) => `✓ Coordinates captured (${lat}°, ${lon}°) — Click Save Settings.`,
+            gpsFailed: "⚠️ Could not access GPS. You can enter Latitude & Longitude manually.",
+            benchRunning: "⚡ Measuring frame rate (1 second)...",
+            benchResult: (fps, advice) => `✓ Measured ~${fps} FPS — Recommended preset: ${advice}. Click Save Settings to apply.`,
+            benchLow: "Low (maximum smoothness)",
+            benchBalanced: "Balanced (ideal for mobile GPUs like Galaxy F13)",
+            benchHigh: "High / Auto (great hardware headroom)",
+            backupDone: "✓ Backup file downloaded.",
+            backupFail: "⚠️ Failed to export backup.",
+            importDone: (n) => `✓ Restored ${n} items from backup.`,
+            importFail: "⚠️ Invalid backup file.",
+            cacheCleared: "✓ Cache cleared and files refreshed — reloading...",
+            cacheLocal: "✓ Local cached data cleared.",
+            shareCopied: "✓ App link copied to clipboard!"
+          },
           developerTitle: "About the Developer",
           developerNote: `
             <div class="developer-note-content">
@@ -572,6 +654,7 @@
           }
         },
         fr: {
+          docTitle: "Paramètres | Astronomy DZ",
           pageTitle: "Paramètres",
           homeLink: "Accueil",
           experienceTitle: "Paramètres d'expérience",
@@ -581,11 +664,50 @@
           soundModeLabel: "Profil sonore",
           soundVolumeLabel: "Volume principal",
           cityLabel: "Ville d'observation par défaut",
+          customCityTitle: "Coordonnées personnalisées",
+          gpsDetectBtn: "📍 Détecter ma position (GPS)",
+          customCityNamePh: "Nom de la ville (ex: Tlemcen)",
+          customLatPh: "Latitude",
+          customLonPh: "Longitude",
           unitsLabel: "Unités de température et distance",
           narratorRateLabel: "Vitesse du narrateur",
           toolsTitle: "Système, Performances & Données",
+          benchFpsBtn: "⚡ Test de performance (FPS)",
+          exportBackupBtn: "📥 Exporter sauvegarde",
+          importBackupBtn: "📤 Importer sauvegarde",
+          clearCacheBtn: "🔄 Actualiser le cache",
           saveBtn: "Enregistrer",
           resetBtn: "Réinitialiser",
+          city: {
+            algiers: "Alger",
+            oran: "Oran",
+            constantine: "Constantine",
+            tamanrasset: "Tamanrasset",
+            mecca: "La Mecque",
+            greenwich: "Greenwich",
+            custom: "📍 Position personnalisée / GPS"
+          },
+          tempUnit: { c: "Celsius (°C)", k: "Kelvin (K)" },
+          distUnit: { km: "Kilomètres (km)", au: "Unités astronomiques (AU)" },
+          toolsMsg: {
+            gpsUnsupported: "⚠️ Géolocalisation non prise en charge par ce navigateur.",
+            gpsWaiting: "📡 Capture des coordonnées GPS...",
+            gpsMyPlace: "Ma position (GPS)",
+            gpsCaptured: (lat, lon) => `✓ Coordonnées capturées (${lat}°, ${lon}°) — Cliquez sur Enregistrer.`,
+            gpsFailed: "⚠️ Impossible d'accéder au GPS. Saisissez la latitude et la longitude manuellement.",
+            benchRunning: "⚡ Mesure de fluidité en cours (1 seconde)...",
+            benchResult: (fps, advice) => `✓ ~${fps} FPS mesurés — Qualité recommandée : ${advice}. Cliquez sur Enregistrer.`,
+            benchLow: "Légère (fluidité maximale)",
+            benchBalanced: "Équilibrée (idéale sur smartphone)",
+            benchHigh: "Élevée / Auto (excellente performance)",
+            backupDone: "✓ Sauvegarde téléchargée.",
+            backupFail: "⚠️ Échec de l'exportation.",
+            importDone: (n) => `✓ ${n} éléments restaurés depuis la sauvegarde.`,
+            importFail: "⚠️ Fichier de sauvegarde invalide.",
+            cacheCleared: "✓ Cache nettoyé — rechargement en cours...",
+            cacheLocal: "✓ Cache local vidé.",
+            shareCopied: "✓ Lien de l'application copié !"
+          },
           developerTitle: "À propos du développeur",
           developerNote: `
             <div class="developer-note-content">
@@ -641,7 +763,7 @@
           }
           try {
             await navigator.clipboard.writeText(url);
-            ui.toolsStatus.textContent = getLang() === "ar" ? "✓ تم نسخ رابط التطبيق للمشاركة!" : "✓ App link copied!";
+            ui.toolsStatus.textContent = getText().toolsMsg.shareCopied;
           } catch {}
         });
       };
@@ -650,6 +772,7 @@
         const t = getText();
         document.documentElement.lang = getLang();
         document.documentElement.dir = getLang() === "ar" ? "rtl" : "ltr";
+        if (t.docTitle) document.title = t.docTitle;
         ui.pageTitle.textContent = t.pageTitle;
         ui.homeLink.textContent = t.homeLink;
         ui.experienceTitle.textContent = t.experienceTitle;
@@ -659,8 +782,17 @@
         ui.soundModeLabel.textContent = t.soundModeLabel;
         ui.soundVolumeLabel.textContent = t.soundVolumeLabel;
         if (ui.cityLabel) ui.cityLabel.textContent = t.cityLabel;
+        if (ui.customCityTitle) ui.customCityTitle.textContent = t.customCityTitle;
+        if (ui.gpsDetectBtn) ui.gpsDetectBtn.textContent = t.gpsDetectBtn;
+        if (ui.customCityName) ui.customCityName.placeholder = t.customCityNamePh;
+        if (ui.customLat) ui.customLat.placeholder = t.customLatPh;
+        if (ui.customLon) ui.customLon.placeholder = t.customLonPh;
         if (ui.unitsLabel) ui.unitsLabel.textContent = t.unitsLabel;
         if (ui.toolsTitle) ui.toolsTitle.textContent = t.toolsTitle;
+        if (ui.benchFpsBtn) ui.benchFpsBtn.textContent = t.benchFpsBtn;
+        if (ui.exportBackupBtn) ui.exportBackupBtn.textContent = t.exportBackupBtn;
+        if (ui.importBackupBtn) ui.importBackupBtn.textContent = t.importBackupBtn;
+        if (ui.clearCacheBtn) ui.clearCacheBtn.textContent = t.clearCacheBtn;
         if (ui.narratorRateLabel) ui.narratorRateLabel.textContent = t.narratorRateLabel;
         ui.save.textContent = t.saveBtn;
         ui.reset.textContent = t.resetBtn;
@@ -669,6 +801,21 @@
         ui.hintText.textContent = t.hintText;
         bindShareBtn();
 
+        if (ui.city) {
+          Array.from(ui.city.options).forEach((option) => {
+            option.textContent = t.city[option.value] || option.value;
+          });
+        }
+        if (ui.tempUnit) {
+          Array.from(ui.tempUnit.options).forEach((option) => {
+            option.textContent = t.tempUnit[option.value] || option.value;
+          });
+        }
+        if (ui.distUnit) {
+          Array.from(ui.distUnit.options).forEach((option) => {
+            option.textContent = t.distUnit[option.value] || option.value;
+          });
+        }
         Array.from(ui.quality.options).forEach((option) => {
           option.textContent = t.quality[option.value] || option.value;
         });
@@ -728,36 +875,40 @@
       setStatus("statusReady");
 
       ui.lang.addEventListener("change", () => {
+        const nextLang = getLang();
+        api.update({ lang: nextLang });
         renderLabels();
-        setStatus("statusReady");
+        setStatus("statusSaved");
       });
 
       ui.city?.addEventListener("change", syncCustomCityVisibility);
 
       ui.gpsDetectBtn?.addEventListener("click", () => {
+        const m = getText().toolsMsg;
         if (!navigator.geolocation) {
-          ui.toolsStatus.textContent = "⚠️ المتصفح لا يدعم تحديد الموقع التلقائي.";
+          ui.toolsStatus.textContent = m.gpsUnsupported;
           return;
         }
-        ui.toolsStatus.textContent = "📡 جاري التقاط الإحداثيات...";
+        ui.toolsStatus.textContent = m.gpsWaiting;
         navigator.geolocation.getCurrentPosition(
           (pos) => {
             if (ui.city) ui.city.value = "custom";
             syncCustomCityVisibility();
             if (ui.customLat) ui.customLat.value = pos.coords.latitude.toFixed(4);
             if (ui.customLon) ui.customLon.value = pos.coords.longitude.toFixed(4);
-            if (ui.customCityName && !ui.customCityName.value) ui.customCityName.value = "موقعي (GPS)";
-            ui.toolsStatus.textContent = `✓ تم الالتقاط (${pos.coords.latitude.toFixed(2)}°, ${pos.coords.longitude.toFixed(2)}°) — اضغط حفظ الإعدادات.`;
+            if (ui.customCityName && !ui.customCityName.value) ui.customCityName.value = m.gpsMyPlace;
+            ui.toolsStatus.textContent = m.gpsCaptured(pos.coords.latitude.toFixed(2), pos.coords.longitude.toFixed(2));
           },
           () => {
-            ui.toolsStatus.textContent = "⚠️ تعذر الوصول للموقع. يمكنك إدخال خط العرض والطول يدوياً.";
+            ui.toolsStatus.textContent = m.gpsFailed;
           },
           { timeout: 8000 }
         );
       });
 
       ui.benchFpsBtn?.addEventListener("click", () => {
-        ui.toolsStatus.textContent = "⚡ جاري قياس سرعة الإطارات (1 ثانية)...";
+        const m = getText().toolsMsg;
+        ui.toolsStatus.textContent = m.benchRunning;
         let frames = 0;
         const start = performance.now();
         const step = (now) => {
@@ -767,17 +918,18 @@
           } else {
             const fps = Math.round(frames / ((now - start) / 1000));
             let rec = "balanced";
-            let advice = "متوسطة (مناسبة لهواتف مثل Galaxy F13)";
-            if (fps >= 55) { rec = "high"; advice = "عالية / تلقائي (أداء ممتاز)"; }
-            else if (fps < 32) { rec = "low"; advice = "منخفضة (لأقصى سلاسة)"; }
+            let advice = m.benchBalanced;
+            if (fps >= 55) { rec = "high"; advice = m.benchHigh; }
+            else if (fps < 32) { rec = "low"; advice = m.benchLow; }
             ui.quality.value = rec;
-            ui.toolsStatus.textContent = `✓ معدل جهازك ~${fps} FPS — تم اختيار الجودة المقترحة: ${advice}. اضغط «حفظ الإعدادات» لتطبيقها.`;
+            ui.toolsStatus.textContent = m.benchResult(fps, advice);
           }
         };
         requestAnimationFrame(step);
       });
 
       ui.exportBackupBtn?.addEventListener("click", () => {
+        const m = getText().toolsMsg;
         try {
           const dump = {};
           for (let i = 0; i < localStorage.length; i++) {
@@ -795,14 +947,15 @@
           a.click();
           document.body.removeChild(a);
           setTimeout(() => URL.revokeObjectURL(url), 1000);
-          ui.toolsStatus.textContent = "✓ تم تنزيل ملف النسخة الاحتياطية.";
+          ui.toolsStatus.textContent = m.backupDone;
         } catch {
-          ui.toolsStatus.textContent = "⚠️ تعذر تصدير النسخة الاحتياطية.";
+          ui.toolsStatus.textContent = m.backupFail;
         }
       });
 
       ui.importBackupBtn?.addEventListener("click", () => ui.importBackupFile?.click());
       ui.importBackupFile?.addEventListener("change", (ev) => {
+        const m = getText().toolsMsg;
         const file = ev.target.files?.[0];
         if (!file) return;
         const reader = new FileReader();
@@ -816,15 +969,16 @@
               }
             });
             apply(api.load());
-            ui.toolsStatus.textContent = `✓ تمت استعادة ${entries.length} عنصر من النسخة الاحتياطية.`;
+            ui.toolsStatus.textContent = m.importDone(entries.length);
           } catch {
-            ui.toolsStatus.textContent = "⚠️ ملف النسخة الاحتياطية غير صالح.";
+            ui.toolsStatus.textContent = m.importFail;
           }
         };
         reader.readAsText(file);
       });
 
       ui.clearCacheBtn?.addEventListener("click", async () => {
+        const m = getText().toolsMsg;
         try {
           if ("caches" in window) {
             const keys = await caches.keys();
@@ -834,10 +988,10 @@
             const regs = await navigator.serviceWorker.getRegistrations();
             await Promise.all(regs.map((r) => r.update().catch(() => {})));
           }
-          ui.toolsStatus.textContent = "✓ تم تنظيف الكاش وتحديث الملفات — جاري إعادة التحميل...";
+          ui.toolsStatus.textContent = m.cacheCleared;
           setTimeout(() => location.reload(), 650);
         } catch {
-          ui.toolsStatus.textContent = "✓ تم تنظيف بيانات الكاش المحلية.";
+          ui.toolsStatus.textContent = m.cacheLocal;
         }
       });
 

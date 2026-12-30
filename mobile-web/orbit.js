@@ -312,7 +312,13 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     mobileNavNavigationBtn: $("mobileNavNavigationBtn"),
     mobileNavToolsBtn: $("mobileNavToolsBtn"),
     mobileNavPadsToggleBtn: $("mobileNavPadsToggleBtn"),
-    devPerfPanel: $("devPerfPanel")
+    devPerfPanel: $("devPerfPanel"),
+    quickToursBar: $("quickToursBar"),
+    tourApolloBtn: $("tourApolloBtn"),
+    tourEnceladusBtn: $("tourEnceladusBtn"),
+    tourMarsBtn: $("tourMarsBtn"),
+    tourJupiterBtn: $("tourJupiterBtn"),
+    quickToursCloseBtn: $("quickToursCloseBtn")
   };
 
   const spacecraftState = {
@@ -392,10 +398,10 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     const sectorName = INTERSTELLAR_DESTINATIONS.find((d) => d.id === activeSector)?.nameAr;
     const caption = activeSector !== "solar_system" && sectorName
       ? `Astronomy DZ — ${sectorName}`
-      : `Astronomy DZ — ${targetEntity?.name || "Solar System"}`;
+      : `Astronomy DZ — ${targetEntity?.name || "النظام الشمسي"}`;
     const subCaption = surface.active
-      ? `Surface Mode • FOV ${Math.round(camera.fov)}°`
-      : `Orbital Explorer • FOV ${Math.round(camera.fov)}°`;
+      ? `رصد سطحي • مجال الرؤية ${Math.round(camera.fov)}°`
+      : `استكشاف مداري • مجال الرؤية ${Math.round(camera.fov)}°`;
     let telemetryTag = "";
     if (surface.active && surface.targetId) {
       const cli = getCurrentClimate(surface.targetId);
@@ -412,13 +418,38 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       telemetryTag
     });
     if (!dataUrl) return;
-    const link = document.createElement("a");
-    link.href = dataUrl;
-    link.download = `astronomy-dz-${(surface.targetId || activeSector || "space")}-${Date.now()}.png`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setValidationStatus("📸 تم حفظ لقطة Astronomy DZ!", true);
+    const fileName = `astronomy-dz-${(surface.targetId || activeSector || "space")}-${Date.now()}.png`;
+    const triggerDownload = () => {
+      const link = document.createElement("a");
+      link.href = dataUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setValidationStatus("📸 تم حفظ بطاقة Astronomy DZ!", true);
+    };
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function" && typeof File === "function") {
+      fetch(dataUrl)
+        .then((res) => res.blob())
+        .then((blob) => {
+          const shareFile = new File([blob], fileName, { type: "image/png" });
+          if (typeof navigator.canShare === "function" && !navigator.canShare({ files: [shareFile] })) {
+            triggerDownload();
+            return null;
+          }
+          return navigator.share({
+            title: caption,
+            text: `${caption}${telemetryTag ? ` (${telemetryTag})` : ""} — عبر منصة Astronomy DZ`,
+            files: [shareFile]
+          });
+        })
+        .then((shared) => {
+          if (shared !== null) setValidationStatus("✨ تمت مشاركة بطاقة Astronomy DZ!", true);
+        })
+        .catch(() => triggerDownload());
+      return;
+    }
+    triggerDownload();
   }
 
   const updateSpacecraftTelemetrySnapshot = (dt = 0.016) => {
@@ -519,7 +550,6 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
   const mobileLiteMode = hardwareProfile.mobileLiteMode;
   const mobileCpuCores = hardwareProfile.cpuCores;
   const mobileMemoryGb = hardwareProfile.ramGb;
-  const isUnknownRamAndroidPhone = mobileLiteMode && mobileMemoryGb === 0 && !/iPhone|iPad|Macintosh/i.test(userAgent);
   const alreadyLikelyLowEndMobile = mobileLiteMode && hardwareProfile.lowEndMobile;
   let hasWebGLSupport = true;
   let detectedGpuRenderer = "";
@@ -538,11 +568,24 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       glProbeCtx.getExtension("WEBGL_lose_context")?.loseContext?.();
     }
   }
-  const isBudgetMobileGpu = /Mali-G5[0-7]|Mali-T\d+|Mali-4|Adreno\s*\(TM\)\s*[3456]0[0-9]|PowerVR/i.test(detectedGpuRenderer);
-  const isGalaxyF13 = hardwareProfile.isGalaxyF13 || (isBudgetMobileGpu && mobileMemoryGb <= 4);
+  const isBudgetMobileGpu = /Mali-G5[0-6]|Mali-T\d+|Mali-4|Adreno\s*\(TM\)\s*[345]0[0-9]|Adreno\s*\(TM\)\s*60[0-9]|PowerVR/i.test(detectedGpuRenderer);
+  const isMidMobileGpu = /Mali-G57|Mali-G6[0-8]|Adreno\s*\(TM\)\s*6[1-9][0-9]/i.test(detectedGpuRenderer);
+  const isGalaxyF13 = hardwareProfile.isGalaxyF13 || (isBudgetMobileGpu && mobileMemoryGb > 0 && mobileMemoryGb <= 4);
   const lowEndMobile = hardwareProfile.lowEndMobile || (mobileLiteMode && isBudgetMobileGpu);
   const ultraLowEndMobile = hardwareProfile.ultraLowEndMobile;
-  const targetMobileFps = hardwareProfile.targetFps || ((lowEndMobile || isGalaxyF13 || forceSafeMobileProfile) ? 30 : 0);
+  const midRangeMobile = mobileLiteMode && !lowEndMobile && (hardwareProfile.midRangeMobile || isMidMobileGpu);
+  const flagshipMobile = mobileLiteMode && !lowEndMobile && !midRangeMobile;
+  const mobileTier = !mobileLiteMode
+    ? "desktop"
+    : (lowEndMobile ? "low" : (midRangeMobile ? "mid" : "flagship"));
+  const isBudgetPcHeuristic = !mobileLiteMode && (
+    forceSafeMobileProfile
+    || mobileCpuCores <= 4
+    || (mobileMemoryGb > 0 && mobileMemoryGb <= 4)
+  );
+  let isBudgetPc = isBudgetPcHeuristic;
+  const targetMobileFps = hardwareProfile.targetFps
+    || ((lowEndMobile || isGalaxyF13 || forceSafeMobileProfile) ? 30 : (midRangeMobile ? 45 : 0));
   const frameScheduler = createMobileFrameScheduler({
     targetFps: mobileLiteMode ? targetMobileFps : 0,
     maxDtSec: 0.25
@@ -550,71 +593,105 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
   const immersiveRestrictedMobile = lowEndMobile;
   const PERF = mobileLiteMode
     ? {
-        starCount: ultraLowEndMobile ? 1500 : (lowEndMobile ? (isGalaxyF13 ? 1600 : 2400) : 4200),
-        milkyWayCount: ultraLowEndMobile ? 220 : (lowEndMobile ? (isGalaxyF13 ? 320 : 460) : 1100),
-        starLabelCount: ultraLowEndMobile ? 3 : (lowEndMobile ? 4 : 7),
-        orbitSegments: ultraLowEndMobile ? 96 : 120,
-        dustCount: ultraLowEndMobile ? 120 : (lowEndMobile ? 260 : 1100),
-        asteroidCount: ultraLowEndMobile ? 100 : (lowEndMobile ? 220 : 640),
-        planetSegW: ultraLowEndMobile ? 40 : (lowEndMobile ? 50 : 68),
-        planetSegH: ultraLowEndMobile ? 26 : (lowEndMobile ? 32 : 44),
-        moonSegW: ultraLowEndMobile ? 28 : (lowEndMobile ? 34 : 44),
-        moonSegH: ultraLowEndMobile ? 18 : (lowEndMobile ? 22 : 30),
-        orbitalAtmoSegW: ultraLowEndMobile ? 24 : (lowEndMobile ? 30 : 44),
-        orbitalAtmoSegH: ultraLowEndMobile ? 16 : (lowEndMobile ? 20 : 28),
-        earthOverlaySegments: ultraLowEndMobile ? 28 : (lowEndMobile ? 34 : 58),
-        atmosphereSegW: ultraLowEndMobile ? 18 : (lowEndMobile ? 22 : 32),
-        atmosphereSegH: ultraLowEndMobile ? 14 : (lowEndMobile ? 18 : 24),
-        skyDomeSegW: ultraLowEndMobile ? 24 : 28,
-        skyDomeSegH: ultraLowEndMobile ? 16 : 20,
-        reliefSolidW: ultraLowEndMobile ? 256 : (lowEndMobile ? 320 : 576),
-        reliefSolidH: ultraLowEndMobile ? 128 : (lowEndMobile ? 160 : 288),
-        reliefGasW: ultraLowEndMobile ? 192 : (lowEndMobile ? 256 : 416),
-        reliefGasH: ultraLowEndMobile ? 96 : (lowEndMobile ? 128 : 208),
-        earthMaskW: ultraLowEndMobile ? 384 : 512,
-        earthMaskH: ultraLowEndMobile ? 192 : 256,
-        maxAnisotropy: lowEndMobile ? 1 : 2,
-        targetLodBase: ultraLowEndMobile ? 92 : (lowEndMobile ? 108 : 132),
-        targetLodBoost: ultraLowEndMobile ? 18 : 26,
-        targetLodCapBalanced: ultraLowEndMobile ? 132 : (lowEndMobile ? 156 : 192),
-        targetLodCapUltra: ultraLowEndMobile ? 176 : (lowEndMobile ? 208 : 242),
-        heavyUpdateDivider: (ultraLowEndMobile || isGalaxyF13) ? 4 : (lowEndMobile ? 3 : 2),
-        antialias: false,
-        powerPreference: "low-power"
+        starCount: ultraLowEndMobile ? 1500 : (lowEndMobile ? (isGalaxyF13 ? 1600 : 2400) : (midRangeMobile ? 3600 : 5400)),
+        milkyWayCount: ultraLowEndMobile ? 220 : (lowEndMobile ? (isGalaxyF13 ? 320 : 460) : (midRangeMobile ? 820 : 1350)),
+        starLabelCount: ultraLowEndMobile ? 3 : (lowEndMobile ? 4 : (midRangeMobile ? 7 : 10)),
+        orbitSegments: ultraLowEndMobile ? 96 : (lowEndMobile ? 120 : (midRangeMobile ? 144 : 180)),
+        dustCount: ultraLowEndMobile ? 120 : (lowEndMobile ? 260 : (midRangeMobile ? 700 : 1200)),
+        asteroidCount: ultraLowEndMobile ? 100 : (lowEndMobile ? 220 : (midRangeMobile ? 460 : 760)),
+        planetSegW: ultraLowEndMobile ? 40 : (lowEndMobile ? 50 : (midRangeMobile ? 64 : 78)),
+        planetSegH: ultraLowEndMobile ? 26 : (lowEndMobile ? 32 : (midRangeMobile ? 42 : 50)),
+        moonSegW: ultraLowEndMobile ? 28 : (lowEndMobile ? 34 : (midRangeMobile ? 42 : 50)),
+        moonSegH: ultraLowEndMobile ? 18 : (lowEndMobile ? 22 : (midRangeMobile ? 28 : 34)),
+        orbitalAtmoSegW: ultraLowEndMobile ? 24 : (lowEndMobile ? 30 : (midRangeMobile ? 40 : 48)),
+        orbitalAtmoSegH: ultraLowEndMobile ? 16 : (lowEndMobile ? 20 : (midRangeMobile ? 26 : 32)),
+        earthOverlaySegments: ultraLowEndMobile ? 28 : (lowEndMobile ? 34 : (midRangeMobile ? 52 : 64)),
+        atmosphereSegW: ultraLowEndMobile ? 18 : (lowEndMobile ? 22 : (midRangeMobile ? 28 : 34)),
+        atmosphereSegH: ultraLowEndMobile ? 14 : (lowEndMobile ? 18 : (midRangeMobile ? 22 : 26)),
+        skyDomeSegW: ultraLowEndMobile ? 24 : (lowEndMobile ? 28 : 34),
+        skyDomeSegH: ultraLowEndMobile ? 16 : (lowEndMobile ? 20 : 24),
+        reliefSolidW: ultraLowEndMobile ? 256 : (lowEndMobile ? 320 : (midRangeMobile ? 512 : 640)),
+        reliefSolidH: ultraLowEndMobile ? 128 : (lowEndMobile ? 160 : (midRangeMobile ? 256 : 320)),
+        reliefGasW: ultraLowEndMobile ? 192 : (lowEndMobile ? 256 : (midRangeMobile ? 384 : 480)),
+        reliefGasH: ultraLowEndMobile ? 96 : (lowEndMobile ? 128 : (midRangeMobile ? 192 : 240)),
+        earthMaskW: ultraLowEndMobile ? 384 : (lowEndMobile ? 512 : 640),
+        earthMaskH: ultraLowEndMobile ? 192 : (lowEndMobile ? 256 : 320),
+        maxAnisotropy: lowEndMobile ? 1 : (midRangeMobile ? 2 : 4),
+        targetLodBase: ultraLowEndMobile ? 92 : (lowEndMobile ? 108 : (midRangeMobile ? 132 : 164)),
+        targetLodBoost: ultraLowEndMobile ? 18 : (lowEndMobile ? 26 : (midRangeMobile ? 32 : 44)),
+        targetLodCapBalanced: ultraLowEndMobile ? 132 : (lowEndMobile ? 156 : (midRangeMobile ? 192 : 228)),
+        targetLodCapUltra: ultraLowEndMobile ? 176 : (lowEndMobile ? 208 : (midRangeMobile ? 242 : 284)),
+        heavyUpdateDivider: (ultraLowEndMobile || isGalaxyF13) ? 4 : (lowEndMobile ? 3 : (midRangeMobile ? 2 : 1)),
+        antialias: flagshipMobile,
+        powerPreference: flagshipMobile ? "high-performance" : "low-power"
       }
-    : {
-        starCount: 14000,
-        milkyWayCount: 2600,
-        starLabelCount: 14,
-        orbitSegments: 260,
-        dustCount: 3800,
-        asteroidCount: 2200,
-        planetSegW: 112,
-        planetSegH: 72,
-        moonSegW: 96,
-        moonSegH: 64,
-        orbitalAtmoSegW: 88,
-        orbitalAtmoSegH: 56,
-        earthOverlaySegments: 96,
-        atmosphereSegW: 48,
-        atmosphereSegH: 48,
-        skyDomeSegW: 48,
-        skyDomeSegH: 48,
-        reliefSolidW: 1024,
-        reliefSolidH: 512,
-        reliefGasW: 704,
-        reliefGasH: 352,
-        earthMaskW: 1024,
-        earthMaskH: 512,
-        maxAnisotropy: 16,
-        targetLodBase: 240,
-        targetLodBoost: 92,
-        targetLodCapBalanced: 320,
-        targetLodCapUltra: 416,
-        heavyUpdateDivider: 1,
-        antialias: true,
-        powerPreference: "high-performance"
-      };
+    : (isBudgetPcHeuristic
+      ? {
+          starCount: 5600,
+          milkyWayCount: 1200,
+          starLabelCount: 10,
+          orbitSegments: 160,
+          dustCount: 1400,
+          asteroidCount: 900,
+          planetSegW: 76,
+          planetSegH: 48,
+          moonSegW: 56,
+          moonSegH: 36,
+          orbitalAtmoSegW: 52,
+          orbitalAtmoSegH: 34,
+          earthOverlaySegments: 64,
+          atmosphereSegW: 34,
+          atmosphereSegH: 26,
+          skyDomeSegW: 32,
+          skyDomeSegH: 24,
+          reliefSolidW: 576,
+          reliefSolidH: 288,
+          reliefGasW: 416,
+          reliefGasH: 208,
+          earthMaskW: 576,
+          earthMaskH: 288,
+          maxAnisotropy: 4,
+          targetLodBase: 160,
+          targetLodBoost: 48,
+          targetLodCapBalanced: 220,
+          targetLodCapUltra: 280,
+          heavyUpdateDivider: 2,
+          antialias: true,
+          powerPreference: "default"
+        }
+      : {
+          starCount: 14000,
+          milkyWayCount: 2600,
+          starLabelCount: 14,
+          orbitSegments: 260,
+          dustCount: 3800,
+          asteroidCount: 2200,
+          planetSegW: 112,
+          planetSegH: 72,
+          moonSegW: 96,
+          moonSegH: 64,
+          orbitalAtmoSegW: 88,
+          orbitalAtmoSegH: 56,
+          earthOverlaySegments: 96,
+          atmosphereSegW: 48,
+          atmosphereSegH: 48,
+          skyDomeSegW: 48,
+          skyDomeSegH: 48,
+          reliefSolidW: 1024,
+          reliefSolidH: 512,
+          reliefGasW: 704,
+          reliefGasH: 352,
+          earthMaskW: 1024,
+          earthMaskH: 512,
+          maxAnisotropy: 16,
+          targetLodBase: 240,
+          targetLodBoost: 92,
+          targetLodCapBalanced: 320,
+          targetLodCapUltra: 416,
+          heavyUpdateDivider: 1,
+          antialias: true,
+          powerPreference: "high-performance"
+        });
   let surfaceSky = null;
   let surfaceDetails = null;
   let weatherEngine = null;
@@ -623,7 +700,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     ? new Set(["sun", "earth", "mars"])
     : (lowEndMobile
       ? new Set(["sun", "moon", "earth", "mars"])
-      : new Set(["sun", "moon", "mercury", "venus", "earth", "mars", "jupiter", "saturn"]));
+      : new Set(["sun", "moon", "mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto"]));
   const STAR_COUNT = PERF.starCount;
   const ZOOM_MIN = 0.12;
   const ZOOM_MAX = 4.5;
@@ -990,10 +1067,15 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
         if (quality === "low") return 0.68;
         return 0.76;
       }
-      if (quality === "high") return ultraLowEndMobile ? 0.82 : (lowEndMobile ? 0.88 : 1.08);
-      if (quality === "balanced") return ultraLowEndMobile ? 0.74 : (lowEndMobile ? 0.80 : 0.95);
-      if (quality === "low") return ultraLowEndMobile ? 0.66 : (lowEndMobile ? 0.70 : 0.82);
-      return ultraLowEndMobile ? 0.72 : (lowEndMobile ? 0.78 : 0.9);
+      if (quality === "high") return ultraLowEndMobile ? 0.82 : (lowEndMobile ? 0.88 : (midRangeMobile ? 1.38 : 1.9));
+      if (quality === "balanced") return ultraLowEndMobile ? 0.74 : (lowEndMobile ? 0.80 : (midRangeMobile ? 1.15 : 1.45));
+      if (quality === "low") return ultraLowEndMobile ? 0.66 : (lowEndMobile ? 0.70 : 0.95);
+      return ultraLowEndMobile ? 0.72 : (lowEndMobile ? 0.78 : (midRangeMobile ? 1.25 : 1.65));
+    }
+    if (isBudgetPc) {
+      if (quality === "low") return 1.0;
+      if (quality === "high" || quality === "ultra") return 1.5;
+      return 1.25;
     }
     if (quality === "low") return 1.15;
     if (quality === "balanced") return 1.7;
@@ -1047,7 +1129,19 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
 
   const terrainRuntime = new Map();
   const bodyVisualRuntime = new Map();
-  const texturePath = (name) => `assets/textures/${name}.jpg`;
+  const getPreferredTextureTier = () => {
+    if (mobileLiteMode) {
+      return lowEndMobile ? "mobile" : "medium";
+    }
+    if (appSettings?.quality === "low") return "mobile";
+    if (appSettings?.quality === "balanced" || isBudgetPc) return "medium";
+    return "hd";
+  };
+  const texturePath = (name, tier = getPreferredTextureTier()) => {
+    if (tier === "mobile") return `assets/textures/mobile/${name}.webp`;
+    if (tier === "medium") return `assets/textures/medium/${name}.webp`;
+    return `assets/textures/${name}.jpg`;
+  };
   const BRIGHT_STAR_CATALOG = [
     { name: "Sirius", ra: 101.287, dec: -16.716, mag: -1.46, bv: 0.0 },
     { name: "Canopus", ra: 95.987, dec: -52.696, mag: -0.74, bv: 0.15 },
@@ -1199,6 +1293,14 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       detectedGpuRenderer = "";
     }
   }
+  if (!mobileLiteMode && detectedGpuRenderer) {
+    const isWeakDesktopGpu = /Intel.*(HD|UHD)\s*Graphics|SwiftShader|llvmpipe|Microsoft Basic Render/i.test(detectedGpuRenderer)
+      && !/Iris\s*Xe|Arc/i.test(detectedGpuRenderer);
+    if (isWeakDesktopGpu) {
+      isBudgetPc = true;
+      renderer.shadowMap.enabled = false;
+    }
+  }
 
   const scene = new THREE.Scene();
   
@@ -1339,7 +1441,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
   };
   const interstellarEngine = createInterstellarEngine(scene, camera, { mobileLiteMode, lowEndMobile });
   trajectoryViz = createOrbitalTrajectoryVisualizer(THREE, scene, 96);
-  postProcessor = mobileLiteMode ? null : createPostProcessor(renderer, scene, camera);
+  postProcessor = (mobileLiteMode && !flagshipMobile) ? null : createPostProcessor(renderer, scene, camera);
   phenomenaShadowViz = createPhenomenaShadowVisuals(THREE, scene, 4);
   navRadar = createNavigationRadar(worldUi.navRadarCanvas);
   const sandboxExtras = createOrbitalSandboxExtras(THREE, scene, root, { AU });
@@ -1441,8 +1543,8 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
             eco: { pixel: isGalaxyF13 ? 0.72 : 0.62, star: isGalaxyF13 ? 0.18 : 0.34, weather: 0, audioTick: 0.42, hideDust: true, hideLabels: true, hideTech: true }
           }
         : {
-            high: { pixel: 0.95, star: 0.84, weather: 0.62, audioTick: 0.22, hideDust: false, hideLabels: false, hideTech: false },
-            balanced: { pixel: 0.84, star: 0.68, weather: 0.46, audioTick: 0.26, hideDust: true, hideLabels: false, hideTech: true },
+            high: { pixel: flagshipMobile ? 1.0 : 0.92, star: flagshipMobile ? 0.96 : 0.8, weather: flagshipMobile ? 0.82 : 0.56, audioTick: flagshipMobile ? 0.16 : 0.24, hideDust: false, hideLabels: false, hideTech: false },
+            balanced: { pixel: flagshipMobile ? 0.88 : 0.82, star: flagshipMobile ? 0.78 : 0.66, weather: flagshipMobile ? 0.6 : 0.42, audioTick: 0.26, hideDust: midRangeMobile, hideLabels: false, hideTech: midRangeMobile },
             eco: { pixel: 0.74, star: 0.5, weather: 0.28, audioTick: 0.32, hideDust: true, hideLabels: true, hideTech: true }
           };
       profile = mobileProfiles[tier] || mobileProfiles.balanced;
@@ -1477,7 +1579,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
 
     applyRendererQualityFromSettings();
     if (postProcessor) {
-      const enableBloom = !mobileLiteMode && tier === "high";
+      const enableBloom = (!mobileLiteMode || flagshipMobile) && tier === "high" && !surface.active;
       postProcessor.setEnabled(enableBloom);
       const r = ui.canvas.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) postProcessor.resize(r.width, r.height);
@@ -1530,7 +1632,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
           points?.material?.dispose();
           surface.weather = null;
         }
-        setValidationStatus("MOBILE SAFE MODE: ON", true);
+        setValidationStatus("وضع الأمان للهاتف: مفعل", true);
         applyAdaptiveTier("eco");
         return;
       }
@@ -1542,6 +1644,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
 
     const nextTier = pickAdaptiveTier({
       mobileHint: adaptiveQuality.mobileHint,
+      mobileTier,
       sampledFps,
       currentTier: adaptiveQuality.tier
     });
@@ -1591,35 +1694,51 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     if (!name) return Promise.resolve(null);
     if (texCacheMap.has(name)) return Promise.resolve(texCacheMap.get(name));
     if (texPendingMap.has(name)) return texPendingMap.get(name);
+    const tier = getPreferredTextureTier();
+    const primaryUrl = texturePath(name, tier);
+    const fallbackUrl = texturePath(name, "hd");
+    const handleLoadedTex = (tex, resolve) => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      if (lowEndMobile) {
+        tex.generateMipmaps = false;
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.anisotropy = 1;
+      } else {
+        tex.anisotropy = Math.min(PERF.maxAnisotropy, renderer.capabilities.getMaxAnisotropy());
+      }
+      const maxGpuTexSize = Math.max(1024, renderer.capabilities.maxTextureSize || 4096);
+      const maxW = mobileLiteMode
+        ? Math.min(
+          maxGpuTexSize,
+          (HIGH_PRIORITY_MOBILE_RELIEF.has(name) || name === "sun")
+            ? (ultraLowEndMobile ? 1024 : (lowEndMobile ? 1536 : 2048))
+            : (ultraLowEndMobile ? 768 : (lowEndMobile ? 1024 : 1536))
+        )
+        : maxGpuTexSize;
+      const finalTex = downscaleTextureForDevice(tex, maxW);
+      texCacheMap.set(name, finalTex);
+      texPendingMap.delete(name);
+      resolve(finalTex);
+    };
     const p = new Promise((resolve) => {
       loader.load(
-        texturePath(name),
-        (tex) => {
-          tex.colorSpace = THREE.SRGBColorSpace;
-          if (lowEndMobile) {
-            tex.generateMipmaps = false;
-            tex.minFilter = THREE.LinearFilter;
-            tex.magFilter = THREE.LinearFilter;
-            tex.anisotropy = 1;
-          } else {
-            tex.anisotropy = Math.min(PERF.maxAnisotropy, renderer.capabilities.getMaxAnisotropy());
-          }
-          const maxGpuTexSize = Math.max(1024, renderer.capabilities.maxTextureSize || 4096);
-          const maxW = mobileLiteMode
-            ? Math.min(
-              maxGpuTexSize,
-              (HIGH_PRIORITY_MOBILE_RELIEF.has(name) || name === "sun")
-                ? (ultraLowEndMobile ? 1024 : (lowEndMobile ? 1536 : 2048))
-                : (ultraLowEndMobile ? 768 : (lowEndMobile ? 1024 : 1536))
-            )
-            : maxGpuTexSize;
-          const finalTex = downscaleTextureForDevice(tex, maxW);
-          texCacheMap.set(name, finalTex);
-          texPendingMap.delete(name);
-          resolve(finalTex);
-        },
+        primaryUrl,
+        (tex) => handleLoadedTex(tex, resolve),
         undefined,
         () => {
+          if (primaryUrl !== fallbackUrl) {
+            loader.load(
+              fallbackUrl,
+              (tex) => handleLoadedTex(tex, resolve),
+              undefined,
+              () => {
+                texPendingMap.delete(name);
+                resolve(null);
+              }
+            );
+            return;
+          }
           texPendingMap.delete(name);
           resolve(null);
         }
@@ -2970,8 +3089,10 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     settings.showTech = false;
     settings.showLabels = false;
 
-    if (appSettings.quality === "auto" || appSettings.quality === "high") {
+    if (!flagshipMobile && (appSettings.quality === "auto" || appSettings.quality === "high")) {
       appSettings = { ...appSettings, quality: ultraLowEndMobile ? "low" : "balanced" };
+    } else if (flagshipMobile && appSettings.quality === "auto") {
+      appSettings = { ...appSettings, quality: "high" };
     }
     applyRendererQualityFromSettings();
     if (landingRealismMode !== "assist") {
@@ -3501,7 +3622,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     ui.sheetMeta.textContent = `${e.type} • ${profile?.kind || "—"}`;
     ui.sheetType.textContent = e.type;
     ui.sheetDistance.textContent = geo?.radiusKm ? `${geo.radiusKm.toLocaleString()} km` : "—";
-    ui.sheetOrbit.textContent = planet ? `${planet.period} يوم` : moon ? `${moon.period} يوم` : comet ? `${comet.period.toLocaleString()} يوم` : "—";
+    ui.sheetOrbit.textContent = planet ? `${Math.abs(planet.period)} يوم` : moon ? `${Math.abs(moon.period)} يوم${moon.period < 0 ? " (تراجعي)" : ""}` : comet ? `${comet.period.toLocaleString()} يوم` : "—";
     ui.topSpeed.textContent = `${speed.toFixed(1)}x`;
     ui.sheetSpeed.textContent = ui.topSpeed.textContent;
     const isGas = isGasGiantWorld(e.id);
@@ -4053,8 +4174,12 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
            }
          }
          
+         const parentVis = bodyVisualRuntime.get(parentId);
          parentBodyInfo = {
             texture: tex,
+          cloudMap: parentVis?.cloudMaterial?.alphaMap || null,
+          waterMap: parentVis?.oceanMaterial?.alphaMap || null,
+          cityMap: parentVis?.cityMaterial?.alphaMap || null,
           distance: bodyDef.orbitKm || bodyDef.orbitR || bodyDef.distance || 10,
           radius: geoProfiles[parentId]?.radiusKm || parentDef.r || parentDef.radius || 1,
           worldPosition: getEntityPosition(parentId).clone(),
@@ -4357,7 +4482,9 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     const origin = getEntityPosition(surface.targetId);
     const up = camera.position.clone().sub(origin).normalize();
     const hostId = moonDefById.get(surface.targetId)?.host;
-    const candidates = [...new Set([hostId, "sun", ...moons.filter((moon) => moon.host === hostId).map((moon) => moon.id)])]
+    const ownMoons = moons.filter((moon) => moon.host === surface.targetId).map((moon) => moon.id);
+    const siblingMoons = hostId ? moons.filter((moon) => moon.host === hostId).map((moon) => moon.id) : [];
+    const candidates = [...new Set([hostId, ...ownMoons, "sun", ...siblingMoons])]
       .filter((id) => id && id !== surface.targetId);
     let bestId = null;
     let bestElevation = -Infinity;
@@ -4365,14 +4492,14 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       const direction = getEntityPosition(id).sub(origin);
       if (direction.lengthSq() < 0.000001) continue;
       const elevation = direction.normalize().dot(up);
+      if (id === hostId && elevation > 0.04) return id;
+      if (ownMoons.includes(id) && elevation > 0.05) return id;
       if (elevation > bestElevation) {
         bestId = id;
         bestElevation = elevation;
       }
-      if (id === hostId && elevation > 0.04) return id;
-      if (id === "sun" && elevation > 0.04) bestId = id;
     }
-    return bestId || hostId || "sun";
+    return bestId || hostId || ownMoons[0] || "sun";
   };
 
   const triggerSkyLook = () => {
@@ -4385,16 +4512,33 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       return;
     }
     if (eva.active) {
-      eva.pitch = THREE.MathUtils.clamp(Math.max(eva.pitch, 1.06), -1.45, 1.45);
+      const skyId = getSurfaceSkyFocusId();
+      const skyTarget = getEntityPosition(skyId, tmpPosA);
+      const upDir = tmpV1.copy(eva.radialDir).normalize();
+      const aimDir = tmpV5.copy(skyTarget).sub(camera.position);
+      if (aimDir.lengthSq() > 0.000001) {
+        aimDir.normalize();
+        const refUp = tmpV2.set(0, 1, 0);
+        if (Math.abs(upDir.dot(refUp)) > 0.96) refUp.set(1, 0, 0);
+        const tEast = tmpV3.crossVectors(refUp, upDir).normalize();
+        const tNorth = tmpV4.crossVectors(upDir, tEast).normalize();
+        eva.yaw = Math.atan2(aimDir.dot(tEast), aimDir.dot(tNorth));
+        eva.pitch = THREE.MathUtils.clamp(Math.asin(THREE.MathUtils.clamp(aimDir.dot(upDir), -1, 1)), 0.08, 1.45);
+      } else {
+        eva.pitch = THREE.MathUtils.clamp(Math.max(eva.pitch, 0.72), -1.45, 1.45);
+      }
       surface.skyAssist = 1.25;
-      setSkyStatus("SKY: EVA UP", true);
+      setSkyStatus(`SKY: ${skyId.toUpperCase()}`, true);
       refreshMissionHud(missionTracker.recordSkyLook(surface.targetId));
       return;
     }
     const skyTarget = getEntityPosition(getSurfaceSkyFocusId());
     tmpV1.copy(skyTarget).sub(camera.position);
     if (tmpV1.lengthSq() < 0.000001) tmpV1.set(0, 1, 0);
-    controls.target.copy(camera.position).addScaledVector(tmpV1.normalize(), 100);
+    const surfR = Math.max(0.0001, getEntityRadius(surface.targetId));
+    const skyLookDist = THREE.MathUtils.clamp(surfR * 0.65, Math.max(0.04, controls.minDistance * 1.4), Math.max(0.18, controls.maxDistance * 0.7));
+    controls.target.copy(camera.position).addScaledVector(tmpV1.normalize(), skyLookDist);
+    camera.lookAt(controls.target);
     surface.skyAssist = 1.3;
     setSkyStatus("SKY: LOCKED", true);
     if (mobileLiteMode) syncMobileUiContext();
@@ -5150,14 +5294,14 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     eva.chuteOpen = false;
     eva.pitch = -0.62;
     surface.telemetryTick = 1;
-    refreshMissionHud(missionTracker.recordGasDivePressure(surface.targetId, layer.pressureBar));
+    refreshMissionHud(missionTracker.recordEvaOrRover(id, false));
   };
 
   const toggleDropChute = () => {
     if (!eva.active || eva.grounded) return;
     eva.chuteOpen = !eva.chuteOpen;
     surface.telemetryTick = 1;
-    refreshMissionHud(missionTracker.recordGasDivePressure(surface.targetId, layer.pressureBar));
+    if (surface.targetId) refreshMissionHud(missionTracker.recordEvaOrRover(surface.targetId, false));
   };
 
   const applyAtmosphereLayers = (altitudeR) => {
@@ -5274,7 +5418,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     const model = getLandingRealismModel();
     landingRealismMode = model.key;
     ui.landingRealismSelect.value = model.key;
-    ui.landingRealismTag.textContent = `Landing Model: ${model.label}`;
+    ui.landingRealismTag.textContent = `نموذج الهبوط: ${model.label}`;
   };
 
   const TERRAIN_DETAIL_PRESETS = {
@@ -5304,7 +5448,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     const preset = getTerrainDetailPreset();
     terrainDetailPreset = preset.key;
     ui.terrainDetailSelect.value = preset.key;
-    ui.terrainDetailTag.textContent = `Terrain: ${preset.label}`;
+    ui.terrainDetailTag.textContent = `التضاريس: ${preset.key === "ultra" ? "فائقة" : "متوازنة"}`;
     const ultra = preset.key === "ultra";
     ui.terrainDetailTag.style.color = ultra ? "#ffd9a6" : "#a9d0ff";
     ui.terrainDetailTag.style.borderColor = ultra ? "rgba(255, 196, 120, 0.38)" : "rgba(131, 188, 255, 0.22)";
@@ -5336,7 +5480,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
   };
 
   const setTerrainDetailPreset = (key, persist = false) => {
-    const preset = getTerrainDetailPreset(mobileLiteMode ? "balanced" : key);
+    const preset = getTerrainDetailPreset(lowEndMobile ? "balanced" : key);
     terrainDetailPreset = preset.key;
     updateTerrainDetailUi();
     applyTerrainDetailRuntime();
@@ -5355,7 +5499,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     } catch {
       saved = null;
     }
-    const key = (!mobileLiteMode && saved === "ultra") ? "ultra" : "balanced";
+    const key = (!lowEndMobile && saved === "ultra") ? "ultra" : "balanced";
     setTerrainDetailPreset(key);
   };
 
@@ -5476,7 +5620,8 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     const maxStartMul = mode === "gas_storm" || mode === "gas_ice_storm" ? 1.92 : 1.58;
     const startDist = THREE.MathUtils.clamp(currentDist, desiredDist + 0.001, radius * maxStartMul);
     const parentId = moonDefById.get(surface.targetId)?.host;
-    const skyBodyId = parentId || "sun";
+    const primaryChildMoonId = moons.find((m) => m.host === surface.targetId)?.id || null;
+    const skyBodyId = parentId || primaryChildMoonId || "sun";
     const skyDirection = getEntityPosition(skyBodyId).sub(target);
     if (skyDirection.lengthSq() < 0.0000001) skyDirection.set(0.3, 0.2, 1);
     skyDirection.normalize();
@@ -5484,7 +5629,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       ? new THREE.Vector3(1, 0, 0)
       : new THREE.Vector3(0, 1, 0);
     const landingOffset = new THREE.Vector3().crossVectors(landingReference, skyDirection).normalize();
-    const landingAngle = parentId ? 58 * DEG : 35 * DEG;
+    const landingAngle = parentId ? 58 * DEG : (primaryChildMoonId ? 44 * DEG : 35 * DEG);
     const startDir = skyDirection.clone()
       .multiplyScalar(Math.cos(landingAngle))
       .addScaledVector(landingOffset, Math.sin(landingAngle))
@@ -6050,6 +6195,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
   };
 
   const enterSurfaceMode = (id) => {
+    try { window.ADZPassport?.recordWorldVisit?.(id); } catch { /* ignore */ }
     if (flight.active) cancelInterplanetaryTravel();
     if (!isWorldVisitable(id)) {
       ui.explorerInfo.innerHTML = "الزيارة المباشرة متاحة للكواكب والأقمار فقط. اختر هدفًا مناسبًا.";
@@ -7109,7 +7255,17 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     const col = new Float32Array(STAR_COUNT * 3);
     const c = new THREE.Color();
     const dir = new THREE.Vector3();
-    const catalog = [...BRIGHT_STAR_CATALOG].sort((a, b) => a.mag - b.mag);
+    const mergedByName = new Map();
+    BRIGHT_STAR_CATALOG.forEach((s) => mergedByName.set(String(s.name || "").toLowerCase(), s));
+    if (Array.isArray(window.ADZCatalog?.BRIGHT_STARS)) {
+      window.ADZCatalog.BRIGHT_STARS.forEach((s) => {
+        const key = String(s.en || "").toLowerCase();
+        if (key && !mergedByName.has(key)) {
+          mergedByName.set(key, { name: s.en, ra: Number(s.ra) * 15, dec: Number(s.dec), mag: Number(s.mag), bv: Number(s.bv ?? 0.4) });
+        }
+      });
+    }
+    const catalog = [...mergedByName.values()].sort((a, b) => a.mag - b.mag);
     let cursor = 0;
 
     catalog.forEach((s) => {
@@ -7128,14 +7284,16 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       cursor += 1;
     });
 
+    // True Galactic plane tilt (~62.87 deg to celestial equator) for realistic 3D Milky Way arc
+    const galQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(62.87 * DEG, 0.35, -0.42, "YXZ"));
     for (let i = cursor; i < STAR_COUNT; i += 1) {
       const seed = i - cursor + 1;
       const bandChance = hash01(seed, 11, 3);
       let lon;
       let lat;
-      if (bandChance < 0.76) {
+      if (bandChance < 0.72) {
         lon = hash01(seed, 13, 5) * Math.PI * 2;
-        lat = (hash01(seed, 17, 7) - 0.5) * 0.42 + Math.sin(lon * 2.9 + 0.7) * 0.05;
+        lat = (hash01(seed, 17, 7) - 0.5) * 0.38 + Math.sin(lon * 2.9 + 0.7) * 0.045;
       } else {
         lon = hash01(seed, 19, 11) * Math.PI * 2;
         const n = hash01(seed, 23, 13) * 2 - 1;
@@ -7143,9 +7301,11 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       }
       const radius = 1650 + hash01(seed, 29, 17) * 2850;
       const cosLat = Math.cos(lat);
-      pos[i * 3] = radius * cosLat * Math.cos(lon);
-      pos[i * 3 + 1] = radius * Math.sin(lat);
-      pos[i * 3 + 2] = radius * cosLat * Math.sin(lon);
+      dir.set(cosLat * Math.cos(lon), Math.sin(lat), cosLat * Math.sin(lon));
+      if (bandChance < 0.72) dir.applyQuaternion(galQuat);
+      pos[i * 3] = dir.x * radius;
+      pos[i * 3 + 1] = dir.y * radius;
+      pos[i * 3 + 2] = dir.z * radius;
       const bv = -0.2 + hash01(seed, 31, 19) * 2.1;
       getStarColorFromBv(bv, c);
       const brightness = 0.14 + Math.pow(hash01(seed, 37, 23), 2.8) * 0.36;
@@ -7549,7 +7709,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       ml.position.set(0, m.r + 0.85, 0);
       moonMesh.add(ml);
       moonMap.set(m.id, {
-        def: { ...m, phase: Math.random() * Math.PI * 2 },
+        def: { ...m, phase: m.id === "moon" ? 1.05 : Math.random() * Math.PI * 2 },
         mesh: moonMesh,
         label: ml,
         lastHostDir: new THREE.Vector3(),
@@ -7702,10 +7862,19 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
         p = ephemeris.getBodyPosition(entry.def, simDays);
       }
       entry.mesh.position.set(p.x, p.y, p.z);
-      if (spinBase !== 0 && entry.def.rotHours && !(surface.active && surface.targetId === entry.def.id)) {
-        // Keep authentic relative sidereal spin direction & speed ratios without blurring at high time speed
-        const relRate = 23.934 / entry.def.rotHours;
-        entry.mesh.rotation.y += spinBase * THREE.MathUtils.clamp(relRate, -3.5, 3.5);
+      if (running && entry.def.rotHours && !(surface.active && surface.targetId === entry.def.id)) {
+        if (surface.active) {
+          // Strict 1:1 sidereal rotation locked to simClock in surface exploration (23.934h on clock = 1 full 360° Earth spin)
+          const simDayStep = dt * timeDirection * 0.015 * speed;
+          const daysPerSpin = entry.def.rotHours / 24;
+          if (Math.abs(daysPerSpin) > 1e-6) {
+            entry.mesh.rotation.y += (simDayStep / daysPerSpin) * Math.PI * 2;
+          }
+        } else if (spinBase !== 0) {
+          // Keep authentic relative sidereal spin direction & speed ratios without blurring at high orbital time speeds
+          const relRate = 23.934 / entry.def.rotHours;
+          entry.mesh.rotation.y += spinBase * THREE.MathUtils.clamp(relRate, -3.5, 3.5);
+        }
       }
       updateEntityKinematics(entry.def.id, entry.mesh, dt);
     });
@@ -7953,7 +8122,16 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
         );
       }
       if (fx.auroraMaterial?.uniforms) {
-        const solarActivity = getSolarActivityFactor(simDays, getCurrentClimate("sun"));
+        let solarActivity = getSolarActivityFactor(simDays, getCurrentClimate("sun"));
+        try {
+          const liveSwRaw = localStorage.getItem("adz_live_space_weather_v1");
+          if (liveSwRaw) {
+            const parsedSw = JSON.parse(liveSwRaw);
+            if (parsedSw && Number.isFinite(parsedSw.auroraLevel) && (Date.now() - (parsedSw.savedAt || 0) < 3600000)) {
+              solarActivity = Math.max(solarActivity, parsedSw.auroraLevel * 1.25);
+            }
+          }
+        } catch { /* ignore */ }
         const auroraActivity = THREE.MathUtils.clamp(
           (night * 0.95 + twilight * 0.18) * solarActivity,
           0,
@@ -8040,7 +8218,9 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       }
       tmpV1.copy(skyTarget).sub(camera.position);
       if (tmpV1.lengthSq() > 0.000001) {
-        tmpV4.copy(camera.position).addScaledVector(tmpV1.normalize(), 100);
+        const surfR = Math.max(0.0001, getEntityRadius(surface.targetId));
+        const skyLookDist = THREE.MathUtils.clamp(surfR * 0.65, Math.max(0.04, controls.minDistance * 1.4), Math.max(0.18, controls.maxDistance * 0.7));
+        tmpV4.copy(camera.position).addScaledVector(tmpV1.normalize(), skyLookDist);
         controls.target.lerp(tmpV4, 0.34);
       }
     }
@@ -8153,18 +8333,23 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     });
   }
 
+  const sunDirTmpTarget = new THREE.Vector3();
+  const sunDirTmpUp = new THREE.Vector3();
+  const sunDirTmpRef = new THREE.Vector3();
+  const sunDirTmpEast = new THREE.Vector3();
+  const sunDirTmpSun = new THREE.Vector3();
   const getEffectiveSurfaceSunDir = (id, out = tmpV1) => {
-    const target = getEntityPosition(id, tmpPosA);
+    const target = getEntityPosition(id, sunDirTmpTarget);
     if (surface.active && surface.solarManualActive) {
-      const up = tmpPosC.copy(camera.position).sub(target);
+      const up = sunDirTmpUp.copy(camera.position).sub(target);
       if (up.lengthSq() < 0.000001) up.set(0, 1, 0);
       up.normalize();
-      const ref = Math.abs(up.y) > 0.94 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
-      const east = new THREE.Vector3().crossVectors(ref, up).normalize();
+      sunDirTmpRef.set(Math.abs(up.y) > 0.94 ? 1 : 0, Math.abs(up.y) > 0.94 ? 0 : 1, 0);
+      const east = sunDirTmpEast.crossVectors(sunDirTmpRef, up).normalize();
       const angleRad = THREE.MathUtils.degToRad(surface.solarAngleDeg);
       return out.copy(east).multiplyScalar(Math.cos(angleRad)).addScaledVector(up, Math.sin(angleRad)).normalize();
     }
-    const sun = getEntityPosition("sun", tmpPosB);
+    const sun = getEntityPosition("sun", sunDirTmpSun);
     out.copy(sun).sub(target);
     if (out.lengthSq() < 0.000001) out.set(1, 0, 0);
     return out.normalize();
@@ -8300,14 +8485,15 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
 
     const surfaceTargetId = inSurfaceMode ? surface.targetId : null;
     const skyParentId = inSurfaceMode ? moonDefById.get(surfaceTargetId)?.host : null;
-    if (sunMesh) sunMesh.visible = !inSurfaceMode || surfaceTargetId === "sun" || (!surfaceSky?.isActive && showSkyContextBodies && skyContextIds?.has("sun"));
+    const allowRawOrbitSkyMesh = !surfaceSky?.isActive;
+    if (sunMesh) sunMesh.visible = !inSurfaceMode || surfaceTargetId === "sun" || (allowRawOrbitSkyMesh && showSkyContextBodies && skyContextIds?.has("sun"));
     bodyMap.forEach((entry) => {
       const contextVisible = !!(showSkyContextBodies && skyContextIds?.has(entry.def.id));
-      entry.mesh.visible = !inSurfaceMode || entry.def.id === surfaceTargetId || (contextVisible && entry.def.id !== skyParentId);
+      entry.mesh.visible = !inSurfaceMode || entry.def.id === surfaceTargetId || (allowRawOrbitSkyMesh && contextVisible && entry.def.id !== skyParentId);
     });
     moonMap.forEach((entry) => {
       const contextVisible = !!(showSkyContextBodies && skyContextIds?.has(entry.def.id));
-      entry.mesh.visible = !inSurfaceMode || entry.def.id === surfaceTargetId || contextVisible;
+      entry.mesh.visible = !inSurfaceMode || entry.def.id === surfaceTargetId || (allowRawOrbitSkyMesh && contextVisible);
     });
   }
 
@@ -9278,7 +9464,68 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     camera.updateProjectionMatrix();
   }
 
+  function followTarget(id) {
+    if (cometDefById.has(id)) ensureCometsBuilt();
+    if (!getEntityById(id)) return;
+    try { window.ADZPassport?.recordWorldVisit?.(id); } catch { /* ignore */ }
+    if (flight.active) cancelInterplanetaryTravel();
+    if (surface.active) exitSurfaceMode();
+    followId = id;
+    setFocusValue(followId);
+    explorerTargetId = followId;
+    if (flightComputer.mode !== "off") {
+      flightComputer.targetId = explorerTargetId;
+      updateFlightComputerUi();
+    }
+    setCameraState();
+    selected = getEntityById(followId);
+    updateInfo(selected);
+    updateExplorerInfo(explorerTargetId);
+    renderScienceSources(explorerTargetId);
+    updateAudioFromSimulation();
+  }
+
+  const launchShowcaseTour = (tourId) => {
+    const key = String(tourId || "").toLowerCase();
+    if (!key) return;
+    if (worldUi.quickToursBar) worldUi.quickToursBar.hidden = true;
+    if (mobileLiteMode) setMobileNavSection("none");
+    if (key === "apollo") {
+      enterSurfaceMode("moon");
+      setTimeout(() => triggerSkyLook(), 80);
+      return;
+    }
+    if (key === "enceladus") {
+      enterSurfaceMode("enceladus");
+      setTimeout(() => triggerSkyLook(), 80);
+      return;
+    }
+    if (key === "mars") {
+      enterSurfaceMode("mars");
+      return;
+    }
+    if (key === "jupiter") {
+      enterSurfaceMode("jupiter");
+    }
+  };
+
   function bindUi() {
+    [
+      worldUi.tourApolloBtn,
+      worldUi.tourEnceladusBtn,
+      worldUi.tourMarsBtn,
+      worldUi.tourJupiterBtn
+    ].forEach((btn) => {
+      btn?.addEventListener("click", () => {
+        const tourKey = btn.dataset.tour;
+        if (tourKey) launchShowcaseTour(tourKey);
+      });
+    });
+    if (worldUi.quickToursCloseBtn && worldUi.quickToursBar) {
+      worldUi.quickToursCloseBtn.addEventListener("click", () => {
+        worldUi.quickToursBar.hidden = true;
+      });
+    }
     ui.uiDensityBtn.addEventListener("click", () => {
       applyUiDensity(!uiState.compact, true);
     });
@@ -9372,13 +9619,13 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
         if (cinematic4kActive) {
           applyAdaptiveTier("high");
           setTerrainDetailPreset("ultra");
-          if (postProcessor) postProcessor.setEnabled(!mobileLiteMode);
-          setValidationStatus("4K CINEMATIC: ON", true);
+          if (postProcessor) postProcessor.setEnabled(!mobileLiteMode || flagshipMobile);
+          setValidationStatus("السينما 4K: مفعّل", true);
         } else {
-          const fallbackTier = mobileLiteMode ? "balanced" : "high";
+          const fallbackTier = flagshipMobile ? "high" : (mobileLiteMode ? "balanced" : "high");
           applyAdaptiveTier(fallbackTier);
           setTerrainDetailPreset("balanced");
-          setValidationStatus("4K CINEMATIC: AUTO", false);
+          setValidationStatus("السينما 4K: تلقائي", false);
         }
       });
     }
@@ -9569,25 +9816,6 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       setFocusValue(id);
       beginExploreFlight(id);
     });
-    const followTarget = (id) => {
-      if (cometDefById.has(id)) ensureCometsBuilt();
-      if (!getEntityById(id)) return;
-      if (flight.active) cancelInterplanetaryTravel();
-      if (surface.active) exitSurfaceMode();
-      followId = id;
-      setFocusValue(followId);
-      explorerTargetId = followId;
-      if (flightComputer.mode !== "off") {
-        flightComputer.targetId = explorerTargetId;
-        updateFlightComputerUi();
-      }
-      setCameraState();
-      selected = getEntityById(followId);
-      updateInfo(selected);
-      updateExplorerInfo(explorerTargetId);
-      renderScienceSources(explorerTargetId);
-      updateAudioFromSimulation();
-    };
     ui.quickFollowBtn.addEventListener("click", () => followTarget(ui.quickFocusSelect.value || explorerTargetId || "sun"));
     ui.quickLandBtn.addEventListener("click", () => {
       if (surface.active) {
@@ -10244,6 +10472,11 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     if (!skyVecPool[index]) skyVecPool[index] = new THREE.Vector3();
     return skyVecPool[index];
   };
+  const skyQuatPool = [];
+  const getSkyScratchQuat = (index) => {
+    if (!skyQuatPool[index]) skyQuatPool[index] = new THREE.Quaternion();
+    return skyQuatPool[index];
+  };
 
   let devPerfHudEnabled = (
     queryParams.get("perf") === "1"
@@ -10288,11 +10521,12 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       : "N/A";
     const safeTag = mobilePerfGuard.emergency ? " [SAFE]" : "";
     const targetTag = sched.targetFps > 0 ? `${sched.targetFps} FPS` : "Uncapped";
+    const tierTag = mobileLiteMode ? ` [${mobileTier}]` : "";
     panel.textContent =
       `[DEV PERF]\n` +
       `FPS: ${curFps.toFixed(1)} (avg ${avgFps.toFixed(1)} / ${targetTag})\n` +
       `Frame: ${ftMs.toFixed(1)} ms | Calls: ${renderer.info?.render?.calls ?? "--"}\n` +
-      `Tier: ${adaptiveQuality.tier}${safeTag} | DPR: ${renderer.getPixelRatio().toFixed(2)}\n` +
+      `Tier: ${adaptiveQuality.tier}${tierTag}${safeTag} | DPR: ${renderer.getPixelRatio().toFixed(2)}\n` +
       `Canvas: ${ui.canvas.width}x${ui.canvas.height} | Objs: ${cachedSceneObjCount}\n` +
       `Startup: ${startupDurationMs} ms | Mem: ${memLine}`;
   };
@@ -10393,6 +10627,9 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     if (!flight.active && flightComputer.mode === "off") {
       if (mobileLiteMode) applyControlsFeel(dt);
       controls.update();
+      if (surface.active && surface.targetId && !eva.active && !surface.traverseMode && !surface.landingSequence?.active && !surface.liftoffSequence?.active) {
+        enforceSurfaceClearance(0.011);
+      }
     }
     // Seamless Orbit-to-Surface LOD streaming (Pillar 1)
     const inInterstellarSector = interstellarEngine.getCurrentId() !== "solar_system";
@@ -10498,24 +10735,31 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       const obsId = surface.targetId;
       const obsMoonDef = moonDefById.get(obsId);
       const parentId = obsMoonDef?.host || null;
-      const parentPosition = parentId ? getEntityPosition(parentId, tmpPosA) : null;
-      const surfacePosition = obsId ? getEntityPosition(obsId, tmpPosB) : null;
-      const surfaceUp = surfacePosition
-        ? tmpV8.copy(camera.position).sub(surfacePosition).normalize()
-        : null;
-      const effSunPos = surface.solarManualActive && surfacePosition
-        ? tmpPosC.copy(surfacePosition).addScaledVector(getEffectiveSurfaceSunDir(obsId, tmpV7), 400)
-        : getEntityPosition("sun", tmpPosC);
-
-      // Build complete list of sky objects with true physical distanceKm & real radiusKm (zero per-frame Vector3 churn)
       let skyVecCursor = 0;
+      let skyQuatCursor = 0;
       const allocSkyVec = () => {
         const v = getSkyScratchVec(skyVecCursor);
         skyVecCursor += 1;
         return v;
       };
+      const allocSkyQuat = () => {
+        const q = getSkyScratchQuat(skyQuatCursor);
+        skyQuatCursor += 1;
+        return q;
+      };
+      const parentPosition = parentId ? getEntityPosition(parentId, allocSkyVec()) : null;
+      const surfacePosition = obsId ? getEntityPosition(obsId, allocSkyVec()) : null;
+      const surfaceUp = surfacePosition
+        ? tmpV8.copy(camera.position).sub(surfacePosition).normalize()
+        : null;
+      const effSunPos = surface.solarManualActive && surfacePosition
+        ? allocSkyVec().copy(surfacePosition).addScaledVector(getEffectiveSurfaceSunDir(obsId, tmpV7), 400)
+        : getEntityPosition("sun", allocSkyVec());
+
+      // Build complete list of sky objects with true physical distanceKm & real radiusKm (zero per-frame Vector3 churn)
+      const AIRLESS_SKY_IDS = new Set(["moon", "mercury", "phobos", "deimos", "ceres", "vesta", "io", "europa", "ganymede", "callisto", "enceladus", "dione", "rhea", "iapetus", "triton", "pluto"]);
       const skyBodies = [];
-      const addSkyCandidate = (candId, candName, candHostId, candOrbitKm, candWorldPos, candTex, colorNum, hasRings = false, tiltRad = 0) => {
+      const addSkyCandidate = (candId, candName, candHostId, candOrbitKm, candWorldPos, candTex, colorNum, hasRings = false, tiltRad = 0, candQuat = null) => {
         if (!candId || candId === obsId || !candWorldPos) return;
         const phys = PHYSICAL_DATA_BY_ID[candId];
         const radiusKm = phys?.radiusKm || geoProfiles[candId]?.radiusKm;
@@ -10542,6 +10786,9 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
           radiusKm,
           distanceKm: distKm,
           texture: candTex || null,
+          quaternion: candQuat || null,
+          isAirless: AIRLESS_SKY_IDS.has(candId),
+          earthshine: (obsId === "earth" && candId === "moon") ? 1.0 : 0.0,
           colorCss: `#${(colorNum || 0xdbeafe).toString(16).padStart(6, "0")}`,
           hasRings,
           ringTiltRad: tiltRad
@@ -10561,7 +10808,8 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
           pEntry?.mesh?.material?.map || null,
           pDef.color,
           parentId === "saturn" || parentId === "uranus",
-          parentId === "uranus" ? 1.45 : -0.32
+          parentId === "uranus" ? 1.45 : -0.32,
+          pEntry?.mesh ? pEntry.mesh.getWorldQuaternion(allocSkyQuat()) : null
         );
       }
       // All orbiting moons around either current planet OR sibling host
@@ -10571,7 +10819,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
           const mEntry = moonMap.get(m.id);
           if (mEntry?.mesh) {
             const mTex = mEntry.mesh?.material?.map || moonPhenomenaEngine?.getWorldTexture(m.id) || null;
-            addSkyCandidate(m.id, m.name, m.host, m.orbitKm, getMeshWorldPosition(mEntry.mesh, allocSkyVec()), mTex, 0xd8dee9, false, 0);
+            addSkyCandidate(m.id, m.name, m.host, m.orbitKm, getMeshWorldPosition(mEntry.mesh, allocSkyVec()), mTex, 0xd8dee9, false, 0, mEntry.mesh.getWorldQuaternion(allocSkyQuat()));
           }
         }
       });
@@ -10580,7 +10828,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
         if (pid === obsId || pid === parentId) return;
         const pEntry = bodyMap.get(pid);
         if (pEntry?.mesh) {
-          addSkyCandidate(pid, pEntry.def.name, null, 0, getMeshWorldPosition(pEntry.mesh, allocSkyVec()), pEntry.mesh?.material?.map || null, pEntry.def.color, false, 0);
+          addSkyCandidate(pid, pEntry.def.name, null, 0, getMeshWorldPosition(pEntry.mesh, allocSkyVec()), pEntry.mesh?.material?.map || null, pEntry.def.color, false, 0, pEntry.mesh.getWorldQuaternion(allocSkyQuat()));
         }
       });
 
@@ -10592,6 +10840,17 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
         : [];
       const parentMeshRef = parentId ? bodyMap.get(parentId)?.mesh : null;
       const parentQuat = parentMeshRef ? parentMeshRef.getWorldQuaternion(tmpQ1) : null;
+      const parentVis = parentId ? bodyVisualRuntime.get(parentId) : null;
+      const parentSkyEntry = parentId ? skyBodies.find((sb) => sb.id === parentId) : null;
+      const parentExtra = parentId ? {
+        texture: parentMeshRef?.material?.map || null,
+        distanceKm: parentSkyEntry?.distanceKm || 0,
+        radiusKm: PHYSICAL_DATA_BY_ID[parentId]?.radiusKm || 0,
+        cloudMap: parentVis?.cloudMaterial?.alphaMap || null,
+        waterMap: parentVis?.oceanMaterial?.alphaMap || null,
+        cityMap: parentVis?.cityMaterial?.alphaMap || null,
+        cloudOffset: ((parentVis?.cloudMesh?.rotation?.y || 0) / (Math.PI * 2)) % 1
+      } : null;
       const skyResult = surfaceSky.update(
         surfaceSunLight.position,
         camera.position,
@@ -10601,7 +10860,8 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
         transitBodies,
         skyBodies,
         parentQuat,
-        surface.solarEclipseFactor || 0
+        surface.solarEclipseFactor || 0,
+        parentExtra
       );
       surface.starVisibility = typeof skyResult === "number" ? skyResult : skyResult.starVisibility;
 
@@ -10741,7 +11001,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
   }
 
   function renderSingleFrameSync(dt = 0.016) {
-    if (postProcessor?.isEnabled() && !mobileLiteMode && adaptiveQuality.tier === "high" && !surface.active) {
+    if (postProcessor?.isEnabled() && (!mobileLiteMode || flagshipMobile) && adaptiveQuality.tier === "high" && !surface.active) {
       postProcessor.render(dt);
     } else {
       renderer.render(scene, camera);
@@ -10751,11 +11011,13 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
   async function init() {
     refreshMissionHud([]);
     syncTouchUiMode();
-    const startupTier = adaptiveQuality.mobileHint ? (ultraLowEndMobile ? "eco" : "balanced") : "high";
+    const startupTier = adaptiveQuality.mobileHint
+      ? (ultraLowEndMobile ? "eco" : (lowEndMobile ? "balanced" : "high"))
+      : (isBudgetPc ? "balanced" : "high");
     applyAdaptiveTier(startupTier);
     applyRendererQualityFromSettings();
-    if (postProcessor && !mobileLiteMode && startupTier === "high") {
-      postProcessor.init({ strength: 0.22, radius: 0.2, threshold: 0.96 });
+    if (postProcessor && (!mobileLiteMode || flagshipMobile) && !isBudgetPc && startupTier === "high") {
+      postProcessor.init({ strength: flagshipMobile ? 0.16 : 0.22, radius: 0.2, threshold: 0.96 });
     }
     applyGlobalAudioSettingsToUi();
     resize();
@@ -10763,11 +11025,11 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     applyMobileStartupProfile();
     restoreEphemerisPreset();
     restoreTerrainDetailPreset();
-    if (mobileLiteMode) setTerrainDetailPreset("balanced", false);
+    if (lowEndMobile) setTerrainDetailPreset("balanced", false);
     updateTimeScaleTag();
     updateFlightComputerUi();
-    setValidationStatus("Validation: READY");
-    if (mobilePerfGuard.emergency) setValidationStatus("MOBILE SAFE MODE: ON", true);
+    setValidationStatus("الحالة: جاهز");
+    if (mobilePerfGuard.emergency) setValidationStatus("وضع الأمان للهاتف: مفعل", true);
     ui.validationCheckpointSelect.value = "j2000";
     ui.floatingOriginEnable.checked = settings.floatingOrigin;
     bindUi();
@@ -10788,8 +11050,8 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     applyHandedness("right");
     updateTouchSensitivityLabel();
     setSurfaceButtonsState();
-    setWalkStatus("EVA: OFF");
-    setSkyStatus("SKY: ORBIT MODE");
+    setWalkStatus("المشي السطحي: متوقف");
+    setSkyStatus("سماء السطح: وضع المدار");
     updateExplorerInfo("sun");
     renderScienceSources("sun");
     setAudioStatus(ui.audioEnable.checked ? "جاهز للصوت - اضغط أي مكان" : "الصوت متوقف من الإعدادات");
@@ -10800,10 +11062,23 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     applyAdaptiveTier(adaptiveQuality.tier);
     updateSceneVisibility();
     consumeOrbitCommandFromStorage();
+    const urlTime = queryParams.get("time");
+    if (urlTime) {
+      const parsedDate = new Date(urlTime);
+      if (!Number.isNaN(parsedDate.getTime())) {
+        simClock.setUtcJd(toJulianDateUtc(parsedDate.toISOString()));
+        updateTimeScaleTag();
+      }
+    }
     const urlTarget = queryParams.get("target") || queryParams.get("focus");
+    const urlTour = queryParams.get("tour");
     if (urlTarget && getEntityById(urlTarget)) {
       followTarget(urlTarget);
     }
+    if (urlTour) {
+      launchShowcaseTour(urlTour);
+    }
+    const texPriorityId = urlTarget || (urlTour === "apollo" ? "earth" : (urlTour === "enceladus" ? "saturn" : (urlTour || "earth")));
     applyZoom(Number(ui.zoomRange.value || 1));
 
     // Dismiss loading screen immediately so user enters the live 3D universe without waiting
@@ -10818,11 +11093,11 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     requestAnimationFrame(() => {
       if (mobileLiteMode) {
         runProgressiveSceneStages().then(() => {
-          hydrateSceneTexturesProgressive(sceneBoot?.textureQueue || [], urlTarget || "earth");
+          hydrateSceneTexturesProgressive(sceneBoot?.textureQueue || [], texPriorityId);
         });
       } else {
         setTimeout(() => createSpaceEnvironmentReflection(THREE, renderer, scene), 120);
-        hydrateSceneTexturesProgressive(sceneBoot?.textureQueue || [], urlTarget || "earth");
+        hydrateSceneTexturesProgressive(sceneBoot?.textureQueue || [], texPriorityId);
       }
     });
   }

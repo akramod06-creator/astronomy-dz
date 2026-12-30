@@ -615,6 +615,7 @@
 
   function markVisited(id) {
     if (!state.progress.visited.includes(id)) state.progress.visited.push(id);
+    try { window.ADZPassport?.recordWorldVisit?.(id); } catch { /* ignore */ }
     completeMissionIfNeeded(id);
     syncBadges();
     saveProgress();

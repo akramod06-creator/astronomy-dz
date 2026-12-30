@@ -5,12 +5,26 @@ export const ADAPTIVE_QUALITY_PROFILES = {
   eco: { pixel: 0.66, star: 0.46, weather: 0.65, audioTick: 0.28, hideDust: true, hideLabels: true, hideTech: true }
 };
 
-export function pickAdaptiveTier({ mobileHint, sampledFps, currentTier }) {
+export function pickAdaptiveTier({ mobileHint, mobileTier = "", sampledFps, currentTier }) {
   let nextTier = currentTier;
   if (mobileHint) {
-    if (currentTier === "ultra" || currentTier === "high") nextTier = "balanced";
-    if (sampledFps < 27 && currentTier !== "eco") nextTier = "eco";
-    else if (sampledFps > 48 && currentTier === "eco") nextTier = "balanced";
+    if (mobileTier === "flagship") {
+      if (currentTier === "ultra") nextTier = "high";
+      if (sampledFps < 38 && currentTier === "high") nextTier = "balanced";
+      if (sampledFps < 26 && currentTier !== "eco") nextTier = "eco";
+      else if (sampledFps > 42 && currentTier === "eco") nextTier = "balanced";
+      else if (sampledFps > 54 && currentTier === "balanced") nextTier = "high";
+    } else if (mobileTier === "mid") {
+      if (currentTier === "ultra") nextTier = "high";
+      if (sampledFps < 32 && currentTier === "high") nextTier = "balanced";
+      if (sampledFps < 25 && currentTier !== "eco") nextTier = "eco";
+      else if (sampledFps > 38 && currentTier === "eco") nextTier = "balanced";
+      else if (sampledFps > 43 && currentTier === "balanced") nextTier = "high";
+    } else {
+      if (currentTier === "ultra" || currentTier === "high") nextTier = "balanced";
+      if (sampledFps < 27 && currentTier !== "eco") nextTier = "eco";
+      else if (sampledFps > 48 && currentTier === "eco") nextTier = "balanced";
+    }
   } else {
     if (sampledFps < 32 && currentTier === "ultra") nextTier = "high";
     if (sampledFps < 36 && currentTier === "high") nextTier = "balanced";

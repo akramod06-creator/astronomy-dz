@@ -271,6 +271,13 @@ class SurfaceSkyEngine {
       uniforms: {
         uMap: { value: null },
         uHasMap: { value: 0.0 },
+        uCloudMap: { value: null },
+        uHasCloudMap: { value: 0.0 },
+        uCloudOffset: { value: 0.0 },
+        uWaterMap: { value: null },
+        uHasWaterMap: { value: 0.0 },
+        uCityMap: { value: null },
+        uHasCityMap: { value: 0.0 },
         uFallbackColor: { value: new THREE.Color(0xdfc19e) },
         uSunDir: { value: new THREE.Vector3(1, 0.2, 0.4).normalize() },
         uSurfaceUp: { value: new THREE.Vector3(0, 1, 0) },
@@ -297,6 +304,13 @@ class SurfaceSkyEngine {
       fragmentShader: `
         uniform sampler2D uMap;
         uniform float uHasMap;
+        uniform sampler2D uCloudMap;
+        uniform float uHasCloudMap;
+        uniform float uCloudOffset;
+        uniform sampler2D uWaterMap;
+        uniform float uHasWaterMap;
+        uniform sampler2D uCityMap;
+        uniform float uHasCityMap;
         uniform vec3 uFallbackColor;
         uniform vec3 uSunDir;
         uniform vec3 uSurfaceUp;
@@ -312,27 +326,55 @@ class SurfaceSkyEngine {
         void main() {
           vec3 N = normalize(vWorldNormal);
           vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 sunDir = normalize(uSunDir);
           vec3 dirFromCam = normalize(vWorldPos - cameraPosition);
           float aboveHorizon = smoothstep(-0.015, 0.018, dot(dirFromCam, normalize(uSurfaceUp)));
           if (aboveHorizon <= 0.001) discard;
 
           vec3 texCol = uHasMap > 0.5 ? texture2D(uMap, vUv).rgb : uFallbackColor;
-          float ndl = dot(N, normalize(uSunDir));
+          float ndl = dot(N, sunDir);
           // Realistic planetary terminator + subtle sun-scattered limb darkening
           float diffuse = smoothstep(-0.08, 0.14, ndl) * pow(max(ndl, 0.0), 0.72);
           float viewLimb = clamp(dot(N, V), 0.0, 1.0);
           float limbDark = mix(0.42, 1.0, pow(viewLimb, 0.36));
-          float fresnelRim = pow(1.0 - viewLimb, 3.6) * smoothstep(-0.12, 0.35, ndl);
+          float fresnelRim = pow(1.0 - viewLimb, 3.2) * smoothstep(-0.35, 0.25, ndl);
 
-          // Tiny jovian nightside airglow + polar UV-blue aurora oval seen from Io
-          vec3 litColor = texCol * (diffuse * 1.18 * limbDark + 0.008);
-          litColor += uAtmoColor * fresnelRim * 0.42;
-          if (uHasAurora > 0.5) {
-            float auroraRing = exp(-pow((vPolar - 0.87) * 14.0, 2.0));
-            litColor += vec3(0.24, 0.72, 1.0) * auroraRing * (0.24 + 0.18 * (1.0 - diffuse));
+          vec3 litColor = texCol * (diffuse * 1.18 * limbDark + 0.022);
+
+          // Sunlit ocean specular glint (Earth "Blue Marble" oceans seen from Moon)
+          float cloudAlpha = 0.0;
+          if (uHasCloudMap > 0.5) {
+            vec2 cloudUv = vec2(fract(vUv.x + uCloudOffset), vUv.y);
+            cloudAlpha = clamp(texture2D(uCloudMap, cloudUv).r * 0.92, 0.0, 0.92);
+          }
+          if (uHasWaterMap > 0.5) {
+            float waterMask = texture2D(uWaterMap, vUv).r;
+            vec3 H = normalize(sunDir + V);
+            float spec = pow(max(dot(N, H), 0.0), 42.0) * smoothstep(0.0, 0.25, ndl);
+            litColor += vec3(1.0, 0.96, 0.88) * spec * waterMask * (1.0 - cloudAlpha * 0.88) * 0.42;
           }
 
-          // Atmospheric veil blend when viewed through planetary sky (Earth/Mars vs Titan dense tholin smog vs Io vacuum)
+          // Bright swirling Apollo cloud layer + soft terminator drop
+          if (uHasCloudMap > 0.5) {
+            float cloudLit = smoothstep(-0.06, 0.18, ndl) * pow(max(ndl, 0.0), 0.62) * mix(0.60, 1.0, pow(viewLimb, 0.25));
+            vec3 cloudCol = vec3(0.96, 0.98, 1.0) * (cloudLit * 1.24 + 0.01);
+            litColor = mix(litColor, cloudCol, cloudAlpha * clamp(0.18 + cloudLit * 0.82, 0.0, 0.92));
+          }
+
+          // Subtle nightside city lights on Earth's dark crescent
+          if (uHasCityMap > 0.5) {
+            float cityMask = texture2D(uCityMap, vUv).r;
+            float nightFactor = 1.0 - smoothstep(-0.14, 0.08, ndl);
+            litColor += vec3(1.0, 0.78, 0.48) * cityMask * nightFactor * (1.0 - cloudAlpha * 0.75) * 0.45;
+          }
+
+          litColor += uAtmoColor * fresnelRim * 0.52;
+          if (uHasAurora > 0.05) {
+            float auroraRing = exp(-pow((vPolar - 0.87) * 14.0, 2.0));
+            litColor += vec3(0.24, 0.72, 1.0) * auroraRing * uHasAurora * (0.24 + 0.18 * (1.0 - diffuse));
+          }
+
+          // Atmospheric veil blend when viewed through planetary sky (Earth/Mars vs Titan dense tholin smog vs Moon/Io vacuum)
           litColor = mix(litColor, uAtmosphereSkyColor * 0.72 + litColor * 0.28, clamp(uDayVeilAlpha * 0.94, 0.0, 0.96));
           // Dark nightside still stays alpha = aboveHorizon so parent globe realistically occults background stars behind it!
           gl_FragColor = vec4(litColor, aboveHorizon);
@@ -344,6 +386,7 @@ class SurfaceSkyEngine {
     });
     this.parentPlanetMesh = new THREE.Mesh(this.parentPlanetGeo, this.parentPlanetMat);
     this.parentPlanetMesh.renderOrder = -985;
+    this.parentPlanetMesh.frustumCulled = false;
     this.parentPlanetMesh.visible = false;
 
     const ringGeo = new THREE.RingGeometry(1.24, 2.34, 96);
@@ -425,9 +468,115 @@ class SurfaceSkyEngine {
     });
     this.parentPlanetRingMesh = new THREE.Mesh(ringGeo, this.parentPlanetRingMat);
     this.parentPlanetRingMesh.rotation.x = Math.PI * 0.5;
+    this.parentPlanetRingMesh.frustumCulled = false;
     this.parentPlanetMesh.add(this.parentPlanetRingMesh);
 
     this.scene.add(this.parentPlanetMesh);
+
+    // Pool of real 3D WebGL sky body spheres (Earth's Moon, Phobos, sibling moons/planets)
+    // Rendered before foreground terrain (renderOrder = -983) so mountains naturally occlude rising/setting bodies,
+    // with true 3D Lommel-Seeliger lunar phase shading, earthshine, and daytime atmospheric blending.
+    const SKY_BODY_VERT = `
+      varying vec2 vUv;
+      varying vec3 vWorldNormal;
+      varying vec3 vWorldPos;
+      void main() {
+        vUv = uv;
+        vWorldNormal = normalize(mat3(modelMatrix) * normal);
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `;
+    const SKY_BODY_FRAG = `
+      uniform sampler2D uMap;
+      uniform float uHasMap;
+      uniform vec3 uFallbackColor;
+      uniform vec3 uSunDir;
+      uniform vec3 uSurfaceUp;
+      uniform float uIsAirless;
+      uniform float uEarthshine;
+      uniform float uDayVeilAlpha;
+      uniform vec3 uAtmosphereSkyColor;
+      uniform float uSolarEclipseFactor;
+      varying vec2 vUv;
+      varying vec3 vWorldNormal;
+      varying vec3 vWorldPos;
+
+      void main() {
+        vec3 N = normalize(vWorldNormal);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        vec3 dirFromCam = normalize(vWorldPos - cameraPosition);
+        float elev = dot(dirFromCam, normalize(uSurfaceUp));
+        float aboveHorizon = smoothstep(-0.012, 0.018, elev);
+        if (aboveHorizon <= 0.001) discard;
+
+        vec3 texCol = uHasMap > 0.5 ? texture2D(uMap, vUv).rgb : uFallbackColor;
+        float ndl = dot(N, normalize(uSunDir));
+        float viewLimb = clamp(dot(N, V), 0.0, 1.0);
+
+        float diffuse;
+        if (uIsAirless > 0.5) {
+          // Hapke / Lommel-Seeliger dusty regolith backscatter (authentic flat full Moon / sharp curved crescent)
+          float posNdl = max(ndl, 0.0);
+          float lommel = posNdl / max(posNdl + viewLimb * 0.48, 0.14);
+          diffuse = smoothstep(-0.04, 0.08, ndl) * mix(pow(posNdl, 0.55), clamp(lommel * 1.18, 0.0, 1.15), 0.72);
+        } else {
+          float limbDark = mix(0.45, 1.0, pow(viewLimb, 0.36));
+          diffuse = smoothstep(-0.08, 0.14, ndl) * pow(max(ndl, 0.0), 0.72) * limbDark;
+        }
+
+        // Subtle atmospheric horizon reddening when Moon/planet rises or sets near horizon
+        float lowHorizonTint = pow(1.0 - clamp(elev, 0.0, 1.0), 3.0);
+        vec3 horizonExtinct = mix(vec3(1.0), vec3(1.0, 0.76, 0.54), lowHorizonTint * smoothstep(0.01, 0.5, uDayVeilAlpha + 0.15) * 0.72);
+
+        vec3 litColor = texCol * diffuse * (uIsAirless > 0.5 ? 1.48 : 1.24) * horizonExtinct;
+        // Subtle Earthshine on lunar nightside + soft lunar eclipse copper umbra
+        if (uEarthshine > 0.01) {
+          litColor += texCol * vec3(0.20, 0.28, 0.42) * (0.065 * uEarthshine) * (1.0 - clamp(diffuse, 0.0, 1.0));
+        }
+
+        // Daytime sky veil: sunlit lunar face shines clearly ivory-white through blue sky while unlit side fades seamlessly
+        float dayBlend = clamp(uDayVeilAlpha * 0.90, 0.0, 0.92);
+        litColor = mix(litColor, max(litColor, uAtmosphereSkyColor * 0.72 + litColor * 0.65), dayBlend * 0.42);
+
+        float dayAlpha = clamp(diffuse * 1.95 + 0.02, 0.0, 1.0);
+        float nightAlpha = 1.0;
+        float finalAlpha = mix(nightAlpha, dayAlpha, dayBlend) * aboveHorizon;
+        gl_FragColor = vec4(litColor, finalAlpha);
+      }
+    `;
+
+    this.skyBodyGeo = new THREE.SphereGeometry(1, 48, 32);
+    this.skyBodyPool = [];
+    for (let i = 0; i < 8; i++) {
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          uMap: { value: null },
+          uHasMap: { value: 0.0 },
+          uFallbackColor: { value: new THREE.Color(0xd8dee9) },
+          uSunDir: { value: new THREE.Vector3(1, 0.2, 0.4).normalize() },
+          uSurfaceUp: { value: new THREE.Vector3(0, 1, 0) },
+          uIsAirless: { value: 1.0 },
+          uEarthshine: { value: 0.0 },
+          uDayVeilAlpha: { value: 0.0 },
+          uAtmosphereSkyColor: { value: new THREE.Color(0x182b4a) },
+          uSolarEclipseFactor: { value: 0.0 }
+        },
+        vertexShader: SKY_BODY_VERT,
+        fragmentShader: SKY_BODY_FRAG,
+        transparent: true,
+        depthWrite: false,
+        depthTest: false
+      });
+      const mesh = new THREE.Mesh(this.skyBodyGeo, mat);
+      mesh.renderOrder = -983;
+      mesh.frustumCulled = false;
+      mesh.visible = false;
+      this.scene.add(mesh);
+      this.skyBodyPool.push(mesh);
+    }
+
     this.parentOverlay = document.createElement("canvas");
     this.parentOverlay.setAttribute("aria-hidden", "true");
     Object.assign(this.parentOverlay.style, {
@@ -484,12 +633,34 @@ class SurfaceSkyEngine {
       this.parentBodyId = parentBodyInfo.parentId || null;
       this.parentPlanetMat.uniforms.uMap.value = parentBodyInfo.texture || null;
       this.parentPlanetMat.uniforms.uHasMap.value = parentBodyInfo.texture ? 1.0 : 0.0;
-      this.parentPlanetMat.uniforms.uHasAurora.value = this.parentBodyId === "jupiter" ? 1.0 : 0.0;
+      this.parentCloudMap = parentBodyInfo.cloudMap || null;
+      this.parentWaterMap = parentBodyInfo.waterMap || null;
+      this.parentCityMap = parentBodyInfo.cityMap || null;
+      this.parentPlanetMat.uniforms.uCloudMap.value = this.parentCloudMap;
+      this.parentPlanetMat.uniforms.uHasCloudMap.value = this.parentCloudMap ? 1.0 : 0.0;
+      this.parentPlanetMat.uniforms.uWaterMap.value = this.parentWaterMap;
+      this.parentPlanetMat.uniforms.uHasWaterMap.value = this.parentWaterMap ? 1.0 : 0.0;
+      this.parentPlanetMat.uniforms.uCityMap.value = this.parentCityMap;
+      this.parentPlanetMat.uniforms.uHasCityMap.value = this.parentCityMap ? 1.0 : 0.0;
+      this.parentPlanetMat.uniforms.uHasAurora.value = (
+        this.parentBodyId === "jupiter" ? 1.0
+        : (this.parentBodyId === "saturn" ? 0.65 : (this.parentBodyId === "uranus" || this.parentBodyId === "neptune" ? 0.35 : 0.0))
+      );
       this.parentPlanetMat.uniforms.uAtmoColor.value.setHex(
-        this.parentBodyId === "jupiter" ? 0xf6c78d : (this.parentBodyId === "earth" ? 0x6ab4ff : (this.parentBodyId === "saturn" ? 0xead4a0 : 0x8cc8ff))
+        this.parentBodyId === "jupiter" ? 0xf6c78d
+        : (this.parentBodyId === "earth" ? 0x6fb8ff
+          : (this.parentBodyId === "saturn" ? 0xead4a0
+            : (this.parentBodyId === "mars" ? 0xf4a97d
+              : (this.parentBodyId === "uranus" ? 0x8be2f0
+                : (this.parentBodyId === "neptune" ? 0x5ca0ff : 0x8cc8ff)))))
       );
       this.parentPlanetMat.uniforms.uFallbackColor.value.setHex(
-        this.parentBodyId === "jupiter" ? 0xd9b38c : (this.parentBodyId === "saturn" ? 0xe0c896 : (this.parentBodyId === "earth" ? 0x5c9ce6 : 0xc0704c))
+        this.parentBodyId === "jupiter" ? 0xd9b38c
+        : (this.parentBodyId === "saturn" ? 0xe0c896
+          : (this.parentBodyId === "earth" ? 0x5c9ce6
+            : (this.parentBodyId === "mars" ? 0xc76d4f
+              : (this.parentBodyId === "uranus" ? 0x95d2e1
+                : (this.parentBodyId === "neptune" ? 0x5d8ce6 : 0xc8bfb8)))))
       );
 
       const distanceKm = parentBodyInfo.distance;
@@ -500,7 +671,7 @@ class SurfaceSkyEngine {
       this.parentWorldPosition = parentBodyInfo.worldPosition?.clone() || null;
 
       const skyDist = 480;
-      const sphereRadius = Math.max(0.5, Math.tan(Math.min(1.2, apparentSize)) * skyDist);
+      const sphereRadius = Math.max(0.25, Math.tan(Math.min(1.2, apparentSize)) * skyDist);
       this.parentPlanetMesh.scale.setScalar(sphereRadius);
       this.parentPlanetRingMesh.visible = !!parentBodyInfo.hasRings;
       this.parentPlanetRingMesh.renderOrder = -984;
@@ -511,6 +682,9 @@ class SurfaceSkyEngine {
       this.parentWorldPosition = null;
       this.parentAngularRadius = 0;
       this.parentTexture = null;
+      this.parentCloudMap = null;
+      this.parentWaterMap = null;
+      this.parentCityMap = null;
     }
   }
 
@@ -520,6 +694,9 @@ class SurfaceSkyEngine {
     this.skyMesh.visible = false;
     this.parentPlanetMesh.visible = false;
     this.hasParentBody = false;
+    if (Array.isArray(this.skyBodyPool)) {
+      this.skyBodyPool.forEach((m) => { m.visible = false; });
+    }
     this.parentOverlayContext?.clearRect(0, 0, this.parentOverlay.width, this.parentOverlay.height);
   }
 
@@ -691,6 +868,9 @@ class SurfaceSkyEngine {
     context.clearRect(0, 0, overlay.width, overlay.height);
 
     const visibleSummary = [];
+    if (Array.isArray(this.skyBodyPool)) {
+      this.skyBodyPool.forEach((m) => { m.visible = false; });
+    }
     if (!Array.isArray(skyBodies) || !skyBodies.length) {
       overlay.dataset.skyState = "no-bodies";
       return visibleSummary;
@@ -701,8 +881,11 @@ class SurfaceSkyEngine {
     const cameraRight = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0).normalize();
     const cameraUp = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1).normalize();
     const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5));
+    const upNorm = surfaceUp ? surfaceUp.clone().normalize() : new THREE.Vector3(0, 1, 0);
+    const horizonSkyCol = this.skyMat.uniforms.horizonColor.value;
+    let poolIdx = 0;
 
-    // Sort farthest -> closest so closer moons naturally overlap distant giant planets
+    // Sort farthest -> closest so closer moons naturally render over distant worlds
     const sorted = [...skyBodies].sort((a, b) => (b.distanceKm || 0) - (a.distanceKm || 0));
 
     for (const body of sorted) {
@@ -712,10 +895,43 @@ class SurfaceSkyEngine {
         const dir3d = body.worldPosition.clone().sub(cameraPosition).normalize();
         const horizonDot3d = surfaceUp ? dir3d.dot(surfaceUp) : 1;
         const viewDot3d = dir3d.dot(cameraForward);
+        const angRad3d = computeApparentAngularRadiusRad(body.radiusKm, body.distanceKm);
+        const angDeg3d = angRad3d * 2 * (180 / Math.PI);
+        const rPx3d = (Math.tan(angRad3d) / Math.max(0.05, tanHalfFov)) * overlay.height * 0.5;
+        const projX3d = viewDot3d > 0.001 ? dir3d.dot(cameraRight) / (viewDot3d * tanHalfFov * this.camera.aspect) : (dir3d.dot(cameraRight) >= 0 ? 4 : -4);
+        const projY3d = viewDot3d > 0.001 ? dir3d.dot(cameraUp) / (viewDot3d * tanHalfFov) : (dir3d.dot(cameraUp) >= 0 ? 1 : -1);
+        const isOff3d = viewDot3d <= 0.001 || Math.abs(projX3d) > 1.02 || Math.abs(projY3d) > 1.02;
+        if (isOff3d && horizonDot3d > 0.02) {
+          const rx = dir3d.dot(cameraRight);
+          const ry = dir3d.dot(cameraUp);
+          const len = Math.hypot(rx, ry) || 1;
+          const nx = rx / len;
+          const ny = -ry / len;
+          const padX = Math.min(overlay.width * 0.42, Math.max(96, overlay.width * 0.44));
+          const padY = Math.min(overlay.height * 0.40, Math.max(64, overlay.height * 0.40));
+          const indX = overlay.width * 0.5 + nx * padX;
+          const indY = overlay.height * 0.5 + ny * padY;
+          context.save();
+          context.fillStyle = "rgba(7, 13, 28, 0.78)";
+          context.strokeStyle = "rgba(111, 184, 255, 0.78)";
+          context.lineWidth = 1;
+          const pillW = 122;
+          const pillH = 26;
+          const bx = Math.max(10, Math.min(overlay.width - pillW - 10, indX - pillW * 0.5));
+          const by = Math.max(54, Math.min(overlay.height - pillH - 60, indY - pillH * 0.5));
+          context.beginPath();
+          if (context.roundRect) context.roundRect(bx, by, pillW, pillH, 13);
+          else context.rect(bx, by, pillW, pillH);
+          context.fill();
+          context.stroke();
+          context.fillStyle = "#bae6fd";
+          context.font = '700 11px "Cairo","Segoe UI",sans-serif';
+          const arrow = nx > 0.35 ? "→" : (nx < -0.35 ? "←" : "↑");
+          const icon = body.id === "earth" ? "🌍" : "🪐";
+          context.fillText(`${arrow} ${icon} ${body.name || body.id} (${angDeg3d.toFixed(2)}°)`, bx + 8, by + 17);
+          context.restore();
+        }
         if (horizonDot3d > -0.25 && viewDot3d > 0.05) {
-          const angRad3d = computeApparentAngularRadiusRad(body.radiusKm, body.distanceKm);
-          const angDeg3d = angRad3d * 2 * (180 / Math.PI);
-          const rPx3d = (Math.tan(angRad3d) / Math.max(0.05, tanHalfFov)) * overlay.height * 0.5;
           visibleSummary.push({ id: body.id, name: body.name, angDeg: angDeg3d, radiusPx: rPx3d });
         }
         continue;
@@ -725,128 +941,126 @@ class SurfaceSkyEngine {
       dir.normalize();
 
       const horizonDot = surfaceUp ? dir.dot(surfaceUp) : 1;
-      if (horizonDot <= 0.006) continue;
-
+      if (horizonDot <= -0.02) continue;
       const viewDot = dir.dot(cameraForward);
-      if (viewDot <= 0.001) continue;
 
       const angRadiusRad = computeApparentAngularRadiusRad(body.radiusKm, body.distanceKm);
       const angDeg = angRadiusRad * 2 * (180 / Math.PI);
       const radiusPx = (Math.tan(angRadiusRad) / Math.max(0.05, tanHalfFov)) * overlay.height * 0.5;
       const projMargin = 1.25 + Math.min(2.6, (Math.tan(angRadiusRad) / Math.max(0.05, tanHalfFov)) * 1.15);
-      const projX = dir.dot(cameraRight) / (viewDot * tanHalfFov * this.camera.aspect);
-      const projY = dir.dot(cameraUp) / (viewDot * tanHalfFov);
+      const projX = viewDot > 0.001 ? dir.dot(cameraRight) / (viewDot * tanHalfFov * this.camera.aspect) : (dir.dot(cameraRight) >= 0 ? 4 : -4);
+      const projY = viewDot > 0.001 ? dir.dot(cameraUp) / (viewDot * tanHalfFov) : (dir.dot(cameraUp) >= 0 ? 1 : -1);
+
+      // Draw compact screen-edge compass cue if a major moon (e.g. Earth's Moon) is above horizon outside current viewport
+      const isOffscreen = viewDot <= 0.001 || Math.abs(projX) > 1.02 || Math.abs(projY) > 1.02;
+      if (isOffscreen && horizonDot > 0.02 && (body.id === "moon" || body.id === "phobos")) {
+        const rx = dir.dot(cameraRight);
+        const ry = dir.dot(cameraUp);
+        const len = Math.hypot(rx, ry) || 1;
+        const nx = rx / len;
+        const ny = -ry / len;
+        const padX = Math.min(overlay.width * 0.42, Math.max(96, overlay.width * 0.44));
+        const padY = Math.min(overlay.height * 0.40, Math.max(64, overlay.height * 0.40));
+        const indX = overlay.width * 0.5 + nx * padX;
+        const indY = overlay.height * 0.5 + ny * padY;
+        const degText = `${angDeg.toFixed(2)}°`;
+        context.save();
+        context.fillStyle = "rgba(7, 13, 28, 0.78)";
+        context.strokeStyle = "rgba(243, 198, 105, 0.72)";
+        context.lineWidth = 1;
+        const pillW = 112;
+        const pillH = 26;
+        const bx = Math.max(10, Math.min(overlay.width - pillW - 10, indX - pillW * 0.5));
+        const by = Math.max(54, Math.min(overlay.height - pillH - 60, indY - pillH * 0.5));
+        context.beginPath();
+        if (context.roundRect) context.roundRect(bx, by, pillW, pillH, 13);
+        else context.rect(bx, by, pillW, pillH);
+        context.fill();
+        context.stroke();
+        context.fillStyle = "#fde68a";
+        context.font = '700 11px "Cairo","Segoe UI",sans-serif';
+        const arrow = nx > 0.35 ? "→" : (nx < -0.35 ? "←" : "↑");
+        context.fillText(`${arrow} 🌙 ${body.name || "القمر"} (${degText})`, bx + 8, by + 17);
+        context.restore();
+      }
+
+      if (viewDot <= 0.001) continue;
       if (Math.abs(projX) > projMargin || Math.abs(projY) > projMargin) continue;
       const cx = (projX * 0.5 + 0.5) * overlay.width;
       const cy = (-projY * 0.5 + 0.5) * overlay.height;
 
-      // Daylight opacity attenuation: huge parent discs stay subtly visible in blue/gold skies; stars/points fade during noon
-      const daylightFade = radiusPx >= 8
-        ? Math.max(0.28, 1 - dayVeilAlpha * 0.65)
+      const isResolvedDisc = radiusPx >= 1.4 || angDeg >= 0.08;
+      // Daylight opacity attenuation: resolved moons stay visible at daytime; starlight planets fade by day
+      const daylightFade = isResolvedDisc
+        ? Math.max(0.32, 1 - dayVeilAlpha * 0.58)
         : Math.max(0.0, 1 - dayVeilAlpha * 1.12);
       if (daylightFade <= 0.04) continue;
 
-      visibleSummary.push({ id: body.id, name: body.name, angDeg, radiusPx });
+      if (horizonDot > 0.006) {
+        visibleSummary.push({ id: body.id, name: body.name, angDeg, radiusPx });
+      }
 
-      if (cx + Math.max(4, radiusPx * 2.5) < 0 || cx - Math.max(4, radiusPx * 2.5) > overlay.width) continue;
-      if (cy + Math.max(4, radiusPx * 2.5) < 0 || cy - Math.max(4, radiusPx * 2.5) > overlay.height) continue;
-
-      context.save();
-      context.globalAlpha = daylightFade;
-
-      if (radiusPx < 2.1) {
-        // Point-source / tiny telescopic disc planet or moon (e.g. Venus, Mars, Deimos at real angular diameter)
-        const starR = Math.max(1.2, Math.min(2.6, 1.3 + angDeg * 8));
-        context.fillStyle = body.colorCss || "#f8fafc";
-        context.shadowColor = body.colorCss || "#e2e8f0";
-        context.shadowBlur = starR * 3.5;
-        context.beginPath();
-        context.arc(cx, cy, starR, 0, Math.PI * 2);
-        context.fill();
-        context.shadowBlur = 0;
-        if (daylightFade > 0.35 && body.name) {
-          context.fillStyle = "rgba(226, 232, 240, 0.85)";
-          context.font = '600 10.5px "Cairo","Segoe UI",sans-serif';
-          const arcTxt = angDeg >= 0.05 ? `${angDeg.toFixed(2)}°` : `${(angDeg * 3600).toFixed(0)} arcsec`;
-          context.fillText(`${body.name} • ${arcTxt}`, cx + starR + 6, cy + 3);
+      if (isResolvedDisc && poolIdx < this.skyBodyPool.length) {
+        // Real 3D WebGL spherical Moon / Sky Body at strict 1:1 NASA physical angular scale
+        // (use Telescope O key for 3.5x-12x Apollo telephoto magnification)
+        const slotMesh = this.skyBodyPool[poolIdx++];
+        const skyDist = 485 - poolIdx * 0.35;
+        const sphereScale = Math.max(0.18, Math.tan(Math.min(1.15, angRadiusRad)) * skyDist);
+        const renderRadiusPx = radiusPx;
+        slotMesh.visible = true;
+        slotMesh.position.copy(cameraPosition).addScaledVector(dir, skyDist);
+        slotMesh.scale.setScalar(sphereScale);
+        if (body.quaternion) {
+          slotMesh.quaternion.copy(body.quaternion);
+        } else {
+          slotMesh.quaternion.identity();
         }
-        context.restore();
+        const u = slotMesh.material.uniforms;
+        u.uMap.value = body.texture || null;
+        u.uHasMap.value = body.texture ? 1.0 : 0.0;
+        u.uFallbackColor.value.setStyle(body.colorCss || "#d8dee9");
+        if (sunWorldPosition) {
+          u.uSunDir.value.copy(sunWorldPosition).sub(body.worldPosition).normalize();
+        }
+        u.uSurfaceUp.value.copy(upNorm);
+        u.uIsAirless.value = body.isAirless === false ? 0.0 : 1.0;
+        u.uEarthshine.value = Number(body.earthshine || 0);
+        u.uDayVeilAlpha.value = dayVeilAlpha;
+        u.uAtmosphereSkyColor.value.setRGB(horizonSkyCol.x, horizonSkyCol.y, horizonSkyCol.z);
+
+        // Optional crisp tiny sky label clearly above horizon (no flat 2D image sticker!)
+        if (horizonDot > 0.035 && body.name && renderRadiusPx >= 3.2 && cx > 0 && cx < overlay.width && cy > 0 && cy < overlay.height) {
+          context.save();
+          context.globalAlpha = Math.max(0.38, daylightFade * 0.88);
+          context.fillStyle = "rgba(241, 245, 249, 0.92)";
+          context.font = '600 11px "Cairo","Segoe UI",sans-serif';
+          const degText = angDeg >= 1 ? `${angDeg.toFixed(1)}°` : `${angDeg.toFixed(2)}°`;
+          context.fillText(`${body.name} • ${degText}`, cx + Math.min(renderRadiusPx + 8, 90), cy - renderRadiusPx * 0.25);
+          context.restore();
+        }
         continue;
       }
 
-      // Resolved disc (Earth's Moon 0.52°, Earth from Moon 1.9°, Charon 3.5°, Mars from Phobos 42°, Jupiter from Io 19°!)
-      const drawRingHalf = (backHalf) => {
-        if (!body.hasRings) return;
-        context.save();
-        context.translate(cx, cy);
-        context.rotate(body.ringTiltRad ?? -0.32);
-        context.beginPath();
-        context.rect(-radiusPx * 2.7, backHalf ? -radiusPx * 1.2 : 0, radiusPx * 5.4, radiusPx * 1.2);
-        context.clip();
-        context.strokeStyle = body.id === "saturn" ? "rgba(232, 212, 174, 0.68)" : "rgba(172, 214, 240, 0.45)";
-        context.lineWidth = Math.max(1.5, radiusPx * 0.24);
-        context.beginPath();
-        context.ellipse(0, 0, radiusPx * 2.15, radiusPx * 0.48, 0, 0, Math.PI * 2);
-        context.stroke();
-        context.restore();
-      };
+      if (horizonDot <= 0.008) continue;
+      if (cx + Math.max(4, radiusPx * 2.5) < 0 || cx - Math.max(4, radiusPx * 2.5) > overlay.width) continue;
+      if (cy + Math.max(4, radiusPx * 2.5) < 0 || cy - Math.max(4, radiusPx * 2.5) > overlay.height) continue;
 
-      if (body.hasRings) drawRingHalf(true);
-
+      // Sub-pixel / pinpoint star-like planet dot (e.g. Venus, Mars, Jupiter seen from Earth at true arcseconds)
       context.save();
+      context.globalAlpha = daylightFade;
+      const starR = Math.max(1.15, Math.min(2.3, 1.2 + angDeg * 7.5));
+      context.fillStyle = body.colorCss || "#f8fafc";
+      context.shadowColor = body.colorCss || "#e2e8f0";
+      context.shadowBlur = starR * 3.0;
       context.beginPath();
-      context.arc(cx, cy, radiusPx, 0, Math.PI * 2);
-      context.clip();
-      const image = body.texture?.image;
-      if (image && (image.naturalWidth || image.width)) {
-        context.drawImage(image, cx - radiusPx, cy - radiusPx, radiusPx * 2, radiusPx * 2);
-      } else {
-        context.fillStyle = body.colorCss || "#cbd5e1";
-        context.fillRect(cx - radiusPx, cy - radiusPx, radiusPx * 2, radiusPx * 2);
-      }
-
-      // NASA spherical limb darkening & terminator shading + Jovian polar aurora when viewing Jupiter from close moons
-      const sunDirBody = sunWorldPosition
-        ? sunWorldPosition.clone().sub(body.worldPosition).normalize()
-        : new THREE.Vector3(1, 0, 0);
-      const lightX = sunDirBody.dot(cameraRight);
-      const lightY = -sunDirBody.dot(cameraUp);
-      const shade = context.createLinearGradient(
-        cx + lightX * radiusPx,
-        cy + lightY * radiusPx,
-        cx - lightX * radiusPx,
-        cy - lightY * radiusPx
-      );
-      shade.addColorStop(0, "rgba(2, 4, 10, 0)");
-      shade.addColorStop(0.55, "rgba(2, 4, 10, 0.16)");
-      shade.addColorStop(1, "rgba(2, 4, 10, 0.90)");
-      context.fillStyle = shade;
-      context.fillRect(cx - radiusPx, cy - radiusPx, radiusPx * 2, radiusPx * 2);
-
-      if (radiusPx >= 14) {
-        const limb = context.createRadialGradient(cx, cy, radiusPx * 0.62, cx, cy, radiusPx);
-        limb.addColorStop(0, "rgba(0, 0, 0, 0)");
-        limb.addColorStop(1, "rgba(2, 5, 14, 0.56)");
-        context.fillStyle = limb;
-        context.fillRect(cx - radiusPx, cy - radiusPx, radiusPx * 2, radiusPx * 2);
-      }
-      if (body.id === "jupiter" && radiusPx >= 18) {
-        // Subtle electric-cyan UV/visible Jovian polar aurora & Io flux tube signature
-        const northAura = context.createRadialGradient(cx, cy - radiusPx * 0.84, 2, cx, cy - radiusPx * 0.84, radiusPx * 0.34);
-        northAura.addColorStop(0, "rgba(96, 214, 255, 0.34)");
-        northAura.addColorStop(1, "rgba(96, 214, 255, 0)");
-        context.fillStyle = northAura;
-        context.fillRect(cx - radiusPx, cy - radiusPx, radiusPx * 2, radiusPx * 0.6);
-      }
-      context.restore();
-
-      if (body.hasRings) drawRingHalf(false);
-
-      if (body.name && radiusPx >= 4) {
-        context.fillStyle = "rgba(241, 245, 249, 0.88)";
-        context.font = '600 11px "Cairo","Segoe UI",sans-serif';
-        const degText = angDeg >= 1 ? `${angDeg.toFixed(1)}°` : `${angDeg.toFixed(2)}°`;
-        context.fillText(`${body.name} • ${degText}`, cx + Math.min(radiusPx + 8, 90), cy - radiusPx * 0.25);
+      context.arc(cx, cy, starR, 0, Math.PI * 2);
+      context.fill();
+      context.shadowBlur = 0;
+      if (daylightFade > 0.35 && body.name) {
+        context.fillStyle = "rgba(226, 232, 240, 0.85)";
+        context.font = '600 10.5px "Cairo","Segoe UI",sans-serif';
+        const arcTxt = angDeg >= 0.05 ? `${angDeg.toFixed(2)}°` : `${(angDeg * 3600).toFixed(0)} arcsec`;
+        context.fillText(`${body.name} • ${arcTxt}`, cx + starR + 6, cy + 3);
       }
       context.restore();
     }
@@ -855,7 +1069,7 @@ class SurfaceSkyEngine {
     return visibleSummary;
   }
 
-  update(sunLightPosition, cameraPosition, parentWorldPosition = null, surfaceUp = null, sunWorldPosition = null, transitBodies = [], skyBodies = [], parentQuaternion = null, solarEclipseFactor = 0) {
+  update(sunLightPosition, cameraPosition, parentWorldPosition = null, surfaceUp = null, sunWorldPosition = null, transitBodies = [], skyBodies = [], parentQuaternion = null, solarEclipseFactor = 0, parentExtra = null) {
     if (!this.isActive) return { starVisibility: 1.0, visibleSkyBodies: [], solarAngularDeg: 0.53, eclipseFactor: 0 };
 
     const eclipseOcc = Math.max(0, Math.min(1, Number(solarEclipseFactor) || 0));
@@ -887,6 +1101,11 @@ class SurfaceSkyEngine {
       if (dirToParent.lengthSq() > 0.000001) {
         dirToParent.normalize();
         const skyDist = 480;
+        if (parentExtra?.distanceKm > 0 && parentExtra?.radiusKm > 0) {
+          const liveAng = computeApparentAngularRadiusRad(parentExtra.radiusKm, parentExtra.distanceKm);
+          this.parentAngularRadius = liveAng;
+          this.parentPlanetMesh.scale.setScalar(Math.max(0.25, Math.tan(Math.min(1.2, liveAng)) * skyDist));
+        }
         this.parentPlanetMesh.visible = true;
         this.parentPlanetMesh.position.copy(cameraPosition).addScaledVector(dirToParent, skyDist);
         if (parentQuaternion) this.parentPlanetMesh.quaternion.copy(parentQuaternion);
@@ -898,8 +1117,20 @@ class SurfaceSkyEngine {
         this.parentPlanetMat.uniforms.uDayVeilAlpha.value = dayVeilAlpha;
         const horizonColor = this.skyMat.uniforms.horizonColor.value;
         this.parentPlanetMat.uniforms.uAtmosphereSkyColor.value.setRGB(horizonColor.x, horizonColor.y, horizonColor.z);
-        this.parentPlanetMat.uniforms.uMap.value = this.parentTexture;
-        this.parentPlanetMat.uniforms.uHasMap.value = this.parentTexture ? 1.0 : 0.0;
+        const liveTex = parentExtra?.texture || this.parentTexture || null;
+        this.parentTexture = liveTex;
+        this.parentPlanetMat.uniforms.uMap.value = liveTex;
+        this.parentPlanetMat.uniforms.uHasMap.value = liveTex ? 1.0 : 0.0;
+        const cMap = parentExtra?.cloudMap ?? this.parentCloudMap ?? null;
+        const wMap = parentExtra?.waterMap ?? this.parentWaterMap ?? null;
+        const ctyMap = parentExtra?.cityMap ?? this.parentCityMap ?? null;
+        this.parentPlanetMat.uniforms.uCloudMap.value = cMap;
+        this.parentPlanetMat.uniforms.uHasCloudMap.value = cMap ? 1.0 : 0.0;
+        this.parentPlanetMat.uniforms.uCloudOffset.value = Number(parentExtra?.cloudOffset || 0);
+        this.parentPlanetMat.uniforms.uWaterMap.value = wMap;
+        this.parentPlanetMat.uniforms.uHasWaterMap.value = wMap ? 1.0 : 0.0;
+        this.parentPlanetMat.uniforms.uCityMap.value = ctyMap;
+        this.parentPlanetMat.uniforms.uHasCityMap.value = ctyMap ? 1.0 : 0.0;
         if (this.parentPlanetRingMesh.visible && this.parentPlanetRingMat?.uniforms) {
           this.parentPlanetRingMat.uniforms.uSunDir.value.copy(this.parentPlanetMat.uniforms.uSunDir.value);
           this.parentPlanetRingMat.uniforms.uSurfaceUp.value.copy(this.skyMat.uniforms.surfaceUp.value);

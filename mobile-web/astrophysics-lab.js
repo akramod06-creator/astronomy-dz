@@ -265,6 +265,7 @@
     if (state.missions[id]) return false;
     state.missions[id] = true;
     state.xp += xpReward;
+    try { window.ADZPassport?.recordMission?.(`lab:${id}`, xpReward); } catch { /* ignore */ }
     saveProgress();
     syncRankBadge();
     renderMissions();
@@ -1168,7 +1169,13 @@
     else if (state.activeModule === "blackhole") updateBlackHole(dt);
   }
 
+  let labPausedByVisibility = false;
   function loop(ts) {
+    if (document.hidden || labPausedByVisibility) {
+      state.lastRafTs = ts;
+      requestAnimationFrame(loop);
+      return;
+    }
     const dt = Math.min(0.05, Math.max(0.004, (ts - (state.lastRafTs || ts)) / 1000));
     state.lastRafTs = ts;
     state.simTime += dt;
@@ -1181,6 +1188,13 @@
       renderActiveModule(dt);
     }
     requestAnimationFrame(loop);
+  }
+  if (typeof IntersectionObserver === "function" && dom.modScale?.parentElement) {
+    const labHost = dom.modScale.closest("main, .lab-shell, section") || document.body;
+    const io = new IntersectionObserver((entries) => {
+      labPausedByVisibility = !entries.some((e) => e.isIntersecting);
+    }, { threshold: 0.02 });
+    if (labHost) io.observe(labHost);
   }
 
   function bindEvents() {

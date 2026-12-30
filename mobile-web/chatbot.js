@@ -154,8 +154,60 @@ function setGeneratingState(active) {
   }
 }
 
+const INLINE_WORLD_WIDGETS = [
+  { id: "mars", g: 3.71, lightMin: 12.6, ar: "المريخ", en: "Mars", keys: ["المريخ", "mars"] },
+  { id: "jupiter", g: 24.79, lightMin: 43.3, ar: "المشتري", en: "Jupiter", keys: ["المشتري", "jupiter"] },
+  { id: "saturn", g: 10.44, lightMin: 79.3, ar: "زحل", en: "Saturn", keys: ["زحل", "saturn"] },
+  { id: "moon", g: 1.62, lightMin: 0.021, ar: "القمر", en: "Moon", keys: ["القمر", "moon"] },
+  { id: "venus", g: 8.87, lightMin: 6.0, ar: "الزهرة", en: "Venus", keys: ["الزهرة", "venus"] },
+  { id: "mercury", g: 3.70, lightMin: 3.2, ar: "عطارد", en: "Mercury", keys: ["عطارد", "mercury"] },
+  { id: "neptune", g: 11.15, lightMin: 249.6, ar: "نبتون", en: "Neptune", keys: ["نبتون", "neptune"] },
+  { id: "uranus", g: 8.69, lightMin: 159.6, ar: "أورانوس", en: "Uranus", keys: ["أورانوس", "ورانوس", "uranus"] }
+];
+
+function injectInteractiveChatWidgets(messageElement) {
+  if (!messageElement || messageElement.querySelector(".adz-inline-widget")) return;
+  if (!messageElement.classList.contains("bot")) return;
+  const plain = (messageElement.textContent || "").toLowerCase();
+  if (plain.length < 24) return;
+  const matched = INLINE_WORLD_WIDGETS.find((w) => w.keys.some((k) => plain.includes(k.toLowerCase())));
+  if (!matched) return;
+
+  const widget = document.createElement("div");
+  widget.className = "adz-inline-widget";
+  widget.setAttribute("data-speech-ignore", "true");
+  widget.style.cssText = "margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(212,175,55,0.34);background:rgba(8,18,38,0.82);display:grid;gap:8px;font-size:12.5px;";
+  const title = lang === "ar" ? `⚗️ مختبر سريع: جاذبية ${matched.ar}` : `⚗️ Mini-Lab: ${matched.en} Gravity`;
+  const initWeight = (70 * matched.g / 9.81).toFixed(1);
+  widget.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <strong style="color:#f3c669;">${title}</strong>
+      <span style="color:#9ad0ff;">g = ${matched.g} m/s² • الضوء ~${matched.lightMin} دقيقة</span>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span>${lang === "ar" ? "وزنك على الأرض:" : "Earth mass:"} <b class="adz-mass-val">70</b> كغ</span>
+      <input class="adz-mass-slider" type="range" min="30" max="140" value="70" style="flex:1;min-width:120px;">
+      <span>${lang === "ar" ? `على ${matched.ar}:` : `On ${matched.en}:`} <b class="adz-planet-wt" style="color:#7ff0c4;">${initWeight}</b> كغ</span>
+    </label>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button type="button" data-orbit-action="focus" data-target="${matched.id}" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(110,185,255,0.4);background:rgba(20,56,105,0.65);color:#eaf4ff;cursor:pointer;">🪐 استكشف في المدار 3D</button>
+      <a href="./space-explorer.html?target=${matched.id === "moon" ? "moon:moon" : `planet:${matched.id}`}" style="padding:5px 10px;border-radius:8px;border:1px solid rgba(212,175,55,0.35);background:rgba(18,32,62,0.75);color:#ffe4a8;text-decoration:none;">🔭 ارصد في القبة</a>
+    </div>
+  `;
+  const slider = widget.querySelector(".adz-mass-slider");
+  const massVal = widget.querySelector(".adz-mass-val");
+  const wtVal = widget.querySelector(".adz-planet-wt");
+  slider?.addEventListener("input", () => {
+    const kg = Number(slider.value) || 70;
+    if (massVal) massVal.textContent = String(kg);
+    if (wtVal) wtVal.textContent = (kg * matched.g / 9.81).toFixed(1);
+  });
+  messageElement.appendChild(widget);
+}
+
 function bindPromptButtons(messageElement) {
   if (!messageElement) return;
+  injectInteractiveChatWidgets(messageElement);
   messageElement.querySelectorAll("button[data-prompt]").forEach((button) => {
     button.addEventListener("click", () => {
       const prompt = button.dataset.prompt;
@@ -202,9 +254,14 @@ function bindPromptButtons(messageElement) {
 
       if (feedback) {
         const prefix = isCorrect
-          ? (lang === "ar" ? "✅ أحسنت! إجابة صحيحة." : (lang === "fr" ? "✅ Bonne réponse !" : "✅ Correct!"))
+          ? (lang === "ar" ? "✅ أحسنت! إجابة صحيحة (+10 XP)." : (lang === "fr" ? "✅ Bonne réponse ! (+10 XP)" : "✅ Correct! (+10 XP)"))
           : (lang === "ar" ? `❌ الإجابة الصحيحة هي: ${answer}` : (lang === "fr" ? `❌ Réponse correcte : ${answer}` : `❌ Correct answer: ${answer}`));
         feedback.innerHTML = `<strong>${prefix}</strong>${explain ? `<br>${explain}` : ""}`;
+      }
+      if (isCorrect) {
+        try {
+          window.ADZPassport?.recordMission?.(`bot_quiz_${Date.now()}`, 10);
+        } catch { /* ignore */ }
       }
     });
   });
@@ -1017,14 +1074,28 @@ function restoreChatHistory() {
 // ============================================================================
 
 window.getSimulationContext = () => {
+  const parts = [];
   try {
     const rawContext = safeStorageGet(STORAGE_KEYS.orbitCtx, "");
     if (rawContext) {
       const ctx = JSON.parse(rawContext);
-      return `معلومات السياق الحالية للمستخدم:\n- المستخدم يتواجد حالياً في: ${ctx.target || 'غير محدد'}\n- وضع الكاميرا: ${ctx.mode === 'surface' ? 'على السطح' : 'في الفضاء'}\n(استخدم هذه المعلومات لتقديم إجابات مخصصة بناءً على موقع المستخدم).`;
+      parts.push(`- الجرم الحالي في المحاكي 3D: ${ctx.target || "غير محدد"} (${ctx.mode === "surface" ? "على السطح" : "في الفضاء"})`);
     }
-  } catch {}
-  return "";
+  } catch { /* ignore */ }
+  try {
+    const pass = window.ADZPassport?.load?.();
+    if (pass) {
+      const rank = window.ADZPassport.getRank(pass.xp);
+      parts.push(`- مستوى المستكشف: ${rank.current.title} (${pass.xp} XP)، العوالم المُزارة: ${pass.visitedWorlds.join(", ") || "لا يوجد"}`);
+    }
+  } catch { /* ignore */ }
+  try {
+    const city = window.ADZSettings?.getCityCoords?.();
+    if (city) {
+      parts.push(`- موقع الرصد المعتمد: ${city.ar || city.en} (${city.lat.toFixed(2)}°, ${city.lon.toFixed(2)}°)`);
+    }
+  } catch { /* ignore */ }
+  return parts.length ? `سياق الطالب الفلكي:\n${parts.join("\n")}` : "";
 };
 
 window.astroBotTools = {

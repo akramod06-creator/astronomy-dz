@@ -43,26 +43,27 @@ export function detectMobileDeviceProfile({
   const mobileLiteMode = !!(forceMobileProfile || isNativeApp || isTouchLikeDevice);
   const cpuCores = Math.max(1, Number(hardwareConcurrency || 4));
   const ramGb = Math.max(0, Number(deviceMemory || 0));
-  const isUnknownRamAndroidPhone = mobileLiteMode && ramGb === 0 && !/iPhone|iPad|Macintosh/i.test(ua);
+  const minCssDim = Math.min(Number(screenWidth || 0), Number(screenHeight || 0));
+  const maxPhysDim = Math.max(Number(screenWidth || 0), Number(screenHeight || 0)) * Number(devicePixelRatio || 1);
 
   const isGalaxyF13Ua = /SM-E135/i.test(ua) || /Galaxy\s*F13/i.test(ua);
-  const isBudgetMobileGpu = /Mali-G5[0-7]|Mali-T\d+|Mali-4|Adreno\s*\(TM\)\s*[3456]0[0-9]|PowerVR/i.test(String(gpuRenderer || ""));
+  const isBudgetMobileGpu = /Mali-G5[0-6]|Mali-T\d+|Mali-4|Adreno\s*\(TM\)\s*[345]0[0-9]|Adreno\s*\(TM\)\s*60[0-9]|PowerVR/i.test(String(gpuRenderer || ""));
+  const isMidMobileGpu = /Mali-G57|Mali-G6[0-8]|Adreno\s*\(TM\)\s*6[1-9][0-9]/i.test(String(gpuRenderer || ""));
 
   // Hardware-signal heuristic for Galaxy F13-class budget phones even under Android Chrome UA reduction:
   // Exynos 850 ships 8x Cortex-A55 cores, Mali-G52 MP1, ~4GB RAM, ~1080x2408 physical (~412x915 CSS @ 2.25-2.625 DPR).
-  const minCssDim = Math.min(Number(screenWidth || 0), Number(screenHeight || 0));
-  const maxPhysDim = Math.max(Number(screenWidth || 0), Number(screenHeight || 0)) * Number(devicePixelRatio || 1);
   const isBudgetAndroidHardware = mobileLiteMode && /Android/i.test(ua) && (
     (ramGb > 0 && ramGb <= 4 && cpuCores <= 8)
-    || (ramGb === 0 && cpuCores <= 8 && minCssDim > 0 && minCssDim <= 460 && maxPhysDim <= 2600)
+    || (ramGb === 0 && (cpuCores <= 6 || (minCssDim > 0 && minCssDim <= 380 && maxPhysDim <= 2200)))
   );
-  const isGalaxyF13 = isGalaxyF13Ua || (isGalaxyF13Ua === false && isBudgetMobileGpu && ramGb > 0 && ramGb <= 4);
+  // Browsers hiding navigator.deviceMemory (e.g. Firefox Android / Privacy browsers) on >=8-core Android shouldn't be crushed into 30 FPS low-end.
+  const isUnknownRamAndroidMid = mobileLiteMode && ramGb === 0 && !/iPhone|iPad|Macintosh/i.test(ua) && !isBudgetAndroidHardware && !isBudgetMobileGpu;
+  const isGalaxyF13 = isGalaxyF13Ua || (!isGalaxyF13Ua && isBudgetMobileGpu && ramGb > 0 && ramGb <= 4);
 
   const lowEndMobile = !!(
     mobileLiteMode
     && (
       (ramGb > 0 && ramGb <= 4)
-      || isUnknownRamAndroidPhone
       || isBudgetMobileGpu
       || isBudgetAndroidHardware
       || cpuCores <= 6
@@ -80,13 +81,29 @@ export function detectMobileDeviceProfile({
     )
   );
 
+  const midRangeMobile = !!(
+    mobileLiteMode
+    && !lowEndMobile
+    && (
+      isMidMobileGpu
+      || (ramGb > 4 && ramGb <= 6)
+      || isUnknownRamAndroidMid
+    )
+  );
+  const flagshipMobile = !!(mobileLiteMode && !lowEndMobile && !midRangeMobile);
+  const mobileTier = !mobileLiteMode
+    ? "desktop"
+    : (lowEndMobile ? "low" : (midRangeMobile ? "mid" : "flagship"));
+
   const explicitFps = Number(params.get("fps") || 0);
   let targetFps = 0; // 0 = native uncapped rAF (Desktop & flagship devices)
   if (mobileLiteMode) {
-    if (explicitFps === 30 || explicitFps === 60) {
+    if (explicitFps === 30 || explicitFps === 45 || explicitFps === 60) {
       targetFps = explicitFps;
     } else if (lowEndMobile || isGalaxyF13 || forceSafeMobileProfile) {
       targetFps = 30;
+    } else if (midRangeMobile) {
+      targetFps = 45;
     }
   }
 
@@ -98,8 +115,12 @@ export function detectMobileDeviceProfile({
     mobileLiteMode,
     lowEndMobile,
     ultraLowEndMobile,
+    midRangeMobile,
+    flagshipMobile,
+    mobileTier,
     isGalaxyF13,
     isBudgetMobileGpu,
+    isMidMobileGpu,
     isBudgetAndroidHardware,
     cpuCores,
     ramGb,

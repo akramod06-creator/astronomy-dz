@@ -35,24 +35,62 @@
             <div class="brand">
                 <h1 style="font-family: 'Cinzel', Georgia, 'Times New Roman', serif;">ASTRONOMY DZ</h1>
                 <p>بوابة فلكية تفاعلية بتجربة سينيمائية حديثة للاستكشاف والتعلّم.</p>
+                <div id="passportSummaryBar" style="margin-top:8px;display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 12px;border-radius:999px;border:1px solid rgba(212,175,55,0.34);background:rgba(10,18,36,0.78);font-size:12px;color:#e2ecff;">
+                    <span id="passportRankText">🔭 مبتدئ في الرصد</span>
+                    <span style="opacity:0.45;">•</span>
+                    <span id="passportStatsText">0 XP • 0 عوالم • 0 مهام</span>
+                </div>
+                <div id="liveSpaceStrip" style="margin-top:6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:11.5px;color:#b8dcff;">
+                    <span id="liveIssPill">🛰️ ISS: جاري المزامنة...</span>
+                    <span id="liveKpPill">☀️ طقس الفضاء Kp: --</span>
+                </div>
             </div>
         </header>
 
+        <section class="hero-funnel" aria-label="جولة البداية السريعة">
+            <div class="hero-funnel-top">
+                <div class="hero-funnel-copy">
+                    <span class="hero-funnel-eyebrow" id="heroFunnelEyebrow">✨ التجربة المميزة • دقة فيزيائية 1:1 وفق بيانات ناسا</span>
+                    <strong class="hero-funnel-title" id="heroFunnelTitle">اهبط على القمر وشاهد الأرض تشرق في سمائه الآن</strong>
+                    <span class="hero-funnel-desc" id="heroFunnelDesc">انطلق خلال ثوانٍ في جولة موجهة بنقرة واحدة قبل استكشاف باقي أجنحة المنصة.</span>
+                </div>
+                <a class="hero-launch-cta" id="heroLaunchBtn" data-orbit-tour="apollo" href="./orbit.html?tour=apollo">🌕 ابدأ رحلة أبولو على القمر</a>
+            </div>
+            <div class="hero-tour-pills">
+                <a class="hero-tour-pill" data-orbit-tour="enceladus" href="./orbit.html?tour=enceladus">🪐 حلقات زحل من إنسيلادوس (28°)</a>
+                <a class="hero-tour-pill" data-orbit-tour="mars" href="./orbit.html?tour=mars">🔴 هبوط فوري على المريخ</a>
+                <a class="hero-tour-pill" data-orbit-tour="jupiter" href="./orbit.html?tour=jupiter">🌀 الغوص في عاصفة المشتري</a>
+            </div>
+        </section>
+
         <main class="menu">
-            <a class="menu-card" href="./bot.html">
+            <div class="menu-group-label" data-i18n-group="explore">🔭 المحاكاة ثلاثية الأبعاد والمرصد التفاعلي</div>
+
+            <a class="menu-card" id="orbitEntryLink" href="./orbit.html">
                 <span class="menu-icon">
-                    <img src="./assets/menu-icons/bot.jpg" alt="أيقونة البوت الفلكي">
+                    <img src="./assets/menu-icons/orbit.webp" alt="أيقونة المدارات">
                 </span>
                 <span class="menu-copy">
-                    <strong>البوت الفلكي</strong>
-                    <small>شرح عميق ومفصل بأسلوب الأستاذ.</small>
+                    <strong>محاكاة المدارات</strong>
+                    <small>استعراض بصري للمدارات وحركة الأجرام.</small>
+                </span>
+                <span class="menu-arrow">↗</span>
+            </a>
+
+            <a class="menu-card" href="./space-explorer.html">
+                <span class="menu-icon">
+                    <img src="./assets/menu-icons/space-explorer.webp" alt="أيقونة المستكشف الفضائي">
+                </span>
+                <span class="menu-copy">
+                    <strong>المرصد التفاعلي AR</strong>
+                    <small>رصد مباشر بجيروسكوب الهاتف، الكاميرا، والأحداث الحية.</small>
                 </span>
                 <span class="menu-arrow">↗</span>
             </a>
 
             <a class="menu-card" href="./planets.html">
                 <span class="menu-icon">
-                    <img src="./assets/menu-icons/planets.png" alt="أيقونة الكواكب">
+                    <img src="./assets/menu-icons/planets.webp" alt="أيقونة الكواكب">
                 </span>
                 <span class="menu-copy">
                     <strong>الكواكب</strong>
@@ -61,35 +99,26 @@
                 <span class="menu-arrow">↗</span>
             </a>
 
-            <a class="menu-card" href="./scholars.html">
+            <a class="menu-card" href="./mission-studio.html">
                 <span class="menu-icon">
-                    <img src="./assets/menu-icons/scholars.png" alt="أيقونة المستكشفين">
+                    <img src="./assets/menu-icons/mission-studio.png" alt="أيقونة استوديو المهمات والتلسكوب">
                 </span>
                 <span class="menu-copy">
-                    <strong>مستكشفون</strong>
-                    <small>علماء الفلك عبر التاريخ وأثرهم العلمي.</small>
+                    <strong>استوديو المهمات والتلسكوب</strong>
+                    <small>تصميم مدارات هوهمان، محاكي العدسة، وغرفة الفضاء الحي.</small>
                 </span>
                 <span class="menu-arrow">↗</span>
             </a>
 
-            <a class="menu-card" href="./quran.html">
-                <span class="menu-icon">
-                    <img src="./assets/menu-icons/quran.png" alt="أيقونة الإعجاز العلمي">
-                </span>
-                <span class="menu-copy">
-                    <strong>الإعجاز العلمي</strong>
-                    <small>ربط معرفي بين النص القرآني والظواهر الفلكية</small>
-                </span>
-                <span class="menu-arrow">↗</span>
-            </a>
+            <div class="menu-group-label" data-i18n-group="knowledge">🤖 الذكاء الاصطناعي والفيزياء والمعرفة</div>
 
-            <a class="menu-card" id="orbitEntryLink" href="./orbit.html">
+            <a class="menu-card" href="./bot.html">
                 <span class="menu-icon">
-                    <img src="./assets/menu-icons/orbit.png" alt="أيقونة المدارات">
+                    <img src="./assets/menu-icons/bot.webp" alt="أيقونة البوت الفلكي">
                 </span>
                 <span class="menu-copy">
-                    <strong>محاكاة المدارات</strong>
-                    <small>استعراض بصري للمدارات وحركة الأجرام.</small>
+                    <strong>البوت الفلكي</strong>
+                    <small>شرح عميق ومفصل بأسلوب الأستاذ.</small>
                 </span>
                 <span class="menu-arrow">↗</span>
             </a>
@@ -105,20 +134,44 @@
                 <span class="menu-arrow">↗</span>
             </a>
 
-            <a class="menu-card" href="./space-explorer.html">
+            <a class="menu-card" href="./scholars.html">
                 <span class="menu-icon">
-                    <img src="./assets/menu-icons/space-explorer.png" alt="أيقونة المستكشف الفضائي">
+                    <img src="./assets/menu-icons/scholars.webp" alt="أيقونة المستكشفين">
                 </span>
                 <span class="menu-copy">
-                    <strong>المرصد التفاعلي</strong>
-                    <small>مواكبة حية للأحداث الفلكية بالتاريخ والوقت ورصدها في القبة.</small>
+                    <strong>مستكشفون</strong>
+                    <small>علماء الفلك عبر التاريخ وأثرهم العلمي.</small>
+                </span>
+                <span class="menu-arrow">↗</span>
+            </a>
+
+            <a class="menu-card" href="./quran.html">
+                <span class="menu-icon">
+                    <img src="./assets/menu-icons/quran.webp" alt="أيقونة الإعجاز العلمي">
+                </span>
+                <span class="menu-copy">
+                    <strong>الإعجاز العلمي</strong>
+                    <small>ربط معرفي بين النص القرآني والظواهر الفلكية</small>
+                </span>
+                <span class="menu-arrow">↗</span>
+            </a>
+
+            <div class="menu-group-label" data-i18n-group="heritage">🧭 التراث الفلكي والإعدادات</div>
+
+            <a class="menu-card" href="./arab-navigation.html">
+                <span class="menu-icon">
+                    <img src="./assets/menu-icons/arab-navigation.png" alt="أيقونة الملاحة العربية">
+                </span>
+                <span class="menu-copy">
+                    <strong>الملاحة بالنجوم والمسارات</strong>
+                    <small>البوصلة النجمية العربية، الأنواء، ومسارك التعليمي الشامل.</small>
                 </span>
                 <span class="menu-arrow">↗</span>
             </a>
 
             <a class="menu-card" href="./settings.html">
                 <span class="menu-icon">
-                    <img src="./assets/menu-icons/settings.png" alt="أيقونة الإعدادات">
+                    <img src="./assets/menu-icons/settings.webp" alt="أيقونة الإعدادات">
                 </span>
                 <span class="menu-copy">
                     <strong>الإعدادات</strong>
@@ -148,10 +201,92 @@
 	        );
 	        if (!isTouchLike && !isNativeApp) return;
 	        link.href = "./orbit.html?profile=mobile";
+	        document.querySelectorAll("a[data-orbit-tour]").forEach((tourLink) => {
+	          const tour = tourLink.getAttribute("data-orbit-tour");
+	          if (tour) tourLink.href = `./orbit.html?profile=mobile&tour=${encodeURIComponent(tour)}`;
+	        });
 	        const desc = link.querySelector(".menu-copy small");
 	        if (desc) desc.textContent = "نسخة هاتف خفيفة وسريعة للاستكشاف.";
 	      })();
 	    </script>
+    <script src="./shared/device-capability.js"></script>
+    <script src="./shared/explorer-passport.js"></script>
+    <script src="./shared/live-telemetry.js"></script>
+    <script src="./app-settings.js"></script>
+    <script src="./shared/i18n.js"></script>
+    <script>
+      (() => {
+        if (window.ADZSettings) {
+          const cfg = window.ADZSettings.load();
+          const bText = document.querySelector(".billboard-text");
+          const bSub = document.querySelector(".billboard-sub");
+          const lead = document.querySelector(".brand p");
+          const heroEyebrow = document.getElementById("heroFunnelEyebrow");
+          const heroTitle = document.getElementById("heroFunnelTitle");
+          const heroDesc = document.getElementById("heroFunnelDesc");
+          const heroBtn = document.getElementById("heroLaunchBtn");
+          const gExplore = document.querySelector('[data-i18n-group="explore"]');
+          const gKnowledge = document.querySelector('[data-i18n-group="knowledge"]');
+          const gHeritage = document.querySelector('[data-i18n-group="heritage"]');
+          const pillEnc = document.querySelector('a[data-orbit-tour="enceladus"]');
+          const pillMars = document.querySelector('a[data-orbit-tour="mars"]');
+          const pillJup = document.querySelector('a[data-orbit-tour="jupiter"]');
+          if (cfg.lang === "en") {
+            if (bText) bText.textContent = "Welcome to Astronomy DZ";
+            if (bSub) bSub.textContent = "Ready for an interactive cosmic journey";
+            if (lead) lead.textContent = "Interactive Arabic & multilingual astronomy observatory, 3D simulator, and learning lab.";
+            if (heroEyebrow) heroEyebrow.textContent = "✨ Featured Experience • 1:1 NASA Physical Scale";
+            if (heroTitle) heroTitle.textContent = "Land on the Moon & watch Earth rise in its sky";
+            if (heroDesc) heroDesc.textContent = "Jump straight into a guided 1-click cosmic showcase before exploring the full platform.";
+            if (heroBtn) heroBtn.textContent = "🌕 Launch Apollo Moon Experience";
+            if (pillEnc) pillEnc.textContent = "🪐 Saturn's Rings from Enceladus (28°)";
+            if (pillMars) pillMars.textContent = "🔴 Instant Mars Surface Landing";
+            if (pillJup) pillJup.textContent = "🌀 Plunge into Jupiter's Storm";
+            if (gExplore) gExplore.textContent = "🔭 3D Simulator & Interactive Observatory";
+            if (gKnowledge) gKnowledge.textContent = "🤖 AI Assistant & Deep Astrophysics";
+            if (gHeritage) gHeritage.textContent = "🧭 Arab Star Heritage & Settings";
+          } else if (cfg.lang === "fr") {
+            if (bText) bText.textContent = "Bienvenue sur Astronomy DZ";
+            if (bSub) bSub.textContent = "Prêt pour un voyage cosmique interactif";
+            if (lead) lead.textContent = "Observatoire astronomique interactif, simulateur 3D et laboratoire éducatif.";
+            if (heroEyebrow) heroEyebrow.textContent = "✨ Expérience Vedette • Échelle NASA 1:1";
+            if (heroTitle) heroTitle.textContent = "Atterrissez sur la Lune et admirez le lever de Terre";
+            if (heroDesc) heroDesc.textContent = "Lancez une visite guidée en un clic avant de parcourir tous les modules.";
+            if (heroBtn) heroBtn.textContent = "🌕 Lancer l'Expérience Apollo sur la Lune";
+            if (pillEnc) pillEnc.textContent = "🪐 Anneaux de Saturne depuis Encelade (28°)";
+            if (pillMars) pillMars.textContent = "🔴 Atterrissage immédiat sur Mars";
+            if (pillJup) pillJup.textContent = "🌀 Plongée dans la tempête de Jupiter";
+            if (gExplore) gExplore.textContent = "🔭 Simulateur 3D & Observatoire Interactif";
+            if (gKnowledge) gKnowledge.textContent = "🤖 Assistant IA & Astrophysique";
+            if (gHeritage) gHeritage.textContent = "🧭 Navigation Stellaire & Paramètres";
+          }
+        }
+        if (window.ADZPassport) {
+          const p = window.ADZPassport.load();
+          const r = window.ADZPassport.getRank(p.xp);
+          const rankEl = document.getElementById("passportRankText");
+          const statsEl = document.getElementById("passportStatsText");
+          if (rankEl) rankEl.textContent = `${r.current.badge} ${r.current.title}`;
+          if (statsEl) statsEl.textContent = `${p.xp} XP • ${p.visitedWorlds.length} عوالم • ${p.completedMissions.length} مهام`;
+        }
+        if (window.ADZLiveTelemetry) {
+          window.ADZLiveTelemetry.fetchLive().then((live) => {
+            const issEl = document.getElementById("liveIssPill");
+            const kpEl = document.getElementById("liveKpPill");
+            if (issEl) {
+              issEl.textContent = live.iss
+                ? `🛰️ ISS الآن: ${live.iss.lat.toFixed(1)}°, ${live.iss.lon.toFixed(1)}° (${live.iss.altitudeKm} كم)`
+                : "🛰️ ISS: وضع غير متصل";
+            }
+            if (kpEl) {
+              kpEl.textContent = live.spaceWeather
+                ? `☀️ طقس الفضاء: Kp ${live.spaceWeather.kp} (${live.spaceWeather.gScale})`
+                : "☀️ طقس الفضاء: محلي";
+            }
+          }).catch(() => {});
+        }
+      })();
+    </script>
     <script src="./pwa-register.js"></script>
     <script src="./scripts/audio-manager.js"></script>
 </body>

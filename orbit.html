@@ -57,6 +57,7 @@
 
     .app {
       width: min(1720px, 100%);
+      height: min(94vh, 1060px);
       min-height: min(94vh, 1060px);
       border: 1px solid var(--line);
       border-radius: 16px;
@@ -770,7 +771,9 @@
     .viewport {
       position: relative;
       min-width: 0;
-      min-height: 640px;
+      min-height: 0;
+      height: 100%;
+      overflow: hidden;
       background:
         radial-gradient(circle at 45% 40%, rgba(36, 57, 110, 0.36), transparent 54%),
         radial-gradient(circle at 65% 25%, rgba(38, 102, 132, 0.2), transparent 62%),
@@ -1593,6 +1596,7 @@
     @media (max-width: 1100px) {
       .app {
         grid-template-columns: 1fr;
+        height: auto;
         min-height: auto;
       }
 
@@ -1735,6 +1739,101 @@
       background: linear-gradient(135deg, #d97706, #b45309);
       color: #fff;
       border-color: #fbbf24;
+    }
+
+    /* Guided Showcase Tours Strip (Desktop & Mobile) */
+    .quick-tours-bar {
+      position: absolute;
+      top: 102px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 16;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      max-width: min(94%, 760px);
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 175, 55, 0.36);
+      background: rgba(7, 13, 28, 0.86);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .quick-tours-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .quick-tours-bar[hidden],
+    body.photo-mode .quick-tours-bar,
+    body.mobile-drawer-open .quick-tours-bar,
+    body.mobile-pads-open .quick-tours-bar,
+    body.mobile-profile:not([data-mobile-context="orbital"]) .quick-tours-bar,
+    body.mobile-profile:has(.bottom-sheet:not(.collapsed)) .quick-tours-bar {
+      display: none !important;
+    }
+
+    .quick-tours-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #f3c669;
+      white-space: nowrap;
+      padding-inline: 4px;
+    }
+
+    .quick-tour-chip {
+      flex: 0 0 auto;
+      min-height: 36px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(125, 195, 255, 0.34);
+      background: rgba(15, 32, 66, 0.85);
+      color: #e6f2ff;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .quick-tour-chip:hover {
+      border-color: rgba(243, 198, 105, 0.72);
+    }
+
+    .quick-tour-close {
+      flex: 0 0 auto;
+      min-width: 32px;
+      min-height: 32px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      font-size: 12px;
+    }
+
+    body.mobile-profile .quick-tours-bar {
+      position: fixed;
+      top: calc(max(8px, env(safe-area-inset-top)) + 52px);
+      bottom: auto;
+      left: max(8px, env(safe-area-inset-left));
+      right: max(8px, env(safe-area-inset-right));
+      transform: none;
+      max-width: none;
+      z-index: 21;
+      border-radius: 14px;
+      padding: 6px 8px;
+    }
+
+    body.mobile-profile #texStreamPill {
+      top: auto !important;
+      bottom: calc(124px + env(safe-area-inset-bottom)) !important;
+    }
+
+    body.mobile-profile .quick-tour-chip,
+    body.mobile-profile .quick-tour-close {
+      min-height: 44px;
+      font-size: 12.5px;
     }
 
     .photo-hud-bar input[type="range"] {
@@ -3155,7 +3254,7 @@
         </div>
       </div>
       <div id="texStreamPill" class="audio-status" style="position:fixed;bottom:14px;left:14px;z-index:45;background:rgba(7,11,20,0.86);border:1px solid rgba(212,175,55,0.42);color:#ffe4a3;padding:6px 12px;border-radius:999px;font-size:11.5px;pointer-events:none;" hidden>✨ جاري رفع دقة خامات الكواكب في الخلفية...</div>
-      <aside id="devPerfPanel" dir="ltr" hidden style="position:fixed;top:10px;right:10px;z-index:60;min-width:210px;padding:8px 10px;border-radius:10px;background:rgba(4,9,18,0.88);border:1px solid rgba(56,189,248,0.45);color:#cfe9ff;font:600 11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;pointer-events:none;white-space:pre;"></aside>
+      <aside id="devPerfPanel" dir="ltr" hidden style="position:fixed;top:150px;right:12px;z-index:60;min-width:210px;padding:8px 10px;border-radius:10px;background:rgba(4,9,18,0.88);border:1px solid rgba(56,189,248,0.45);color:#cfe9ff;font:600 11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;pointer-events:none;white-space:pre;"></aside>
       <div id="vrFx" class="vr-fx"></div>
       <div id="vrReticle" class="vr-reticle"></div>
       <div id="vrTelemetry" class="vr-telemetry">الارتفاع: ---</div>
@@ -3165,20 +3264,28 @@
       <div id="photoHudBar" class="photo-hud-bar" hidden>
         <span>🔭 FOV: <strong id="photoFovVal">54°</strong></span>
         <input id="photoFovRange" type="range" min="22" max="88" step="1" value="54" aria-label="Field of View" />
-        <button id="photoCaptureBtn" class="primary" type="button">📷 التقاط صورة Astronomy DZ</button>
+        <button id="photoCaptureBtn" class="primary" type="button">📷 حفظ / مشاركة اللقطة</button>
         <button id="photoExitBtn" type="button">✖ إغلاق التصوير</button>
       </div>
-      <div id="mouseMenu" class="mouse-menu" role="menu" aria-label="Mouse actions">
+      <div id="quickToursBar" class="quick-tours-bar" role="region" aria-label="جولات سريعة بنقرة واحدة">
+        <span class="quick-tours-label">✨ جولات فورية:</span>
+        <button id="tourApolloBtn" class="quick-tour-chip" type="button" data-tour="apollo">🌕 أبولو: الأرض من القمر</button>
+        <button id="tourEnceladusBtn" class="quick-tour-chip" type="button" data-tour="enceladus">🪐 إنسيلادوس وحلقات زحل</button>
+        <button id="tourMarsBtn" class="quick-tour-chip" type="button" data-tour="mars">🔴 هبوط على المريخ</button>
+        <button id="tourJupiterBtn" class="quick-tour-chip" type="button" data-tour="jupiter">🌀 عاصفة المشتري</button>
+        <button id="quickToursCloseBtn" class="quick-tour-close" type="button" aria-label="إخفاء الجولات السريعة">✕</button>
+      </div>
+      <div id="mouseMenu" class="mouse-menu" role="menu" aria-label="خيارات الهدف">
         <div class="mouse-menu-title" id="mouseMenuTitle">هدف الفأرة: ---</div>
         <button type="button" data-menu-action="explore">استكشاف الهدف</button>
         <button type="button" data-menu-action="follow">تتبع الهدف</button>
         <button type="button" data-menu-action="land">هبوط / خروج مداري</button>
         <button type="button" data-menu-action="traverse">تنقل كوكبي</button>
-        <button type="button" data-menu-action="fc_target">Flight: TARGET</button>
-        <button type="button" data-menu-action="fc_prograde">Flight: PROGRADE</button>
-        <button type="button" data-menu-action="fc_retrograde">Flight: RETROGRADE</button>
-        <button type="button" data-menu-action="fc_normal">Flight: NORMAL</button>
-        <button type="button" data-menu-action="fc_off">Flight: OFF</button>
+        <button type="button" data-menu-action="fc_target">الطيران: نحو الهدف</button>
+        <button type="button" data-menu-action="fc_prograde">المسار: تقدمي</button>
+        <button type="button" data-menu-action="fc_retrograde">المسار: ارتجاعي</button>
+        <button type="button" data-menu-action="fc_normal">المسار: عمودي</button>
+        <button type="button" data-menu-action="fc_off">الطيران الآلي: إيقاف</button>
         <button type="button" data-menu-action="immersive">تبديل الغمر</button>
         <button type="button" data-menu-action="audio">تبديل الصوت</button>
         <button type="button" data-menu-action="close">إغلاق</button>
@@ -3263,7 +3370,11 @@
   </script>
   <script src="./scripts/warp-effect.js"></script>
   <script src="./ai/text-to-speech.js"></script>
+  <script src="./shared/celestial-catalog.js"></script>
+  <script src="./shared/explorer-passport.js"></script>
   <script src="./app-settings.js"></script>
+  <script src="./shared/i18n.js"></script>
+  <script>try{window.ADZPassport?.recordModuleVisit("orbit");}catch{}</script>
   <script src="./pwa-register.js"></script>
   <script>
     (() => {

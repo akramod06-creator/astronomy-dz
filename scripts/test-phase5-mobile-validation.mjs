@@ -4,6 +4,7 @@ import { createTimeSystem } from "../orbit-modules/time-system.js";
 import { createEphemerisEngine } from "../orbit-modules/ephemeris-engine.js";
 import { bodies } from "../orbit-modules/data.js";
 import { detectMobileDeviceProfile, createMobileFrameScheduler } from "../orbit-modules/mobile-scheduler.js";
+import { pickAdaptiveTier } from "../orbit-modules/adaptive-quality.js";
 
 // 1. Simulation Time Independence from Render Frequency (60 FPS vs 30 FPS vs 15 FPS)
 {
@@ -171,6 +172,57 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "../orbit-
 
   const indexHtml = fs.readFileSync("index.html", "utf8");
   assert.equal(indexHtml.includes("window.innerWidth <= 900"), false, "index.html must not route narrow desktop windows to mobile");
+  assert.ok(indexHtml.includes('id="heroLaunchBtn"') && indexHtml.includes('data-orbit-tour="apollo"'), "index.html includes Hero 1-click cosmic funnel");
+
+  // Mid-range phone (e.g. Helio G99 / Mali-G57 + 6GB RAM) stays mid-tier (45 FPS), not forced to 30 FPS low-end
+  const midPhone = detectMobileDeviceProfile({
+    userAgent: "Mozilla/5.0 (Linux; Android 13; Mobile)",
+    search: "?profile=mobile",
+    coarsePointer: true,
+    hardwareConcurrency: 8,
+    deviceMemory: 6,
+    gpuRenderer: "Mali-G57 MC2"
+  });
+  assert.equal(midPhone.mobileTier, "mid");
+  assert.equal(midPhone.lowEndMobile, false);
+  assert.equal(midPhone.midRangeMobile, true);
+  assert.equal(midPhone.targetFps, 45);
+
+  // Unknown-RAM privacy browser on >=8-core Android lands safely on mid tier rather than 30 FPS low-end
+  const unknownRamMid = detectMobileDeviceProfile({
+    userAgent: "Mozilla/5.0 (Android 14; Mobile; rv:130.0) Gecko/130.0 Firefox/130.0",
+    search: "?profile=mobile",
+    coarsePointer: true,
+    hardwareConcurrency: 8,
+    deviceMemory: 0,
+    screenWidth: 412,
+    screenHeight: 915
+  });
+  assert.equal(unknownRamMid.mobileTier, "mid");
+  assert.equal(unknownRamMid.lowEndMobile, false);
+
+  // Flagship phone unlocks full native rAF + adaptive high tier
+  const flagshipPhone = detectMobileDeviceProfile({
+    userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 9 Pro) Mobile",
+    search: "?profile=mobile",
+    coarsePointer: true,
+    hardwareConcurrency: 8,
+    deviceMemory: 12,
+    gpuRenderer: "Mali-G715"
+  });
+  assert.equal(flagshipPhone.mobileTier, "flagship");
+  assert.equal(flagshipPhone.flagshipMobile, true);
+  assert.equal(flagshipPhone.targetFps, 0);
+  assert.equal(
+    pickAdaptiveTier({ mobileHint: true, mobileTier: "flagship", sampledFps: 59, currentTier: "high" }),
+    "high",
+    "Flagship mobile keeps high tier instead of forcing downgrade to balanced"
+  );
+  assert.equal(
+    pickAdaptiveTier({ mobileHint: true, mobileTier: "flagship", sampledFps: 59, currentTier: "balanced" }),
+    "high",
+    "Flagship mobile upgrades back from balanced to high when FPS headroom returns"
+  );
 }
 
 // 5. Progressive Initialization & Developer Diagnostics Disabled-by-Default Guard
@@ -181,6 +233,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "../orbit-
   assert.ok(orbitJs.includes("ensureCometsBuilt"), "orbit.js supports deferred comet mesh construction");
   assert.ok(orbitJs.includes("frameScheduler.suspend()") && orbitJs.includes("frameScheduler.resume("), "visibility hooks suspend/resume scheduler");
   assert.ok(orbitHtml.includes('id="devPerfPanel"') && orbitHtml.includes("hidden"), "Developer diagnostics panel exists and is hidden by default");
+  assert.ok(orbitHtml.includes('id="quickToursBar"') && orbitJs.includes("launchShowcaseTour"), "Quick guided showcase tours wired cleanly");
 }
 
 console.log("PHASE5_MOBILE_VALIDATION_OK: verified render-rate time independence, 30 FPS cadence, visibility suspend/resume, progressive init, and Desktop isolation.");

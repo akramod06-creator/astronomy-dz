@@ -18,6 +18,10 @@ const MOBILE_ENTRIES = [
   "identity-theme.css",
   "index.html",
   "manifest.webmanifest",
+  "mission-studio.html",
+  "mission-studio.js",
+  "arab-navigation.html",
+  "arab-navigation.js",
   "offline.html",
   "orbit.html",
   "orbit.js",
@@ -29,9 +33,9 @@ const MOBILE_ENTRIES = [
   "quran.js",
   "scholars.html",
   "scholars.js",
-  "script.js",
   "scripts",
   "settings.html",
+  "shared",
   "astrophysics-lab.html",
   "astrophysics-lab.js",
   "space-events-engine.js",
@@ -39,7 +43,6 @@ const MOBILE_ENTRIES = [
   "space-explorer.js",
   "style.css",
   "sw.js",
-  "tabs.js",
   "uiEffects.js"
 ];
 

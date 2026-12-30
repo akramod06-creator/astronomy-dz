@@ -457,95 +457,51 @@
   const TWO_PI = Math.PI * 2;
   const J2000 = 2451545;
   const D0 = 2451543.5;
-  const STARFIELD_COUNT = Math.max(460, Math.min(1100, (navigator.hardwareConcurrency || 4) * 150));
+  const deviceCap = (window.ADZCapability && typeof window.ADZCapability.classifyDevice === "function")
+    ? window.ADZCapability.classifyDevice()
+    : { tier: "pc-high", isMobile: false, isLowEnd: false, textureTier: "hd", targetFps: 0 };
 
-  const STARS = [
-    { id: "sirius", en: "Sirius", ar: "الشعرى اليمانية", ra: 6.752, dec: -16.716, mag: -1.46 },
-    { id: "canopus", en: "Canopus", ar: "سهيل", ra: 6.399, dec: -52.695, mag: -0.74 },
-    { id: "arcturus", en: "Arcturus", ar: "السماك الرامح", ra: 14.261, dec: 19.182, mag: -0.05 },
-    { id: "vega", en: "Vega", ar: "النسر الواقع", ra: 18.615, dec: 38.783, mag: 0.03 },
-    { id: "capella", en: "Capella", ar: "العيوق", ra: 5.279, dec: 45.998, mag: 0.08 },
-    { id: "rigel", en: "Rigel", ar: "رجل الجبار", ra: 5.243, dec: -8.202, mag: 0.13 },
-    { id: "procyon", en: "Procyon", ar: "الشعرى الشامية", ra: 7.655, dec: 5.225, mag: 0.34 },
-    { id: "betelgeuse", en: "Betelgeuse", ar: "إبط الجوزاء", ra: 5.919, dec: 7.407, mag: 0.42 },
-    { id: "achernar", en: "Achernar", ar: "آخر النهر", ra: 1.628, dec: -57.236, mag: 0.46 },
-    { id: "hadar", en: "Hadar", ar: "حضار", ra: 14.063, dec: -60.373, mag: 0.61 },
-    { id: "altair", en: "Altair", ar: "النسر الطائر", ra: 19.846, dec: 8.868, mag: 0.77 },
-    { id: "aldebaran", en: "Aldebaran", ar: "الدبران", ra: 4.598, dec: 16.509, mag: 0.85 },
-    { id: "spica", en: "Spica", ar: "السماك الأعزل", ra: 13.42, dec: -11.161, mag: 0.98 },
-    { id: "antares", en: "Antares", ar: "قلب العقرب", ra: 16.49, dec: -26.432, mag: 1.06 },
-    { id: "pollux", en: "Pollux", ar: "رأس التوأم", ra: 7.755, dec: 28.026, mag: 1.14 },
-    { id: "fomalhaut", en: "Fomalhaut", ar: "فم الحوت", ra: 22.961, dec: -29.622, mag: 1.16 },
-    { id: "deneb", en: "Deneb", ar: "ذنب الدجاجة", ra: 20.691, dec: 45.28, mag: 1.25 },
-    { id: "regulus", en: "Regulus", ar: "قلب الأسد", ra: 10.139, dec: 11.967, mag: 1.35 },
-    { id: "bellatrix", en: "Bellatrix", ar: "ناطح الجوزاء", ra: 5.418, dec: 6.349, mag: 1.64 },
-    { id: "alnilam", en: "Alnilam", ar: "النظام", ra: 5.603, dec: -1.201, mag: 1.69 },
-    { id: "miaplacidus", en: "Miaplacidus", ar: "ميابلاسيدوس", ra: 9.22, dec: -69.717, mag: 1.67 },
-    { id: "dubhe", en: "Dubhe", ar: "دبة", ra: 11.062, dec: 61.751, mag: 1.79 },
-    { id: "alioth", en: "Alioth", ar: "المرزم", ra: 12.901, dec: 55.959, mag: 1.76 },
-    { id: "shaula", en: "Shaula", ar: "الشولة", ra: 17.56, dec: -37.103, mag: 1.62 },
-    { id: "polaris", en: "Polaris", ar: "نجم القطب", ra: 2.53, dec: 89.264, mag: 1.98 }
+  const STARFIELD_COUNT = deviceCap.isMobile
+    ? (deviceCap.isLowEnd ? 240 : 580)
+    : (deviceCap.tier === "pc-budget" ? 440 : 880);
+
+  const CATALOG_REF = window.ADZCatalog || null;
+  const STARS = CATALOG_REF?.BRIGHT_STARS || [
+    { id: "sirius", en: "Sirius", ar: "الشعرى اليمانية", ra: 6.752, dec: -16.716, mag: -1.46, bv: 0.0 },
+    { id: "canopus", en: "Canopus", ar: "سهيل", ra: 6.399, dec: -52.695, mag: -0.74, bv: 0.15 },
+    { id: "arcturus", en: "Arcturus", ar: "السماك الرامح", ra: 14.261, dec: 19.182, mag: -0.05, bv: 1.23 },
+    { id: "vega", en: "Vega", ar: "النسر الواقع", ra: 18.615, dec: 38.783, mag: 0.03, bv: 0.0 },
+    { id: "capella", en: "Capella", ar: "العيوق", ra: 5.279, dec: 45.998, mag: 0.08, bv: 0.8 },
+    { id: "rigel", en: "Rigel", ar: "رجل الجبار", ra: 5.243, dec: -8.202, mag: 0.13, bv: -0.03 },
+    { id: "procyon", en: "Procyon", ar: "الشعرى الشامية", ra: 7.655, dec: 5.225, mag: 0.34, bv: 0.42 },
+    { id: "betelgeuse", en: "Betelgeuse", ar: "إبط الجوزاء", ra: 5.919, dec: 7.407, mag: 0.42, bv: 1.85 },
+    { id: "altair", en: "Altair", ar: "النسر الطائر", ra: 19.846, dec: 8.868, mag: 0.77, bv: 0.22 },
+    { id: "aldebaran", en: "Aldebaran", ar: "الدبران", ra: 4.598, dec: 16.509, mag: 0.85, bv: 1.54 },
+    { id: "spica", en: "Spica", ar: "السماك الأعزل", ra: 13.42, dec: -11.161, mag: 0.98, bv: -0.23 },
+    { id: "antares", en: "Antares", ar: "قلب العقرب", ra: 16.49, dec: -26.432, mag: 1.06, bv: 1.83 },
+    { id: "pollux", en: "Pollux", ar: "رأس التوأم", ra: 7.755, dec: 28.026, mag: 1.14, bv: 1.0 },
+    { id: "fomalhaut", en: "Fomalhaut", ar: "فم الحوت", ra: 22.961, dec: -29.622, mag: 1.16, bv: 0.09 },
+    { id: "deneb", en: "Deneb", ar: "ذنب الدجاجة", ra: 20.691, dec: 45.28, mag: 1.25, bv: 0.09 },
+    { id: "regulus", en: "Regulus", ar: "قلب الأسد", ra: 10.139, dec: 11.967, mag: 1.35, bv: -0.11 },
+    { id: "polaris", en: "Polaris", ar: "نجم القطب", ra: 2.53, dec: 89.264, mag: 1.98, bv: 0.6 }
   ];
 
   const STAR_BY_ID = new Map(STARS.map((star) => [star.id, star]));
-  const LINES = [
-    ["betelgeuse", "bellatrix"],
-    ["bellatrix", "alnilam"],
-    ["alnilam", "rigel"],
+  const LINES = CATALOG_REF?.CONSTELLATION_LINES || [
     ["betelgeuse", "alnilam"],
     ["sirius", "procyon"],
     ["aldebaran", "capella"],
-    ["pollux", "procyon"],
-    ["alioth", "dubhe"],
-    ["spica", "arcturus"],
     ["deneb", "vega"],
     ["vega", "altair"]
   ];
-  const STAR_BV = {
-    sirius: 0.0,
-    canopus: 0.15,
-    arcturus: 1.23,
-    vega: 0.0,
-    capella: 0.8,
-    rigel: -0.03,
-    procyon: 0.42,
-    betelgeuse: 1.85,
-    achernar: -0.16,
-    hadar: -0.23,
-    altair: 0.22,
-    aldebaran: 1.54,
-    spica: -0.23,
-    antares: 1.83,
-    pollux: 1.0,
-    fomalhaut: 0.09,
-    deneb: 0.09,
-    regulus: -0.11,
-    bellatrix: -0.22,
-    alnilam: -0.19,
-    miaplacidus: -0.06,
-    dubhe: 1.08,
-    alioth: 0.0,
-    shaula: -0.22,
-    polaris: 0.6
-  };
+  const STAR_BV = Object.fromEntries(STARS.map((st) => [st.id, Number.isFinite(st.bv) ? st.bv : 0.4]));
 
-  const CONSTELLATION_LABELS = [
+  const CONSTELLATION_LABELS = CATALOG_REF?.CONSTELLATION_LABELS || [
     { id: "orion", anchor: "alnilam", ar: "الجبار", en: "Orion" },
     { id: "ursa-major", anchor: "alioth", ar: "الدب الأكبر", en: "Ursa Major" },
-    { id: "canis-major", anchor: "sirius", ar: "الكلب الأكبر", en: "Canis Major" },
-    { id: "canis-minor", anchor: "procyon", ar: "الكلب الأصغر", en: "Canis Minor" },
-    { id: "lyra", anchor: "vega", ar: "القيثارة", en: "Lyra" },
-    { id: "aquila", anchor: "altair", ar: "العقاب", en: "Aquila" },
-    { id: "taurus", anchor: "aldebaran", ar: "الثور", en: "Taurus" },
-    { id: "virgo", anchor: "spica", ar: "العذراء", en: "Virgo" },
-    { id: "scorpius", anchor: "antares", ar: "العقرب", en: "Scorpius" },
-    { id: "gemini", anchor: "pollux", ar: "الجوزاء", en: "Gemini" },
-    { id: "cygnus", anchor: "deneb", ar: "الدجاجة", en: "Cygnus" },
-    { id: "leo", anchor: "regulus", ar: "الأسد", en: "Leo" },
-    { id: "bootes", anchor: "arcturus", ar: "العواء", en: "Boötes" },
-    { id: "auriga", anchor: "capella", ar: "ممسك الأعنة", en: "Auriga" },
-    { id: "ursa-minor", anchor: "polaris", ar: "الدب الأصغر", en: "Ursa Minor" }
+    { id: "lyra", anchor: "vega", ar: "القيثارة", en: "Lyra" }
   ];
+  const GALACTIC_SPINE = CATALOG_REF?.getGalacticPlanePoints ? CATALOG_REF.getGalacticPlanePoints(12) : [];
 
   const PLANETS = {
     mercury: { en: "Mercury", ar: "عطارد", r: 0.387, p: 87.969, L0: 252.25084, color: "#c5c7ca", m0: -0.4 },
@@ -553,19 +509,27 @@
     earth: { en: "Earth", ar: "الأرض", r: 1, p: 365.256, L0: 100.46435, color: "#66a3ff", m0: -3.8 },
     mars: { en: "Mars", ar: "المريخ", r: 1.523, p: 686.98, L0: 355.45332, color: "#ff9a6e", m0: -1.5 },
     jupiter: { en: "Jupiter", ar: "المشتري", r: 5.203, p: 4332.589, L0: 34.40438, color: "#ffd9a2", m0: -2.2 },
-    saturn: { en: "Saturn", ar: "زحل", r: 9.537, p: 10759.22, L0: 49.94432, color: "#ffe9b8", m0: 0.3 }
+    saturn: { en: "Saturn", ar: "زحل", r: 9.537, p: 10759.22, L0: 49.94432, color: "#ffe9b8", m0: 0.3 },
+    uranus: { en: "Uranus", ar: "أورانوس", r: 19.182, p: 30685.4, L0: 313.23218, color: "#9ee8f5", m0: 5.7 },
+    neptune: { en: "Neptune", ar: "نبتون", r: 30.058, p: 60189.0, L0: 304.88003, color: "#689dff", m0: 7.8 }
+  };
+
+  const resolveSkyTexPath = (name) => {
+    if (deviceCap.textureTier === "mobile") return `./assets/textures/mobile/${name}.webp`;
+    if (deviceCap.textureTier === "medium") return `./assets/textures/medium/${name}.webp`;
+    return `./assets/textures/${name}.jpg`;
   };
 
   const TEXTURE_PATHS = {
-    sun: "./assets/textures/sun.jpg",
-    moon: "./assets/textures/moon.jpg",
-    mercury: "./assets/textures/mercury.jpg",
-    venus: "./assets/textures/venus.jpg",
-    mars: "./assets/textures/mars.jpg",
-    jupiter: "./assets/textures/jupiter.jpg",
-    saturn: "./assets/textures/saturn.jpg",
-    uranus: "./assets/textures/uranus.jpg",
-    neptune: "./assets/textures/neptune.jpg"
+    sun: resolveSkyTexPath("sun"),
+    moon: resolveSkyTexPath("moon"),
+    mercury: resolveSkyTexPath("mercury"),
+    venus: resolveSkyTexPath("venus"),
+    mars: resolveSkyTexPath("mars"),
+    jupiter: resolveSkyTexPath("jupiter"),
+    saturn: resolveSkyTexPath("saturn"),
+    uranus: resolveSkyTexPath("uranus"),
+    neptune: resolveSkyTexPath("neptune")
   };
 
   const textureImages = {};
@@ -577,6 +541,9 @@
     image.onload = () => {
       textureImages[key] = image;
     };
+    image.onerror = () => {
+      if (!src.endsWith(".jpg")) image.src = `./assets/textures/${key}.jpg`;
+    };
     image.src = src;
   });
 
@@ -587,10 +554,12 @@
     earth: { N: [0, 0], i: [0, 0], w: [102.9404, 4.70935e-5], a: [1, 0], e: [0.016709, -1.151e-9], M: [356.047, 0.9856002585] },
     mars: { N: [49.5574, 2.11081e-5], i: [1.8497, -1.78e-8], w: [286.5016, 2.92961e-5], a: [1.523688, 0], e: [0.093405, 2.516e-9], M: [18.6021, 0.5240207766] },
     jupiter: { N: [100.4542, 2.76854e-5], i: [1.303, -1.557e-7], w: [273.8777, 1.64505e-5], a: [5.20256, 0], e: [0.048498, 4.469e-9], M: [19.895, 0.0830853001] },
-    saturn: { N: [113.6634, 2.3898e-5], i: [2.4886, -1.081e-7], w: [339.3939, 2.97661e-5], a: [9.55475, 0], e: [0.055546, -9.499e-9], M: [316.967, 0.0334442282] }
+    saturn: { N: [113.6634, 2.3898e-5], i: [2.4886, -1.081e-7], w: [339.3939, 2.97661e-5], a: [9.55475, 0], e: [0.055546, -9.499e-9], M: [316.967, 0.0334442282] },
+    uranus: { N: [74.0005, 1.3978e-5], i: [0.7733, 1.9e-8], w: [96.6612, 3.0565e-5], a: [19.18171, -1.55e-8], e: [0.047318, 7.45e-9], M: [142.5905, 0.011725806] },
+    neptune: { N: [131.7806, 3.0173e-5], i: [1.7700, -2.55e-7], w: [272.8461, -6.027e-6], a: [30.05826, 3.313e-8], e: [0.008606, 2.15e-9], M: [260.2471, 0.005995147] }
   };
 
-  const DEEP_SKY = [
+  const DEEP_SKY = CATALOG_REF?.DEEP_SKY || [
     { id: "m31", en: "Andromeda Galaxy", ar: "مجرة المرأة المسلسلة", ra: 0.712, dec: 41.269, mag: 3.4, type: "galaxy" },
     { id: "m42", en: "Orion Nebula", ar: "سديم الجبار", ra: 5.588, dec: -5.391, mag: 4.0, type: "nebula" },
     { id: "m45", en: "Pleiades", ar: "الثريا", ra: 3.792, dec: 24.117, mag: 1.6, type: "cluster" },
@@ -663,7 +632,11 @@
     },
     activeTab: "events",
     eventFilter: "all",
-    activeObservedEvent: null
+    activeObservedEvent: null,
+    gyroEnabled: false,
+    gyroOffsetDeg: 0,
+    arCameraActive: false,
+    nightVisionRed: false
   };
 
   let W = 1;
@@ -712,7 +685,7 @@
       const dec = clustered
         ? clamp((belt + (rand() - 0.5) * 0.52) * (Math.PI / 3), -Math.PI / 2, Math.PI / 2)
         : Math.asin(rand() * 2 - 1);
-      const mag = 2.2 + Math.pow(rand(), 1.65) * 4.1;
+      const mag = 3.9 + Math.pow(rand(), 1.55) * 2.5;
       stars.push({
         ra,
         dec,
@@ -858,7 +831,7 @@
   }
 
   function zoomView(deltaFov) {
-    S.fov = clamp(S.fov + deltaFov, 25, 120);
+    S.fov = clamp(S.fov + deltaFov, 10, 120);
     syncUi();
   }
 
@@ -2006,78 +1979,92 @@
   function drawSky(julianDay, base, snap = skySnapshot(julianDay)) {
     const sunHor = raDec2AltAz(snap.sun.ra, snap.sun.dec, julianDay);
     const sunAltDeg = sunHor.alt * RAD;
-    const gradient = ctx.createLinearGradient(0, 0, 0, H);
 
-    if (!S.layers.atmosphere) {
-      gradient.addColorStop(0, "#01040b");
-      gradient.addColorStop(1, "#010309");
-    } else if (sunAltDeg > 7) {
-      gradient.addColorStop(0, "#6794c7");
-      gradient.addColorStop(1, "#25466f");
-    } else if (sunAltDeg > -8) {
-      gradient.addColorStop(0, "#445c86");
-      gradient.addColorStop(1, "#131f35");
+    if (S.arCameraActive) {
+      ctx.clearRect(0, 0, W, H);
     } else {
-      gradient.addColorStop(0, "#071325");
-      gradient.addColorStop(1, "#02070f");
-    }
+      const gradient = ctx.createLinearGradient(0, 0, 0, H);
 
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, W, H);
+      if (!S.layers.atmosphere) {
+        gradient.addColorStop(0, "#01040b");
+        gradient.addColorStop(1, "#010309");
+      } else if (sunAltDeg > 7) {
+        gradient.addColorStop(0, "#6794c7");
+        gradient.addColorStop(1, "#25466f");
+      } else if (sunAltDeg > -8) {
+        gradient.addColorStop(0, "#445c86");
+        gradient.addColorStop(1, "#131f35");
+      } else {
+        gradient.addColorStop(0, "#071325");
+        gradient.addColorStop(1, "#02070f");
+      }
 
-    const nightStrength = S.layers.atmosphere ? clamp((-sunAltDeg + 4) / 20, 0, 1) : 1;
-    if (nightStrength > 0.08) {
-      ctx.save();
-      const band = ctx.createLinearGradient(0, H * 0.12, W, H * 0.82);
-      band.addColorStop(0, "rgba(0,0,0,0)");
-      band.addColorStop(0.42, `rgba(118, 166, 218, ${0.035 * nightStrength})`);
-      band.addColorStop(0.5, `rgba(238, 214, 172, ${0.055 * nightStrength})`);
-      band.addColorStop(0.58, `rgba(112, 159, 214, ${0.032 * nightStrength})`);
-      band.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = band;
-      ctx.translate(W * 0.5, H * 0.5);
-      ctx.rotate(-0.34);
-      ctx.fillRect(-W * 0.9, -H * 0.16, W * 1.8, H * 0.32);
-      ctx.restore();
-
-      const vignette = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.15, W / 2, H / 2, Math.max(W, H) * 0.74);
-      vignette.addColorStop(0, "rgba(0,0,0,0)");
-      vignette.addColorStop(1, `rgba(0,0,0,${0.28 * nightStrength})`);
-      ctx.fillStyle = vignette;
-      ctx.fillRect(0, 0, W, H);
-    }
-
-    if (S.layers.atmosphere) {
-      const glow = ctx.createRadialGradient(W / 2, H * 0.78, 0, W / 2, H * 0.78, Math.max(W, H) * 0.9);
-      const twilight = clamp((7 - sunAltDeg) / 22, 0, 1);
-      glow.addColorStop(0, `rgba(255, 181, 104, ${0.18 * twilight})`);
-      glow.addColorStop(0.45, `rgba(83, 156, 255, ${0.08 * twilight})`);
-      glow.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = glow;
+      ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, W, H);
 
-      const haze = ctx.createLinearGradient(0, H * 0.38, 0, H);
-      const hazeAlpha = clamp(0.05 + Math.max(0, 10 - sunAltDeg) * 0.01, 0.05, 0.22);
-      haze.addColorStop(0, "rgba(0,0,0,0)");
-      haze.addColorStop(0.6, `rgba(43, 91, 144, ${hazeAlpha * 0.5})`);
-      haze.addColorStop(1, `rgba(144, 176, 214, ${hazeAlpha})`);
-      ctx.fillStyle = haze;
-      ctx.fillRect(0, H * 0.34, W, H * 0.66);
+      const nightStrength = S.layers.atmosphere ? clamp((-sunAltDeg + 4) / 20, 0, 1) : 1;
+      if (nightStrength > 0.08) {
+        if (GALACTIC_SPINE.length) {
+          ctx.save();
+          const mwAlpha = (0.042 + (deviceCap.isLowEnd ? 0 : 0.02)) * nightStrength;
+          for (let i = 0; i < GALACTIC_SPINE.length; i += 1) {
+            const gp = GALACTIC_SPINE[i];
+            const gHor = raDec2AltAz(gp.raDeg * DEG, gp.decDeg * DEG, julianDay);
+            if (gHor.alt < -25 * DEG) continue;
+            const pt = proj(gHor.alt, gHor.az, base);
+            if (!pt) continue;
+            const glowR = clamp((210 / Math.max(18, S.fov)) * 90, 46, 220);
+            const g = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, glowR);
+            g.addColorStop(0, `rgba(190, 212, 248, ${mwAlpha})`);
+            g.addColorStop(0.55, `rgba(125, 168, 224, ${mwAlpha * 0.45})`);
+            g.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, glowR, 0, TWO_PI);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
 
-      const moonHor = raDec2AltAz(snap.moon.ra, snap.moon.dec, julianDay);
-      const moonPoint = proj(moonHor.alt, moonHor.az, base);
-      const moonStrength = clamp((-sunAltDeg + 2) / 18, 0, 1) * clamp((moonHor.alt * RAD + 6) / 55, 0, 1) * snap.moon.illumination;
-      if (moonPoint && moonStrength > 0.02) {
-        const moonGlow = ctx.createRadialGradient(moonPoint.x, moonPoint.y, 0, moonPoint.x, moonPoint.y, Math.max(W, H) * 0.28);
-        moonGlow.addColorStop(0, `rgba(181, 215, 255, ${0.12 * moonStrength})`);
-        moonGlow.addColorStop(0.34, `rgba(110, 170, 255, ${0.08 * moonStrength})`);
-        moonGlow.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = moonGlow;
+        const vignette = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.15, W / 2, H / 2, Math.max(W, H) * 0.74);
+        vignette.addColorStop(0, "rgba(0,0,0,0)");
+        vignette.addColorStop(1, `rgba(0,0,0,${0.28 * nightStrength})`);
+        ctx.fillStyle = vignette;
         ctx.fillRect(0, 0, W, H);
       }
-    }
 
-    drawGround(base);
+      if (S.layers.atmosphere) {
+        const glow = ctx.createRadialGradient(W / 2, H * 0.78, 0, W / 2, H * 0.78, Math.max(W, H) * 0.9);
+        const twilight = clamp((7 - sunAltDeg) / 22, 0, 1);
+        glow.addColorStop(0, `rgba(255, 181, 104, ${0.18 * twilight})`);
+        glow.addColorStop(0.45, `rgba(83, 156, 255, ${0.08 * twilight})`);
+        glow.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+
+        const haze = ctx.createLinearGradient(0, H * 0.38, 0, H);
+        const hazeAlpha = clamp(0.05 + Math.max(0, 10 - sunAltDeg) * 0.01, 0.05, 0.22);
+        haze.addColorStop(0, "rgba(0,0,0,0)");
+        haze.addColorStop(0.6, `rgba(43, 91, 144, ${hazeAlpha * 0.5})`);
+        haze.addColorStop(1, `rgba(144, 176, 214, ${hazeAlpha})`);
+        ctx.fillStyle = haze;
+        ctx.fillRect(0, H * 0.34, W, H * 0.66);
+
+        const moonHor = raDec2AltAz(snap.moon.ra, snap.moon.dec, julianDay);
+        const moonPoint = proj(moonHor.alt, moonHor.az, base);
+        const moonStrength = clamp((-sunAltDeg + 2) / 18, 0, 1) * clamp((moonHor.alt * RAD + 6) / 55, 0, 1) * snap.moon.illumination;
+        if (moonPoint && moonStrength > 0.02) {
+          const moonGlow = ctx.createRadialGradient(moonPoint.x, moonPoint.y, 0, moonPoint.x, moonPoint.y, Math.max(W, H) * 0.28);
+          moonGlow.addColorStop(0, `rgba(181, 215, 255, ${0.12 * moonStrength})`);
+          moonGlow.addColorStop(0.34, `rgba(110, 170, 255, ${0.08 * moonStrength})`);
+          moonGlow.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = moonGlow;
+          ctx.fillRect(0, 0, W, H);
+        }
+      }
+
+      drawGround(base);
+    }
 
     if (S.layers.grid) {
       [15, 30, 45, 60, 75].forEach((angle) => {
@@ -2952,7 +2939,18 @@
         e.stopPropagation();
         downloadEventIcs(ev);
       });
-      footer.append(icsBtn, btn);
+      const orbitBtn = document.createElement("button");
+      orbitBtn.type = "button";
+      orbitBtn.className = "event-ics-btn";
+      orbitBtn.textContent = lang === "en" ? "🪐 3D Orbit" : "🪐 بالمدار 3D";
+      orbitBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const rawTarget = String(ev.targetKey || "earth").split(":")[1] || "earth";
+        const orbitId = PLANETS[rawTarget] || rawTarget === "moon" || rawTarget === "sun" ? rawTarget : "earth";
+        const evIso = new Date(ev.timeMs || S.t).toISOString();
+        window.location.href = `./orbit.html?focus=${encodeURIComponent(orbitId)}&time=${encodeURIComponent(evIso)}`;
+      });
+      footer.append(icsBtn, orbitBtn, btn);
 
       card.addEventListener("click", () => observeEventInSky(ev));
       card.append(head, sub, metaRow, tip, footer);
@@ -3229,7 +3227,7 @@
     });
 
     ui.fov.addEventListener("input", () => {
-      S.fov = clamp(Number(ui.fov.value) || 90, 25, 120);
+      S.fov = clamp(Number(ui.fov.value) || 90, 10, 120);
       ui.fovText.textContent = `${Math.round(S.fov)}°`;
     });
 
@@ -3394,8 +3392,154 @@
       jumpToNow();
     });
 
+    // Phase 3: Stellarium AR Sky-Pointing (Gyro + Compass), Rear Camera Overlay, Night Vision & Pinch Zoom
+    const arVideo = document.getElementById("arCameraFeed");
+    const arGyroBtn = document.getElementById("arGyroBtn");
+    const arCamBtn = document.getElementById("arCamBtn");
+    const nightVisionBtn = document.getElementById("nightVisionBtn");
+    const arCalGroup = document.getElementById("arCalGroup");
+    const arCalValue = document.getElementById("arCalValue");
+    const arCalMinusBtn = document.getElementById("arCalMinusBtn");
+    const arCalPlusBtn = document.getElementById("arCalPlusBtn");
+    let arCameraStream = null;
+    let gyroBound = false;
+
+    const lerpAngleDeg = (cur, tgt, t) => {
+      const diff = ((tgt - cur + 540) % 360) - 180;
+      return nDeg(cur + diff * t);
+    };
+
+    const handleDeviceOrientation = (ev) => {
+      if (!S.gyroEnabled) return;
+      const beta = Number(ev.beta);
+      const gamma = Number(ev.gamma);
+      const alpha = Number(ev.alpha);
+      if (!Number.isFinite(beta) || !Number.isFinite(alpha)) return;
+
+      let headingDeg = typeof ev.webkitCompassHeading === "number" && Number.isFinite(ev.webkitCompassHeading)
+        ? ev.webkitCompassHeading
+        : (360 - alpha);
+      const screenAngle = (window.screen?.orientation?.angle ?? window.orientation ?? 0);
+      headingDeg = nDeg(headingDeg + screenAngle + S.gyroOffsetDeg);
+
+      const tiltFromHorizon = clamp(beta - 90, -85, 88);
+      const rawAlt = Math.abs(gamma) > 65 ? clamp(90 - Math.abs(beta - 90), -85, 88) : tiltFromHorizon;
+
+      S.track = false;
+      S.az = lerpAngleDeg(S.az, headingDeg, 0.22);
+      S.alt = S.alt + (clamp(rawAlt, -85, 88) - S.alt) * 0.22;
+      syncUi();
+    };
+
+    const setGyroState = (enabled) => {
+      S.gyroEnabled = enabled;
+      if (arGyroBtn) arGyroBtn.classList.toggle("is-on", enabled);
+      if (arCalGroup) arCalGroup.hidden = !enabled;
+      if (arCalValue) arCalValue.textContent = `${S.gyroOffsetDeg >= 0 ? "+" : ""}${S.gyroOffsetDeg}°`;
+    };
+
+    if (arGyroBtn) {
+      arGyroBtn.addEventListener("click", async () => {
+        if (S.gyroEnabled) {
+          setGyroState(false);
+          setStatus("تم إيقاف توجيه الجيروسكوب");
+          return;
+        }
+        if (typeof window.DeviceOrientationEvent === "undefined") {
+          setStatus("⚠️ مستشعر الجيروسكوب غير متوفر على هذا الجهاز/المتصفح");
+          return;
+        }
+        try {
+          if (typeof window.DeviceOrientationEvent.requestPermission === "function") {
+            const res = await window.DeviceOrientationEvent.requestPermission();
+            if (res !== "granted") {
+              setStatus("⚠️ لم يتم منح إذن مستشعرات الاتجاه");
+              return;
+            }
+          }
+        } catch {
+          setStatus("⚠️ تعذر تفعيل إذن مستشعرات الاتجاه");
+          return;
+        }
+        if (!gyroBound) {
+          window.addEventListener("deviceorientationabsolute", handleDeviceOrientation, true);
+          window.addEventListener("deviceorientation", handleDeviceOrientation, true);
+          gyroBound = true;
+        }
+        setGyroState(true);
+        setStatus("🧭 وضع توجيه السماء بالهاتف نشط — ارفع الهاتف نحو السماء");
+      });
+    }
+
+    arCalMinusBtn?.addEventListener("click", () => {
+      S.gyroOffsetDeg = clamp(S.gyroOffsetDeg - 5, -60, 60);
+      if (arCalValue) arCalValue.textContent = `${S.gyroOffsetDeg >= 0 ? "+" : ""}${S.gyroOffsetDeg}°`;
+    });
+
+    arCalPlusBtn?.addEventListener("click", () => {
+      S.gyroOffsetDeg = clamp(S.gyroOffsetDeg + 5, -60, 60);
+      if (arCalValue) arCalValue.textContent = `${S.gyroOffsetDeg >= 0 ? "+" : ""}${S.gyroOffsetDeg}°`;
+    });
+
+    if (arCamBtn && arVideo) {
+      arCamBtn.addEventListener("click", async () => {
+        if (S.arCameraActive) {
+          S.arCameraActive = false;
+          if (arCameraStream) {
+            arCameraStream.getTracks().forEach((tr) => tr.stop());
+            arCameraStream = null;
+          }
+          arVideo.srcObject = null;
+          arVideo.hidden = true;
+          arCamBtn.classList.remove("is-on");
+          setStatus("تم إيقاف كاميرا الواقع المعزز");
+          return;
+        }
+        if (!navigator.mediaDevices?.getUserMedia) {
+          setStatus("⚠️ الكاميرا غير مدعومة في هذا المتصفح");
+          return;
+        }
+        try {
+          arCameraStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" } },
+            audio: false
+          });
+          arVideo.srcObject = arCameraStream;
+          arVideo.hidden = false;
+          S.arCameraActive = true;
+          arCamBtn.classList.add("is-on");
+          if (!S.gyroEnabled && arGyroBtn) arGyroBtn.click();
+          setStatus("📷 كاميرا الواقع المعزز AR مفعلة");
+        } catch {
+          setStatus("⚠️ تعذر فتح الكاميرا الخلفية (تحقق من الصلاحيات وHTTPS)");
+        }
+      });
+    }
+
+    if (nightVisionBtn) {
+      nightVisionBtn.addEventListener("click", () => {
+        S.nightVisionRed = !S.nightVisionRed;
+        document.body.classList.toggle("night-vision-red", S.nightVisionRed);
+        nightVisionBtn.classList.toggle("is-on", S.nightVisionRed);
+      });
+    }
+
+    const activeSkyPointers = new Map();
+    let pinchStartDist = 0;
+    let pinchStartFov = S.fov;
+
     ui.canvas.addEventListener("pointerdown", (event) => {
       if (event.pointerType === "mouse" && event.button !== 0) return;
+      activeSkyPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (activeSkyPointers.size === 2) {
+        const pts = Array.from(activeSkyPointers.values());
+        pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        pinchStartFov = S.fov;
+        S.dragging = false;
+        S.suppressClick = true;
+        return;
+      }
+      if (S.gyroEnabled) setGyroState(false);
       S.dragging = true;
       S.dx = event.clientX;
       S.dy = event.clientY;
@@ -3412,13 +3556,29 @@
       }
     });
 
-    window.addEventListener("pointerup", () => {
-      S.suppressClick = S.dragMoved;
+    const releaseSkyPointer = (event) => {
+      activeSkyPointers.delete(event.pointerId);
+      if (activeSkyPointers.size < 2) pinchStartDist = 0;
+      S.suppressClick = S.dragMoved || activeSkyPointers.size > 0;
       S.dragging = false;
       ui.canvas.classList.remove("dragging");
-    });
+    };
+    window.addEventListener("pointerup", releaseSkyPointer);
+    window.addEventListener("pointercancel", releaseSkyPointer);
 
     window.addEventListener("pointermove", (event) => {
+      if (activeSkyPointers.has(event.pointerId)) {
+        activeSkyPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      }
+      if (activeSkyPointers.size === 2 && pinchStartDist > 10) {
+        const pts = Array.from(activeSkyPointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (dist > 10) {
+          S.fov = clamp(pinchStartFov * (pinchStartDist / dist), 10, 120);
+          syncUi();
+        }
+        return;
+      }
       const rect = ui.canvas.getBoundingClientRect();
       const inside = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
       if (S.dragging) {
@@ -3494,8 +3654,8 @@
       if (event.key === "ArrowRight") { S.track = false; S.az = nDeg(S.az - step); }
       if (event.key === "ArrowUp") { S.track = false; S.alt = clamp(S.alt + step, -85, 88); }
       if (event.key === "ArrowDown") { S.track = false; S.alt = clamp(S.alt - step, -85, 88); }
-      if (event.key === "+" || event.key === "=") S.fov = clamp(S.fov - 2, 25, 120);
-      if (event.key === "-" || event.key === "_") S.fov = clamp(S.fov + 2, 25, 120);
+      if (event.key === "+" || event.key === "=") S.fov = clamp(S.fov - 2, 10, 120);
+      if (event.key === "-" || event.key === "_") S.fov = clamp(S.fov + 2, 10, 120);
       if (event.key === "[") S.speed = clamp(Math.max(1, Math.round(S.speed / 2)), 1, 86400);
       if (event.key === "]") S.speed = clamp(Math.max(1, Math.round(S.speed * 2)), 1, 86400);
       if (event.key.toLowerCase() === "p") S.layers.paths = !S.layers.paths;
@@ -3527,7 +3687,18 @@
     window.addEventListener("resize", () => applyInputMode(true));
   }
 
+  let lastRenderStamp = 0;
   function frame(timestamp) {
+    if (document.hidden) {
+      last = timestamp;
+      requestAnimationFrame(frame);
+      return;
+    }
+    if (deviceCap.targetFps === 30 && timestamp - lastRenderStamp < 31) {
+      requestAnimationFrame(frame);
+      return;
+    }
+    lastRenderStamp = timestamp;
     const dt = clamp((timestamp - last) / 1000, 0, 0.08);
     last = timestamp;
 
@@ -3585,6 +3756,36 @@
     syncDateInput();
     refreshSkyConditionUi();
     refreshEventsFeed(true);
+    if (window.ADZLiveTelemetry && typeof window.ADZLiveTelemetry.fetchLive === "function") {
+      window.ADZLiveTelemetry.fetchLive().then((live) => {
+        const timeEl = document.getElementById("liveTelemetryTime");
+        const issEl = document.getElementById("liveIssSummary");
+        const swEl = document.getElementById("liveSpaceWeatherSummary");
+        const neoEl = document.getElementById("liveNeoSummary");
+        if (timeEl) timeEl.textContent = live.offline ? "وضع محلي" : "محدّث الآن ✓";
+        if (issEl) {
+          if (live.iss) {
+            const distKm = window.ADZLiveTelemetry.computeIssDistanceFromObserverKm(live.iss, S.lat, S.lon);
+            issEl.textContent = `ISS: ${live.iss.lat.toFixed(1)}°, ${live.iss.lon.toFixed(1)}° • ارتفاع ${live.iss.altitudeKm} كم${distKm !== null ? ` • تبعد ${distKm.toLocaleString("en-US")} كم عنك` : ""}`;
+          } else {
+            issEl.textContent = "محطة الفضاء الدولية: بانتظار الاتصال";
+          }
+        }
+        if (swEl) {
+          swEl.textContent = live.spaceWeather
+            ? `النشاط المغناطيسي Kp: ${live.spaceWeather.kp} (${live.spaceWeather.gScale}) • شدة الشفق ~${Math.round(live.spaceWeather.auroraLevel * 100)}%`
+            : "الطقس الفضائي: متاح عند الاتصال";
+        }
+        if (neoEl) {
+          if (live.neoCloseApproaches?.length) {
+            const first = live.neoCloseApproaches[0];
+            neoEl.textContent = `☄️ أقرب كويكب قادم: ${first.name} (${first.distLunar} مسافة قمرية • ${first.velKmS} كم/ث)`;
+          } else {
+            neoEl.textContent = "";
+          }
+        }
+      }).catch(() => {});
+    }
     requestAnimationFrame(frame);
   }
 

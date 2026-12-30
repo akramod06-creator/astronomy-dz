@@ -7,15 +7,26 @@ export const createAiIntegration = () => {
   let apiKey = (typeof localStorage !== "undefined" ? localStorage.getItem("astro_gemini_key") : "") || DEFAULT_GEMINI_KEY;
   let isEnabled = !!apiKey;
 
+  let deadModels = new Set();
+  let preferredModel = (typeof sessionStorage !== "undefined" ? sessionStorage.getItem("astro_gemini_model") : "") || "";
+
   const enable = (key) => {
     if (key) {
+      if (key !== apiKey) {
+        deadModels = new Set();
+        preferredModel = "";
+        try { if (typeof sessionStorage !== "undefined") sessionStorage.removeItem("astro_gemini_model"); } catch {}
+      }
       apiKey = key;
       if (typeof localStorage !== "undefined") localStorage.setItem("astro_gemini_key", key);
       isEnabled = true;
       console.log("Gemini API integration enabled.");
     } else {
       apiKey = "";
+      deadModels = new Set();
+      preferredModel = "";
       if (typeof localStorage !== "undefined") localStorage.removeItem("astro_gemini_key");
+      try { if (typeof sessionStorage !== "undefined") sessionStorage.removeItem("astro_gemini_model"); } catch {}
       isEnabled = false;
       console.log("Gemini API integration disabled.");
     }
@@ -164,28 +175,74 @@ export const createAiIntegration = () => {
 
   const CANDIDATE_MODELS = [
     "gemini-flash-lite-latest",
+    "gemini-flash-latest",
     "gemini-3.1-flash-lite",
-    "gemini-3.5-flash-lite",
-    "gemini-flash-latest"
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-lite",
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-flash"
   ];
 
+  const getOrderedCandidateModels = () => {
+    const alive = CANDIDATE_MODELS.filter((m) => !deadModels.has(m));
+    const pool = alive.length ? alive : CANDIDATE_MODELS.slice();
+    if (preferredModel && pool.includes(preferredModel)) {
+      return [preferredModel, ...pool.filter((m) => m !== preferredModel)];
+    }
+    return pool;
+  };
+
+  const isTransientOrFallbackStatus = (status, msg = "") => {
+    if ([404, 429, 500, 502, 503, 504].includes(status)) return true;
+    const lower = String(msg || "").toLowerCase();
+    return (
+      lower.includes("quota") ||
+      lower.includes("high demand") ||
+      lower.includes("overloaded") ||
+      lower.includes("temporarily unavailable") ||
+      lower.includes("unavailable") ||
+      lower.includes("resource exhausted") ||
+      lower.includes("not found") ||
+      lower.includes("not available") ||
+      lower.includes("429") ||
+      lower.includes("503") ||
+      lower.includes("502") ||
+      lower.includes("504") ||
+      lower.includes("404")
+    );
+  };
+
+  const canUseServerProxy = () => (
+    typeof location !== "undefined"
+    && (location.protocol === "http:" || location.protocol === "https:")
+    && !/github\.io$/i.test(location.hostname || "")
+  );
+
   const askAiStream = async (prompt, history = [], imageBase64 = null, onChunk = null, options = {}) => {
-    if (!isEnabled || !apiKey) {
+    const useDirectKey = !!(isEnabled && apiKey);
+    if (!useDirectKey && !canUseServerProxy()) {
       throw new Error("Gemini API Key is missing or AI is not enabled.");
     }
 
     const { detailLevel = "balanced", signal: externalSignal = null } = options || {};
     const payload = buildRequestPayload(prompt, history, imageBase64, detailLevel);
     let lastError = null;
+    const targets = useDirectKey
+      ? getOrderedCandidateModels().map((model) => ({
+          model,
+          endpoint: `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${apiKey}`
+        }))
+      : [{ model: "server-proxy", endpoint: "/api/chat" }];
 
-    for (const model of CANDIDATE_MODELS) {
+    for (const target of targets) {
+      const model = target.model;
       if (externalSignal?.aborted) {
         const abortErr = new Error("Aborted");
         abortErr.name = "AbortError";
         throw abortErr;
       }
 
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${apiKey}`;
+      const endpoint = target.endpoint;
       const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
       let timedOut = false;
       const timeoutId = controller ? setTimeout(() => { timedOut = true; controller.abort(); }, 25000) : null;
@@ -208,12 +265,16 @@ export const createAiIntegration = () => {
           let errMsg = `Error ${response.status} calling Gemini (${model})`;
           try {
             const err = await response.json();
-            errMsg = err.error?.message || errMsg;
+            errMsg = err.error?.message || err.error || errMsg;
           } catch(e) {}
 
-          // If quota exceeded (429) or model not found (404), fall back to next model
-          if (response.status === 429 || response.status === 404 || errMsg.includes("quota") || errMsg.includes("Quota")) {
-            console.warn(`Model ${model} hit limit, cascading to next model...`);
+          // Cascade to next model on transient overload (503/502/504), quota (429), or missing model (404)
+          if (isTransientOrFallbackStatus(response.status, errMsg)) {
+            if (response.status === 404 && useDirectKey) {
+              deadModels.add(model);
+              if (preferredModel === model) preferredModel = "";
+            }
+            console.warn(`Model ${model} unavailable (${response.status}), trying next model...`);
             lastError = new Error(errMsg);
             continue;
           }
@@ -294,6 +355,10 @@ export const createAiIntegration = () => {
           }
         }
 
+        if (useDirectKey && model) {
+          preferredModel = model;
+          try { if (typeof sessionStorage !== "undefined") sessionStorage.setItem("astro_gemini_model", model); } catch {}
+        }
         return accumulatedText;
       } catch (e) {
         lastError = e;
@@ -304,11 +369,11 @@ export const createAiIntegration = () => {
           throw new Error("انتهت مهلة استجابة خوادم الذكاء الاصطناعي (AI Timeout).");
         }
         const msg = e?.message || String(e);
-        if (msg.includes("429") || msg.includes("quota") || msg.includes("Quota") || msg.includes("404") || msg.includes("not available")) {
-          console.warn(`Model ${model} failed with quota/availability, trying next model...`);
+        if (isTransientOrFallbackStatus(0, msg)) {
+          console.warn(`Model ${model} failed (${msg}), trying next model...`);
           continue;
         }
-        console.error(`Gemini Streaming Error (${model}):`, e);
+        console.warn(`Gemini Streaming Error (${model}):`, e);
         throw e;
       } finally {
         if (timeoutId) clearTimeout(timeoutId);

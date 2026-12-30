@@ -32,7 +32,7 @@ export const moons = [
     { id: "umbriel", name: "أومبريل", host: "uranus", r: 0.16, orbitR: 3.9, orbitKm: 266000, period: 4.14, tilt: 0.22 },
     { id: "titania", name: "تيتانيا", host: "uranus", r: 0.23, orbitR: 4.7, orbitKm: 436300, period: 8.71, tilt: 0.2 },
     { id: "oberon", name: "أوبرون", host: "uranus", r: 0.22, orbitR: 5.2, orbitKm: 583500, period: 13.46, tilt: 0.17 },
-    { id: "triton", name: "ترايتون", host: "neptune", r: 0.3, orbitR: 3.5, orbitKm: 354800, period: 5.88, tilt: 0.3 },
+    { id: "triton", name: "ترايتون", host: "neptune", r: 0.3, orbitR: 3.5, orbitKm: 354800, period: -5.88, tilt: 0.3 },
     { id: "charon", name: "شارون", host: "pluto", r: 0.21, orbitR: 1.6, orbitKm: 19596, period: 6.39, tilt: 0.12 }
   ];
 

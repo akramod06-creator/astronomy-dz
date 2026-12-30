@@ -94,6 +94,19 @@
     root.dataset.motion = cfg.motion;
     root.dataset.soundMode = cfg.soundMode;
     root.style.setProperty("--adz-motion-scale", String(motionScale(cfg.motion)));
+
+    const applyBodyClasses = () => {
+      if (!document.body) return;
+      document.body.classList.toggle("dz-reduced-motion", cfg.motion === "reduced" || cfg.motion === "minimal");
+      const cap = window.ADZCapability?.classifyDevice?.();
+      if (cap) {
+        document.body.classList.toggle("dz-mobile-perf", cap.tier === "mobile-low");
+      }
+    };
+    if (document.body) applyBodyClasses();
+    else if (typeof document !== "undefined") {
+      document.addEventListener("DOMContentLoaded", applyBodyClasses, { once: true });
+    }
     return cfg;
   }
 

@@ -288,6 +288,7 @@
   function completeMission(missionId) {
     if (state.done.has(missionId)) return;
     state.done.add(missionId);
+    try { window.ADZPassport?.recordMission?.(`scholar:${missionId}`, 25); } catch { /* ignore */ }
     safeSave();
     syncMasteryUI();
   }
@@ -1144,8 +1145,16 @@
   renderBattaniDrift();
   renderQuiz();
 
+  let tusiVisible = true;
+  const tusiEl = document.getElementById("tusiCanvas");
+  if (typeof IntersectionObserver === "function" && tusiEl) {
+    new IntersectionObserver((entries) => {
+      tusiVisible = entries.some((e) => e.isIntersecting);
+    }, { threshold: 0.05 }).observe(tusiEl);
+  }
+
   const animateTusiLoop = () => {
-    drawTusiStep();
+    if (!document.hidden && tusiVisible) drawTusiStep();
     if (typeof requestAnimationFrame === "function") requestAnimationFrame(animateTusiLoop);
   };
   if (typeof requestAnimationFrame === "function") requestAnimationFrame(animateTusiLoop);

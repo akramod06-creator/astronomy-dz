@@ -89,7 +89,16 @@ const toDirectionVector = (raDeg, decDeg) => {
 };
 
 const buildCatalog = ({ maxStars, mobile, lowEnd }) => {
-  const base = [...BRIGHT_STAR_SAMPLE];
+  const shared = (typeof globalThis !== "undefined" && globalThis.ADZCatalog?.BRIGHT_STARS)
+    ? globalThis.ADZCatalog.BRIGHT_STARS.map((s) => ({
+        name: s.en,
+        ra: Number(s.ra) * 15,
+        dec: Number(s.dec),
+        magnitude: Number(s.mag),
+        spectral: (s.bv < -0.1 ? "B" : (s.bv < 0.25 ? "A" : (s.bv < 0.55 ? "F" : (s.bv < 0.9 ? "G" : (s.bv < 1.4 ? "K" : "M")))))
+      }))
+    : [];
+  const base = shared.length ? shared : [...BRIGHT_STAR_SAMPLE];
   const extra = [];
   for (let i = 0; i < 140; i += 1) {
     const ra = (i * 37.5 + 18.2) % 360;

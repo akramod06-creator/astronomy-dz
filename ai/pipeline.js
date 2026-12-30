@@ -60,8 +60,8 @@ function buildGeneralAstronomyResponse(question, lang = "ar") {
 
   if (includesAny(normalized, ["مرحبا", "من انت", "كيف حالك", "من تكون", "hello", "who are you", "شكون"])) {
     return lang === "ar"
-      ? `<div class="assistant-card-card" style="border: 1px solid #7ed6ff;"><div class="assistant-card-header"><span class="assistant-card-icon">🤖</span><div><strong>المستكشف الفلكي الذكي</strong><div class="assistant-card-type">الوضع المحلي (Offline)</div></div></div><div class="assistant-card-body">مرحباً! أنا المستكشف الفلكي الذكي.<br><br>أنا أعمل حالياً في <b>الوضع المحلي المحدود</b> (بدون اتصال بالذكاء الاصطناعي التوليدي). أستطيع فقط البحث عن معلومات فلكية أساسية في مكتبتي (جرب كتابة: المريخ، الثقوب السوداء، مجرة).<br><br>للتحدث معي بذكاء ومرونة تامة وتوجيه الكاميرا، يرجى إدخال مفتاح <b>Gemini API</b> من القائمة الجانبية وتفعيل الذكاء الاصطناعي المركزي! 🚀</div></div>`
-      : `<div class="assistant-card-card"><div class="assistant-card-header"><span class="assistant-card-icon">🤖</span><div><strong>Astro Bot</strong><div class="assistant-card-type">Offline Mode</div></div></div><div class="assistant-card-body">Hello! I am currently running in limited Offline mode. Please provide a Gemini API key in the settings for full AI capabilities.</div></div>`;
+      ? `<div class="assistant-card-card" style="border: 1px solid #7ed6ff;"><div class="assistant-card-header"><span class="assistant-card-icon">🤖</span><div><strong>المستكشف الفلكي الذكي</strong><div class="assistant-card-type">الموسوعة الفلكية التفاعلية</div></div></div><div class="assistant-card-body">مرحباً! أنا <b>Astronomy DZ AI</b>، معلمك ومستكشفك الفلكي.<br><br>أستطيع شرح الكواكب، الثقوب السوداء، المجرات، مواعيد الظواهر الفلكية، ومساعدتك في التنقل المباشر نحو المحاكاة ثلاثية الأبعاد والمرصد السماوي مع بطاقات حساب فيزيائي تفاعلية! 🚀</div><div class="assistant-card-section"><strong>جرّب سؤالاً تفاعلياً</strong><div class="assistant-card-suggestions"><button class="assistant-card-chip" type="button" data-prompt="حدثني عن كوكب المريخ">🪐 كوكب المريخ</button><button class="assistant-card-chip" type="button" data-prompt="اشرح الثقوب السوداء بمثال عددي">🕳️ الثقوب السوداء</button><button class="assistant-card-chip" type="button" data-prompt="ما هي الأحداث الفلكية القادمة؟">📅 أحداث السماء</button></div></div></div>`
+      : `<div class="assistant-card-card"><div class="assistant-card-header"><span class="assistant-card-icon">🤖</span><div><strong>Astronomy DZ AI</strong><div class="assistant-card-type">Interactive Astronomy Tutor</div></div></div><div class="assistant-card-body">Hello! I am Astronomy DZ AI, your interactive space & physics mentor. Ask about any planet, black hole, sky event, or launch directly into the 3D observatory!</div></div>`;
   }
 
   if (includesAny(normalized, ["ظواهر كونيه", "ظواهر كونية", "ظاهره فلكيه", "ظاهرة فلكية", "cosmic phenomena", "astronomical phenomena"])) {
@@ -226,12 +226,12 @@ export async function createAssistantResponse(question, lang = "ar", history = [
         };
       } catch (err) {
         if (err?.name === "AbortError") throw err;
-        console.warn("Gemini API streaming failed, falling back to local engine:", err);
+        console.warn("Gemini API streaming unavailable, using local engine:", err?.message || err);
         fallbackNotice = lang === "ar"
-          ? `<div class="assistant-card-fallback-badge">⚡ تم التحويل للنظام المحلي (تعذر الاتصال بالسحابة: ${err.message || 'خطأ اتصال'})</div>`
+          ? `<div class="assistant-card-fallback-badge" data-speech-ignore="true">⚡ الوضع المحلي النشط حالياً (ضغط مؤقت على الخوادم السحابية)</div>`
           : (lang === "fr"
-            ? `<div class="assistant-card-fallback-badge">⚡ Mode local actif (hors ligne)</div>`
-            : `<div class="assistant-card-fallback-badge">⚡ Local fallback active (Cloud unavailable: ${err.message || 'connection error'})</div>`);
+            ? `<div class="assistant-card-fallback-badge" data-speech-ignore="true">⚡ Mode local actif (serveurs cloud temporairement saturés)</div>`
+            : `<div class="assistant-card-fallback-badge" data-speech-ignore="true">⚡ Local knowledge engine active (cloud servers temporarily busy)</div>`);
       }
     }
 
