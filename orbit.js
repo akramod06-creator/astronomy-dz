@@ -578,7 +578,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
         targetLodBoost: ultraLowEndMobile ? 18 : 26,
         targetLodCapBalanced: ultraLowEndMobile ? 132 : (lowEndMobile ? 156 : 192),
         targetLodCapUltra: ultraLowEndMobile ? 176 : (lowEndMobile ? 208 : 242),
-        heavyUpdateDivider: targetMobileFps === 30 ? 2 : (ultraLowEndMobile || isGalaxyF13 ? 4 : (lowEndMobile ? 3 : 2)),
+        heavyUpdateDivider: (ultraLowEndMobile || isGalaxyF13) ? 4 : (lowEndMobile ? 3 : 2),
         antialias: false,
         powerPreference: "low-power"
       }
@@ -1175,7 +1175,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     renderer = new THREE.WebGLRenderer({
       canvas: ui.canvas,
       antialias: PERF.antialias,
-      alpha: true,
+      alpha: !mobileLiteMode,
       powerPreference: PERF.powerPreference
     });
   } catch (error) {
@@ -3317,10 +3317,39 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     ui.handednessSelect.value = controlPrefs.handedness;
   };
 
+  const applyControlsFeel = (dtSec = 0) => {
+    const isTouchViewport = mobileLiteMode || document.body.classList.contains("touch-ui");
+    const sens = THREE.MathUtils.clamp(Number(controlPrefs.touchSensitivity) || 1, 0.4, 2.5);
+    if (isTouchViewport) {
+      const w = ui.canvas?.clientWidth || window.innerWidth || 360;
+      const h = ui.canvas?.clientHeight || window.innerHeight || 780;
+      // OrbitControls divides touch rotate delta by clientHeight, making tall portrait screens feel sluggish.
+      const portraitBoost = THREE.MathUtils.clamp(h / Math.max(300, w), 1.35, 2.25);
+      controls.rotateSpeed = portraitBoost * sens;
+      controls.zoomSpeed = 1.35 * sens;
+      controls.panSpeed = 1.25 * sens;
+      const baseDamp60 = immersion.enabled ? 0.14 : 0.095;
+      const cadenceSteps = dtSec > 0
+        ? THREE.MathUtils.clamp(dtSec * 60, 1, 4.5)
+        : (targetMobileFps === 30 ? 2 : 1.5);
+      controls.dampingFactor = THREE.MathUtils.clamp(
+        1 - Math.pow(1 - baseDamp60, cadenceSteps),
+        0.09,
+        0.42
+      );
+    } else {
+      controls.rotateSpeed = sens === 1 ? 1 : sens;
+      controls.zoomSpeed = sens === 1 ? 1 : (0.85 + 0.15 * sens);
+      controls.panSpeed = sens === 1 ? 1 : sens;
+      controls.dampingFactor = immersion.enabled ? 0.12 : 0.06;
+    }
+  };
+
   const updateTouchSensitivityLabel = () => {
     ui.touchSensitivityValue.textContent = `${controlPrefs.touchSensitivity.toFixed(2)}x`;
     ui.touchSensitivityRange.value = String(controlPrefs.touchSensitivity);
     ui.touchSensitivityRangeVr.value = String(controlPrefs.touchSensitivity);
+    applyControlsFeel();
   };
 
   const bindPad = (pad, stateKey) => {
@@ -3412,7 +3441,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     if (enabled && immersiveRestrictedMobile && options.force !== true) {
       immersion.enabled = false;
       document.body.classList.remove("vr-mode");
-      controls.dampingFactor = 0.06;
+      applyControlsFeel();
       ui.vrFx.style.opacity = "0";
       ui.vrReticle.style.opacity = "0";
       ui.vrTelemetry.style.opacity = "0";
@@ -3425,7 +3454,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     document.body.classList.toggle("vr-mode", enabled);
     updateImmersiveControlState();
     if (enabled) {
-      controls.dampingFactor = 0.12;
+      applyControlsFeel();
       ui.immersiveBtn.classList.add("immersive-on");
       ui.immersiveBtn.textContent = "إيقاف الغمر";
       ui.vrReticle.style.opacity = "0.92";
@@ -3438,7 +3467,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
         }
       }
     } else {
-      controls.dampingFactor = 0.06;
+      applyControlsFeel();
       ui.immersiveBtn.classList.remove("immersive-on");
       ui.immersiveBtn.textContent = "وضع الغمر VR";
       ui.vrFx.style.opacity = "0";
@@ -7388,9 +7417,9 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       setupTerrainMaterial(b.id, mesh, bodyMat, resolvedTex);
       const visualRecord = ensureBodyVisualRecord(b.id, mesh);
 
-      // Sun-aware Orbital Atmospheric Halos (enabled across desktop and standard phones)
+      // Sun-aware Orbital Atmospheric Halos (disabled on low-end mobile to avoid duplicate transparent overdraw)
       const haloConfig = PLANET_HALO_PRESETS[b.id];
-      if (haloConfig && !ultraLowEndMobile) {
+      if (haloConfig && !lowEndMobile) {
         const haloMat = createHaloMaterial(haloConfig);
         const haloSegW = mobileLiteMode ? PERF.orbitalAtmoSegW : planetSegW;
         const haloSegH = mobileLiteMode ? PERF.orbitalAtmoSegH : planetSegH;
@@ -8935,11 +8964,21 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     surface.crackleLock = 0;
   }
 
+  let lastZoomUiStr = "";
+  let lastZoomUiMs = 0;
   function syncZoomUi() {
+    if (mobileLiteMode) {
+      const nowMs = performance.now();
+      if (nowMs - lastZoomUiMs < 64) return;
+      lastZoomUiMs = nowMs;
+    }
     const d = camera.position.distanceTo(controls.target);
     const z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, ZOOM_BASE_DISTANCE / d));
-    ui.zoomValue.textContent = `${z.toFixed(2)}x`;
-    ui.zoomRange.value = z.toFixed(2);
+    const zStr = z.toFixed(2);
+    if (zStr === lastZoomUiStr) return;
+    lastZoomUiStr = zStr;
+    ui.zoomValue.textContent = `${zStr}x`;
+    ui.zoomRange.value = zStr;
   }
 
   function applyZoom(value) {
@@ -8948,11 +8987,20 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     const d = ZOOM_BASE_DISTANCE / z;
     const dir = camera.position.clone().sub(controls.target).normalize();
     camera.position.copy(controls.target.clone().add(dir.multiplyScalar(d)));
-    ui.zoomValue.textContent = `${z.toFixed(2)}x`;
-    ui.zoomRange.value = z.toFixed(2);
+    const zStr = z.toFixed(2);
+    lastZoomUiStr = zStr;
+    ui.zoomValue.textContent = `${zStr}x`;
+    ui.zoomRange.value = zStr;
   }
 
+  let lastStatsUpdateMs = 0;
   function updateStats() {
+    if (mobileLiteMode) {
+      if (ui.stats && ui.stats.offsetParent === null) return;
+      const nowMs = performance.now();
+      if (nowMs - lastStatsUpdateMs < 450) return;
+      lastStatsUpdateMs = nowMs;
+    }
     const seq = surface.landingSequence;
     const simDays = getSimDaysTt();
     const focusId = surface.active && surface.targetId ? surface.targetId : explorerTargetId;
@@ -9219,6 +9267,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
 
   function resize() {
     syncTouchUiMode();
+    applyControlsFeel();
     if (mouseContext.open) closeMouseMenu();
     const r = ui.canvas.getBoundingClientRect();
     if (r.width <= 0 || r.height <= 0) return;
@@ -10341,7 +10390,10 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       clearTerrainMeshes();
     }
 
-    if (!flight.active && flightComputer.mode === "off") controls.update();
+    if (!flight.active && flightComputer.mode === "off") {
+      if (mobileLiteMode) applyControlsFeel(dt);
+      controls.update();
+    }
     // Seamless Orbit-to-Surface LOD streaming (Pillar 1)
     const inInterstellarSector = interstellarEngine.getCurrentId() !== "solar_system";
     const lodApproachId = !inInterstellarSector ? (surface.targetId || followId || explorerTargetId || null) : null;
@@ -10354,8 +10406,10 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       surfaceTransition.update(dt, camera.position, spacecraftState.velScene);
       const tFactor = surfaceTransition.getFactor();
       if (!surface.active && !flight.active) {
-        if (appAltR < 2.35) applySurfaceTargetLod(lodApproachId);
-        else if (appAltR > 3.4 && surface.lodTargetId === lodApproachId) restoreSurfaceTargetLod();
+        const lodEnterAlt = lowEndMobile ? 1.55 : 2.35;
+        const lodExitAlt = lowEndMobile ? 2.4 : 3.4;
+        if (appAltR < lodEnterAlt) applySurfaceTargetLod(lodApproachId);
+        else if (appAltR > lodExitAlt && surface.lodTargetId === lodApproachId) restoreSurfaceTargetLod();
       }
       const tr = terrainRuntime.get(lodApproachId);
       if (tr?.material && tr.baseDisplacementScale) {

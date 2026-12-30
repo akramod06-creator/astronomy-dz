@@ -2023,9 +2023,9 @@
       bottom: 0;
       z-index: 45;
       padding: 6px max(6px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
-      background: rgba(6, 11, 22, 0.94);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: rgba(6, 11, 22, 0.96);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
       border-top: 1px solid rgba(212, 175, 55, 0.34);
       box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.62);
     }
@@ -2236,8 +2236,9 @@
       position: fixed;
       inset: 0;
       z-index: 40;
-      background: rgba(2, 5, 12, 0.58);
-      backdrop-filter: blur(4px);
+      background: rgba(2, 5, 12, 0.68);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
     }
 
     body.mobile-profile #orbitPanel {
@@ -2542,6 +2543,40 @@
     body.mobile-profile .photo-hud-bar button {
       min-height: 44px;
       padding: 8px 14px;
+    }
+
+    /* Mobile GPU Performance: avoid per-frame backdrop-filter compositor passes over WebGL */
+    body.mobile-profile .app,
+    body.mobile-profile .hud-card,
+    body.mobile-profile .bottom-sheet,
+    body.mobile-profile .world-survival-card,
+    body.mobile-profile .expedition-badge,
+    body.mobile-profile .expedition-toast,
+    body.mobile-profile .pilot-hud,
+    body.mobile-profile .photo-hud-bar,
+    body.mobile-profile .se-toolbar,
+    body.mobile-profile .os-pad,
+    body.mobile-profile .os-btn,
+    body.mobile-profile .se-help-panel,
+    body.mobile-profile .mouse-menu,
+    body.mobile-profile .dev-perf-panel,
+    body.mobile-profile .tex-stream-pill,
+    body.mobile-profile #orbitPanel,
+    body.mobile-profile .surface-badge,
+    body.mobile-profile .mission-card {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
+    body.mobile-profile .app {
+      background: #02060f;
+    }
+
+    body.mobile-profile .hud-card,
+    body.mobile-profile .world-survival-card,
+    body.mobile-profile .bottom-sheet,
+    body.mobile-profile #orbitPanel {
+      background: rgba(7, 13, 25, 0.94);
     }
 
     /* Ultra-narrow screens (320px width) */
