@@ -380,9 +380,11 @@
       overflow: hidden;
     }
     .planet-photo, .planet-canvas {
-      width: 146px;
-      height: 146px;
+      width: min(100%, 220px);
+      height: 148px;
+      padding: 6px;
       object-fit: contain;
+      object-position: center center;
       border-radius: 14px;
       display: block;
     }

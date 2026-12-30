@@ -1,4 +1,4 @@
-const CACHE_NAME = "astronomydz-v159-3tier-mobile-hero-tours-20261230";
+const CACHE_NAME = "astronomydz-v160-all-pages-qa-polish-20261230";
 
 const ASSETS = [
   "./",

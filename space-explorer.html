@@ -939,12 +939,13 @@
 
     #tip {
       right: 12px;
-      max-width: min(56vw, 660px);
+      max-width: calc(100% - 24px);
     }
 
     .overlay-note {
       left: 12px;
-      max-width: min(36vw, 390px);
+      bottom: 48px;
+      max-width: min(48%, 400px);
       color: #ffe3aa;
     }
 
@@ -1101,8 +1102,12 @@
     }
 
     @media (max-width: 680px) {
+      #panelToggleBtn {
+        top: 8px;
+        inset-inline-start: 8px;
+      }
       .ar-controls-bar {
-        top: 52px;
+        top: 50px;
         width: calc(100% - 16px);
         max-width: 480px;
         border-radius: 14px;
@@ -1114,8 +1119,13 @@
         padding: 4px 8px;
         font-size: 11px;
       }
-      .active-event-banner {
-        top: 102px;
+      #hud,
+      body[data-input-mode="touch"] #hud {
+        top: 102px !important;
+      }
+      .active-event-banner,
+      body[data-input-mode="touch"] .object-card {
+        top: 148px;
       }
     }
   </style>
