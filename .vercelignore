@@ -9,7 +9,10 @@ mobile-web/
 backup/
 scratch/
 mobile-audit/
-scripts/
+scripts/test-*
+scripts/prepare-mobile.cjs
+scripts/copy_grs_texture.cjs
+scripts/generate_static_knowledge.py
 __pycache__/
 api/__pycache__/
 *.log
