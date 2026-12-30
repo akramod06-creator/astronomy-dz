@@ -32,13 +32,6 @@ class handler(BaseHTTPRequestHandler):
             rate_param = params.get("rate", [""])[0].strip()
             pitch_param = params.get("pitch", [""])[0].strip()
 
-            if not q and not parsed.path.startswith("/api/tts"):
-                self.send_response(302)
-                self._send_cors_headers()
-                self.send_header("Location", "https://akramod06-creator.github.io/astronomy-dz/")
-                self.end_headers()
-                return
-
             if not q:
                 self.send_response(400)
                 self._send_cors_headers()

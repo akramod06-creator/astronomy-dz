@@ -1,5 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": ".",
+  "functions": {
+    "api/*.py": {
+      "excludeFiles": "{assets/**,mobile-web/**,android/**,data/**,backup/**,scripts/**,orbit-modules/**,ai/**,shared/**}"
+    }
+  },
   "headers": [
     {
       "source": "/assets/(.*)",
