@@ -231,9 +231,24 @@ import { pickAdaptiveTier } from "../orbit-modules/adaptive-quality.js";
   const orbitHtml = fs.readFileSync("orbit.html", "utf8");
   assert.ok(orbitJs.includes("runProgressiveSceneStages"), "orbit.js implements progressive scene initialization");
   assert.ok(orbitJs.includes("ensureCometsBuilt"), "orbit.js supports deferred comet mesh construction");
+  assert.ok(orbitJs.includes("ensureWorldVisualReady"), "orbit.js defers procedural moon/relief generation until focused/visited on mobile");
+  assert.ok(orbitJs.includes("ensureLabelsBuilt"), "orbit.js defers canvas label generation when labels are hidden on mobile");
   assert.ok(orbitJs.includes("frameScheduler.suspend()") && orbitJs.includes("frameScheduler.resume("), "visibility hooks suspend/resume scheduler");
   assert.ok(orbitHtml.includes('id="devPerfPanel"') && orbitHtml.includes("hidden"), "Developer diagnostics panel exists and is hidden by default");
   assert.ok(orbitHtml.includes('id="quickToursBar"') && orbitJs.includes("launchShowcaseTour"), "Quick guided showcase tours wired cleanly");
+
+  // Budget 8GB phone with Adreno 610 GPU is still protected as lowEndMobile (30 FPS)
+  const budget8GbAdreno610 = detectMobileDeviceProfile({
+    userAgent: "Mozilla/5.0 (Linux; Android 13; Mobile)",
+    search: "?profile=mobile",
+    coarsePointer: true,
+    hardwareConcurrency: 8,
+    deviceMemory: 8,
+    gpuRenderer: "Adreno (TM) 610"
+  });
+  assert.equal(budget8GbAdreno610.mobileTier, "low");
+  assert.equal(budget8GbAdreno610.lowEndMobile, true);
+  assert.equal(budget8GbAdreno610.targetFps, 30);
 }
 
 console.log("PHASE5_MOBILE_VALIDATION_OK: verified render-rate time independence, 30 FPS cadence, visibility suspend/resume, progressive init, and Desktop isolation.");

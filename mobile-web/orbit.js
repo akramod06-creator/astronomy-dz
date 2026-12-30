@@ -568,8 +568,8 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       glProbeCtx.getExtension("WEBGL_lose_context")?.loseContext?.();
     }
   }
-  const isBudgetMobileGpu = /Mali-G5[0-6]|Mali-T\d+|Mali-4|Adreno\s*\(TM\)\s*[345]0[0-9]|Adreno\s*\(TM\)\s*60[0-9]|PowerVR/i.test(detectedGpuRenderer);
-  const isMidMobileGpu = /Mali-G57|Mali-G6[0-8]|Adreno\s*\(TM\)\s*6[1-9][0-9]/i.test(detectedGpuRenderer);
+  const isBudgetMobileGpu = /Mali-G5[0-6]|Mali-T\d+|Mali-4|Adreno\s*\(TM\)\s*(?:[34]\d\d|5[0-3]\d|60[0-9]|61[0-5])|PowerVR|IMG\b|Xclipse\s*5[0-3]\d|SwiftShader/i.test(detectedGpuRenderer);
+  const isMidMobileGpu = /Mali-G57|Mali-G6[0-8]|Adreno\s*\(TM\)\s*(?:540|61[6-9]|6[2-9]\d)/i.test(detectedGpuRenderer);
   const isGalaxyF13 = hardwareProfile.isGalaxyF13 || (isBudgetMobileGpu && mobileMemoryGb > 0 && mobileMemoryGb <= 4);
   const lowEndMobile = hardwareProfile.lowEndMobile || (mobileLiteMode && isBudgetMobileGpu);
   const ultraLowEndMobile = hardwareProfile.ultraLowEndMobile;
@@ -585,7 +585,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
   );
   let isBudgetPc = isBudgetPcHeuristic;
   const targetMobileFps = hardwareProfile.targetFps
-    || ((lowEndMobile || isGalaxyF13 || forceSafeMobileProfile) ? 30 : (midRangeMobile ? 45 : 0));
+    || ((lowEndMobile || isGalaxyF13 || forceSafeMobileProfile) ? 30 : (midRangeMobile ? 45 : 60));
   const frameScheduler = createMobileFrameScheduler({
     targetFps: mobileLiteMode ? targetMobileFps : 0,
     maxDtSec: 0.25
@@ -593,37 +593,37 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
   const immersiveRestrictedMobile = lowEndMobile;
   const PERF = mobileLiteMode
     ? {
-        starCount: ultraLowEndMobile ? 1500 : (lowEndMobile ? (isGalaxyF13 ? 1600 : 2400) : (midRangeMobile ? 3600 : 5400)),
-        milkyWayCount: ultraLowEndMobile ? 220 : (lowEndMobile ? (isGalaxyF13 ? 320 : 460) : (midRangeMobile ? 820 : 1350)),
-        starLabelCount: ultraLowEndMobile ? 3 : (lowEndMobile ? 4 : (midRangeMobile ? 7 : 10)),
-        orbitSegments: ultraLowEndMobile ? 96 : (lowEndMobile ? 120 : (midRangeMobile ? 144 : 180)),
-        dustCount: ultraLowEndMobile ? 120 : (lowEndMobile ? 260 : (midRangeMobile ? 700 : 1200)),
-        asteroidCount: ultraLowEndMobile ? 100 : (lowEndMobile ? 220 : (midRangeMobile ? 460 : 760)),
-        planetSegW: ultraLowEndMobile ? 40 : (lowEndMobile ? 50 : (midRangeMobile ? 64 : 78)),
-        planetSegH: ultraLowEndMobile ? 26 : (lowEndMobile ? 32 : (midRangeMobile ? 42 : 50)),
-        moonSegW: ultraLowEndMobile ? 28 : (lowEndMobile ? 34 : (midRangeMobile ? 42 : 50)),
-        moonSegH: ultraLowEndMobile ? 18 : (lowEndMobile ? 22 : (midRangeMobile ? 28 : 34)),
-        orbitalAtmoSegW: ultraLowEndMobile ? 24 : (lowEndMobile ? 30 : (midRangeMobile ? 40 : 48)),
-        orbitalAtmoSegH: ultraLowEndMobile ? 16 : (lowEndMobile ? 20 : (midRangeMobile ? 26 : 32)),
-        earthOverlaySegments: ultraLowEndMobile ? 28 : (lowEndMobile ? 34 : (midRangeMobile ? 52 : 64)),
-        atmosphereSegW: ultraLowEndMobile ? 18 : (lowEndMobile ? 22 : (midRangeMobile ? 28 : 34)),
-        atmosphereSegH: ultraLowEndMobile ? 14 : (lowEndMobile ? 18 : (midRangeMobile ? 22 : 26)),
-        skyDomeSegW: ultraLowEndMobile ? 24 : (lowEndMobile ? 28 : 34),
-        skyDomeSegH: ultraLowEndMobile ? 16 : (lowEndMobile ? 20 : 24),
-        reliefSolidW: ultraLowEndMobile ? 256 : (lowEndMobile ? 320 : (midRangeMobile ? 512 : 640)),
-        reliefSolidH: ultraLowEndMobile ? 128 : (lowEndMobile ? 160 : (midRangeMobile ? 256 : 320)),
-        reliefGasW: ultraLowEndMobile ? 192 : (lowEndMobile ? 256 : (midRangeMobile ? 384 : 480)),
-        reliefGasH: ultraLowEndMobile ? 96 : (lowEndMobile ? 128 : (midRangeMobile ? 192 : 240)),
-        earthMaskW: ultraLowEndMobile ? 384 : (lowEndMobile ? 512 : 640),
-        earthMaskH: ultraLowEndMobile ? 192 : (lowEndMobile ? 256 : 320),
-        maxAnisotropy: lowEndMobile ? 1 : (midRangeMobile ? 2 : 4),
-        targetLodBase: ultraLowEndMobile ? 92 : (lowEndMobile ? 108 : (midRangeMobile ? 132 : 164)),
-        targetLodBoost: ultraLowEndMobile ? 18 : (lowEndMobile ? 26 : (midRangeMobile ? 32 : 44)),
-        targetLodCapBalanced: ultraLowEndMobile ? 132 : (lowEndMobile ? 156 : (midRangeMobile ? 192 : 228)),
-        targetLodCapUltra: ultraLowEndMobile ? 176 : (lowEndMobile ? 208 : (midRangeMobile ? 242 : 284)),
-        heavyUpdateDivider: (ultraLowEndMobile || isGalaxyF13) ? 4 : (lowEndMobile ? 3 : (midRangeMobile ? 2 : 1)),
-        antialias: flagshipMobile,
-        powerPreference: flagshipMobile ? "high-performance" : "low-power"
+        starCount: ultraLowEndMobile ? 800 : (lowEndMobile ? 1050 : (midRangeMobile ? 1700 : 2500)),
+        milkyWayCount: ultraLowEndMobile ? 120 : (lowEndMobile ? 180 : (midRangeMobile ? 300 : 480)),
+        starLabelCount: ultraLowEndMobile ? 3 : (lowEndMobile ? 4 : 6),
+        orbitSegments: ultraLowEndMobile ? 64 : (lowEndMobile ? 76 : (midRangeMobile ? 96 : 120)),
+        dustCount: ultraLowEndMobile ? 60 : (lowEndMobile ? 90 : (midRangeMobile ? 220 : 420)),
+        asteroidCount: ultraLowEndMobile ? 50 : (lowEndMobile ? 80 : (midRangeMobile ? 180 : 320)),
+        planetSegW: ultraLowEndMobile ? 30 : (lowEndMobile ? 36 : (midRangeMobile ? 44 : 52)),
+        planetSegH: ultraLowEndMobile ? 18 : (lowEndMobile ? 22 : (midRangeMobile ? 28 : 34)),
+        moonSegW: ultraLowEndMobile ? 16 : (lowEndMobile ? 20 : (midRangeMobile ? 26 : 32)),
+        moonSegH: ultraLowEndMobile ? 10 : (lowEndMobile ? 14 : (midRangeMobile ? 18 : 22)),
+        orbitalAtmoSegW: ultraLowEndMobile ? 18 : (lowEndMobile ? 22 : (midRangeMobile ? 28 : 34)),
+        orbitalAtmoSegH: ultraLowEndMobile ? 12 : (lowEndMobile ? 14 : (midRangeMobile ? 18 : 22)),
+        earthOverlaySegments: ultraLowEndMobile ? 20 : (lowEndMobile ? 26 : (midRangeMobile ? 34 : 42)),
+        atmosphereSegW: ultraLowEndMobile ? 14 : (lowEndMobile ? 18 : (midRangeMobile ? 22 : 26)),
+        atmosphereSegH: ultraLowEndMobile ? 10 : (lowEndMobile ? 12 : (midRangeMobile ? 16 : 20)),
+        skyDomeSegW: ultraLowEndMobile ? 20 : (lowEndMobile ? 24 : 28),
+        skyDomeSegH: ultraLowEndMobile ? 14 : (lowEndMobile ? 16 : 20),
+        reliefSolidW: ultraLowEndMobile ? 192 : (lowEndMobile ? 256 : (midRangeMobile ? 384 : 512)),
+        reliefSolidH: ultraLowEndMobile ? 96 : (lowEndMobile ? 128 : (midRangeMobile ? 192 : 256)),
+        reliefGasW: ultraLowEndMobile ? 128 : (lowEndMobile ? 192 : (midRangeMobile ? 256 : 320)),
+        reliefGasH: ultraLowEndMobile ? 64 : (lowEndMobile ? 96 : (midRangeMobile ? 128 : 160)),
+        earthMaskW: ultraLowEndMobile ? 256 : (lowEndMobile ? 384 : 512),
+        earthMaskH: ultraLowEndMobile ? 128 : (lowEndMobile ? 192 : 256),
+        maxAnisotropy: 1,
+        targetLodBase: ultraLowEndMobile ? 84 : (lowEndMobile ? 96 : (midRangeMobile ? 118 : 140)),
+        targetLodBoost: ultraLowEndMobile ? 16 : (lowEndMobile ? 22 : 30),
+        targetLodCapBalanced: ultraLowEndMobile ? 116 : (lowEndMobile ? 136 : (midRangeMobile ? 168 : 196)),
+        targetLodCapUltra: ultraLowEndMobile ? 156 : (lowEndMobile ? 180 : (midRangeMobile ? 216 : 244)),
+        heavyUpdateDivider: (ultraLowEndMobile || lowEndMobile) ? 4 : (midRangeMobile ? 3 : 2),
+        antialias: false,
+        powerPreference: flagshipMobile ? "default" : "low-power"
       }
     : (isBudgetPcHeuristic
       ? {
@@ -1061,16 +1061,16 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
 
   function getPixelRatioCap(quality) {
     if (mobileLiteMode) {
-      if (isGalaxyF13) {
-        if (quality === "high") return 0.86;
-        if (quality === "balanced") return 0.78;
-        if (quality === "low") return 0.68;
-        return 0.76;
+      if (isGalaxyF13 || ultraLowEndMobile) {
+        if (quality === "high") return 0.76;
+        if (quality === "balanced") return 0.68;
+        if (quality === "low") return 0.60;
+        return 0.68;
       }
-      if (quality === "high") return ultraLowEndMobile ? 0.82 : (lowEndMobile ? 0.88 : (midRangeMobile ? 1.38 : 1.9));
-      if (quality === "balanced") return ultraLowEndMobile ? 0.74 : (lowEndMobile ? 0.80 : (midRangeMobile ? 1.15 : 1.45));
-      if (quality === "low") return ultraLowEndMobile ? 0.66 : (lowEndMobile ? 0.70 : 0.95);
-      return ultraLowEndMobile ? 0.72 : (lowEndMobile ? 0.78 : (midRangeMobile ? 1.25 : 1.65));
+      if (quality === "high") return lowEndMobile ? 0.82 : (midRangeMobile ? 1.05 : 1.25);
+      if (quality === "balanced") return lowEndMobile ? 0.74 : (midRangeMobile ? 0.92 : 1.10);
+      if (quality === "low") return lowEndMobile ? 0.66 : 0.82;
+      return lowEndMobile ? 0.72 : (midRangeMobile ? 0.92 : 1.12);
     }
     if (isBudgetPc) {
       if (quality === "low") return 1.0;
@@ -1441,7 +1441,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
   };
   const interstellarEngine = createInterstellarEngine(scene, camera, { mobileLiteMode, lowEndMobile });
   trajectoryViz = createOrbitalTrajectoryVisualizer(THREE, scene, 96);
-  postProcessor = (mobileLiteMode && !flagshipMobile) ? null : createPostProcessor(renderer, scene, camera);
+  postProcessor = mobileLiteMode ? null : createPostProcessor(renderer, scene, camera);
   phenomenaShadowViz = createPhenomenaShadowVisuals(THREE, scene, 4);
   navRadar = createNavigationRadar(worldUi.navRadarCanvas);
   const sandboxExtras = createOrbitalSandboxExtras(THREE, scene, root, { AU });
@@ -1579,7 +1579,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
 
     applyRendererQualityFromSettings();
     if (postProcessor) {
-      const enableBloom = (!mobileLiteMode || flagshipMobile) && tier === "high" && !surface.active;
+      const enableBloom = !mobileLiteMode && tier === "high" && !surface.active;
       postProcessor.setEnabled(enableBloom);
       const r = ui.canvas.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) postProcessor.resize(r.width, r.height);
@@ -1607,13 +1607,13 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     adaptiveQuality.fpsSampleSec = 0;
     adaptiveQuality.fpsSampleFrames = 0;
     if (mobileLiteMode) {
-      const lowFpsFloor = ultraLowEndMobile ? 15 : (lowEndMobile ? 18 : 22);
+      const lowFpsFloor = ultraLowEndMobile ? 18 : (lowEndMobile ? 21 : 26);
       if (sampledFps < lowFpsFloor) {
         mobilePerfGuard.lowFpsHits += 1;
       } else {
         mobilePerfGuard.lowFpsHits = Math.max(0, mobilePerfGuard.lowFpsHits - 1);
       }
-      if (!mobilePerfGuard.emergency && mobilePerfGuard.lowFpsHits >= 3) {
+      if (!mobilePerfGuard.emergency && mobilePerfGuard.lowFpsHits >= 2) {
         mobilePerfGuard.emergency = true;
         settings.showAsteroids = false;
         settings.showComets = false;
@@ -2407,7 +2407,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     record.auroraMaterial = auroraMaterial;
   };
 
-  const setupTerrainMaterial = (id, mesh, material, mapTex) => {
+  const setupTerrainMaterial = (id, mesh, material, mapTex, forceRelief = false) => {
     const profile = geoProfiles[id];
     if (!profile || !mesh || !material) return;
     if (!mapTex) {
@@ -2417,10 +2417,11 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       material.needsUpdate = true;
       return;
     }
-    if (mobileLiteMode && (lowEndMobile || !HIGH_PRIORITY_MOBILE_RELIEF.has(id))) {
+    if (mobileLiteMode && !forceRelief) {
       material.roughness = profile.solid ? 0.95 : 0.9;
       material.metalness = profile.solid ? 0.01 : 0;
-      applyBodyOrbitalAtmosphereVisuals(id, mesh);
+      if (!lowEndMobile && id === "earth") applyEarthOrbitalVisuals(mesh, material, mapTex);
+      else if (!lowEndMobile) applyBodyOrbitalAtmosphereVisuals(id, mesh);
       material.needsUpdate = true;
       return;
     }
@@ -2462,6 +2463,40 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       displacementScale,
       displacementBias
     });
+  };
+
+  let mobileMoonEffectsAttached = false;
+  const ensureWorldVisualReady = (id, { withRelief = false, withEffects = false } = {}) => {
+    if (!mobileLiteMode || !id) return;
+    const bodyEntry = bodyMap.get(id);
+    const moonEntry = moonMap.get(id);
+    const entry = bodyEntry || moonEntry;
+    if (entry?.mesh?.material) {
+      if (!entry.mesh.material.map && moonPhenomenaEngine) {
+        const procTex = moonPhenomenaEngine.getWorldTexture(id);
+        if (procTex) {
+          entry.mesh.material.map = procTex;
+          entry.mesh.material.color.setHex(0xffffff);
+          entry.mesh.material.needsUpdate = true;
+        }
+      }
+      if (withRelief && !terrainRuntime.has(id) && entry.mesh.material.map) {
+        setupTerrainMaterial(id, entry.mesh, entry.mesh.material, entry.mesh.material.map, true);
+        if (surface.active && surface.targetId === id && !surface.terrainSampler) {
+          surface.terrainSampler = terrainRuntime.get(id)?.sampler || null;
+        }
+      }
+    }
+    if (withEffects) {
+      if ((id === "jupiter" || id === "neptune") && !stormEngine) {
+        stormEngine = createPlanetaryStormEngine(scene);
+        stormEngine.attachStormsToBodies(bodyMap);
+      }
+      if (!mobileMoonEffectsAttached && moonPhenomenaEngine && ["io", "enceladus", "triton", "titan"].includes(id)) {
+        moonPhenomenaEngine.attachMoonEffects(moonMap);
+        mobileMoonEffectsAttached = true;
+      }
+    }
   };
 
   const TMP_LANDMARK_QUAT = new THREE.Quaternion();
@@ -3280,6 +3315,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
 
   const setSelectedEntity = (entity) => {
     if (!entity?.id) return;
+    ensureWorldVisualReady(entity.id);
     selected = entity;
     explorerTargetId = entity.id;
     if (flightComputer.mode !== "off") {
@@ -6201,6 +6237,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       ui.explorerInfo.innerHTML = "الزيارة المباشرة متاحة للكواكب والأقمار فقط. اختر هدفًا مناسبًا.";
       return;
     }
+    ensureWorldVisualReady(id, { withRelief: true, withEffects: true });
     if (eva.active) exitEvaMode();
     const isGas = isGasGiantWorld(id);
     surface.active = true;
@@ -6583,6 +6620,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
 
   const beginExploreFlight = (id) => {
     if (!getEntityById(id)) return;
+    ensureWorldVisualReady(id, { withRelief: true, withEffects: true });
     if (surface.active) exitSurfaceMode();
     if (flight.hideTimer) clearTimeout(flight.hideTimer);
     const fromId = followId || "sun";
@@ -7456,6 +7494,11 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
   async function runProgressiveSceneStages() {
     if (progressiveSceneComplete) return;
     await nextFrameYield();
+    if (lowEndMobile) {
+      // Weak phones defer comets, planetary storms, and moon plumes until explicitly enabled or visited.
+      progressiveSceneComplete = true;
+      return;
+    }
     if (!cometsBuilt) {
       ensureCometsBuilt();
       await nextFrameYield();
@@ -7465,7 +7508,10 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       stormEngine.attachStormsToBodies(bodyMap);
       await nextFrameYield();
     }
-    moonPhenomenaEngine?.attachMoonEffects?.(moonMap);
+    if (!mobileMoonEffectsAttached && moonPhenomenaEngine?.attachMoonEffects) {
+      moonPhenomenaEngine.attachMoonEffects(moonMap);
+      mobileMoonEffectsAttached = true;
+    }
     progressiveSceneComplete = true;
   }
 
@@ -7515,9 +7561,11 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     // Physically readable solar directional terminator across the whole solar system (decay = 0)
     sunPointLight = new THREE.PointLight(0xfff1d6, 3.35, 0, 0);
     root.add(sunPointLight);
-    const sunLabel = makeLabel("الشمس");
-    sunLabel.position.set(0, 7.7, 0);
-    sun.add(sunLabel);
+    if (!mobileLiteMode) {
+      const sunLabel = makeLabel("الشمس");
+      sunLabel.position.set(0, 7.7, 0);
+      sun.add(sunLabel);
+    }
 
     const satRingTex = makeSaturnRingTexture();
     const uranusRingTex = makeUranusRingTexture();
@@ -7525,7 +7573,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       moonPhenomenaEngine = createMoonPhenomenaEngine(THREE, { mobileLiteMode });
     }
     bodies.forEach((b) => {
-      const resolvedTex = textures[b.tex] || moonPhenomenaEngine.getWorldTexture(b.id) || null;
+      const resolvedTex = textures[b.tex] || (!mobileLiteMode ? moonPhenomenaEngine.getWorldTexture(b.id) : null) || null;
       const bodyMat = new THREE.MeshStandardMaterial({
         map: resolvedTex,
         roughness: 0.9,
@@ -7641,9 +7689,11 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
         visualRecord.ringMaterial = ringMat;
       }
 
-      const l = makeLabel(b.name);
-      l.position.set(0, b.r + 1.9, 0);
-      mesh.add(l);
+      const l = mobileLiteMode ? null : makeLabel(b.name);
+      if (l) {
+        l.position.set(0, b.r + 1.9, 0);
+        mesh.add(l);
+      }
       bodyMap.get(b.id).label = l;
 
       groups.orbits.add(makeOrbitLine(b, 0x7eb4f3, b.a <= 1.6 ? 0.46 : 0.24));
@@ -7653,7 +7703,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     moons.forEach((m) => {
       const moonTex = m.id === "moon"
         ? (textures.moon || null)
-        : (moonPhenomenaEngine.getWorldTexture(m.id) || textures.moon || null);
+        : ((!mobileLiteMode ? moonPhenomenaEngine.getWorldTexture(m.id) : null) || textures.moon || null);
       const moonMat = new THREE.MeshStandardMaterial({
         map: moonTex,
         color: moonTex ? 0xffffff : 0xc9ced9,
@@ -7705,9 +7755,11 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       root.add(moonMesh);
       clickable.push(moonMesh);
       entityMap.set(m.id, moonMesh.userData.entity);
-      const ml = makeLabel(m.name, [9, 2.2, 1]);
-      ml.position.set(0, m.r + 0.85, 0);
-      moonMesh.add(ml);
+      const ml = mobileLiteMode ? null : makeLabel(m.name, [9, 2.2, 1]);
+      if (ml) {
+        ml.position.set(0, m.r + 0.85, 0);
+        moonMesh.add(ml);
+      }
       moonMap.set(m.id, {
         def: { ...m, phase: m.id === "moon" ? 1.05 : Math.random() * Math.PI * 2 },
         mesh: moonMesh,
@@ -7766,6 +7818,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       if (texName === "moon") {
         moonMap.forEach((entry, mId) => {
           if (!entry?.mesh?.material) return;
+          if (mobileLiteMode && mId !== "moon") return;
           if (mId === "moon" || !entry.mesh.material.map) {
             entry.mesh.material.map = tex;
             entry.mesh.material.color.setHex(0xffffff);
@@ -8285,9 +8338,35 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     floatingOrigin.offset.add(tmpV1);
   }
 
+  let labelsLazyBuilt = !mobileLiteMode;
+  function ensureLabelsBuilt() {
+    if (labelsLazyBuilt) return;
+    labelsLazyBuilt = true;
+    if (sunMesh) {
+      const sl = makeLabel("الشمس");
+      sl.position.set(0, 7.7, 0);
+      sunMesh.add(sl);
+    }
+    bodyMap.forEach((entry) => {
+      if (entry.label || !entry.mesh) return;
+      const l = makeLabel(entry.def.name);
+      l.position.set(0, entry.def.r + 1.9, 0);
+      entry.mesh.add(l);
+      entry.label = l;
+    });
+    moonMap.forEach((entry) => {
+      if (entry.label || !entry.mesh) return;
+      const ml = makeLabel(entry.def.name, [9, 2.2, 1]);
+      ml.position.set(0, entry.def.r + 0.85, 0);
+      entry.mesh.add(ml);
+      entry.label = ml;
+    });
+  }
+
   let labelsHiddenApplied = false;
   function updateLabelReadability() {
     const visible = settings.showLabels && !adaptiveQuality.hideLabels;
+    if (visible && !labelsLazyBuilt) ensureLabelsBuilt();
     if (!visible) {
       if (labelsHiddenApplied) return;
       bodyMap.forEach((entry) => { if (entry.label) entry.label.material.opacity = 0; });
@@ -8298,6 +8377,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     }
     labelsHiddenApplied = false;
     bodyMap.forEach((entry) => {
+      if (!entry.label) return;
       const d = camera.position.distanceTo(getMeshWorldPosition(entry.mesh, tmpPosA));
       const s = Math.max(9, Math.min(18, d * 0.045));
       entry.label.scale.set(s, s * 0.26, 1);
@@ -8312,6 +8392,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
       }
     });
     moonMap.forEach((entry) => {
+      if (!entry.label) return;
       const d = camera.position.distanceTo(getMeshWorldPosition(entry.mesh, tmpPosA));
       const s = Math.max(6, Math.min(11, d * 0.03));
       entry.label.scale.set(s, s * 0.24, 1);
@@ -9467,6 +9548,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
   function followTarget(id) {
     if (cometDefById.has(id)) ensureCometsBuilt();
     if (!getEntityById(id)) return;
+    ensureWorldVisualReady(id, { withEffects: true });
     try { window.ADZPassport?.recordWorldVisit?.(id); } catch { /* ignore */ }
     if (flight.active) cancelInterplanetaryTravel();
     if (surface.active) exitSurfaceMode();
@@ -11001,7 +11083,7 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
   }
 
   function renderSingleFrameSync(dt = 0.016) {
-    if (postProcessor?.isEnabled() && (!mobileLiteMode || flagshipMobile) && adaptiveQuality.tier === "high" && !surface.active) {
+    if (postProcessor?.isEnabled() && !mobileLiteMode && adaptiveQuality.tier === "high" && !surface.active) {
       postProcessor.render(dt);
     } else {
       renderer.render(scene, camera);
@@ -11012,12 +11094,12 @@ import { detectMobileDeviceProfile, createMobileFrameScheduler } from "./orbit-m
     refreshMissionHud([]);
     syncTouchUiMode();
     const startupTier = adaptiveQuality.mobileHint
-      ? (ultraLowEndMobile ? "eco" : (lowEndMobile ? "balanced" : "high"))
+      ? (ultraLowEndMobile ? "eco" : (lowEndMobile ? "balanced" : "balanced"))
       : (isBudgetPc ? "balanced" : "high");
     applyAdaptiveTier(startupTier);
     applyRendererQualityFromSettings();
-    if (postProcessor && (!mobileLiteMode || flagshipMobile) && !isBudgetPc && startupTier === "high") {
-      postProcessor.init({ strength: flagshipMobile ? 0.16 : 0.22, radius: 0.2, threshold: 0.96 });
+    if (postProcessor && !mobileLiteMode && !isBudgetPc && startupTier === "high") {
+      postProcessor.init({ strength: 0.22, radius: 0.2, threshold: 0.96 });
     }
     applyGlobalAudioSettingsToUi();
     resize();

@@ -47,8 +47,8 @@ export function detectMobileDeviceProfile({
   const maxPhysDim = Math.max(Number(screenWidth || 0), Number(screenHeight || 0)) * Number(devicePixelRatio || 1);
 
   const isGalaxyF13Ua = /SM-E135/i.test(ua) || /Galaxy\s*F13/i.test(ua);
-  const isBudgetMobileGpu = /Mali-G5[0-6]|Mali-T\d+|Mali-4|Adreno\s*\(TM\)\s*[345]0[0-9]|Adreno\s*\(TM\)\s*60[0-9]|PowerVR/i.test(String(gpuRenderer || ""));
-  const isMidMobileGpu = /Mali-G57|Mali-G6[0-8]|Adreno\s*\(TM\)\s*6[1-9][0-9]/i.test(String(gpuRenderer || ""));
+  const isBudgetMobileGpu = /Mali-G5[0-6]|Mali-T\d+|Mali-4|Adreno\s*\(TM\)\s*(?:[34]\d\d|5[0-3]\d|60[0-9]|61[0-5])|PowerVR|IMG\b|Xclipse\s*5[0-3]\d|SwiftShader/i.test(String(gpuRenderer || ""));
+  const isMidMobileGpu = /Mali-G57|Mali-G6[0-8]|Adreno\s*\(TM\)\s*(?:540|61[6-9]|6[2-9]\d)/i.test(String(gpuRenderer || ""));
 
   // Hardware-signal heuristic for Galaxy F13-class budget phones even under Android Chrome UA reduction:
   // Exynos 850 ships 8x Cortex-A55 cores, Mali-G52 MP1, ~4GB RAM, ~1080x2408 physical (~412x915 CSS @ 2.25-2.625 DPR).

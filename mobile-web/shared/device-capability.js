@@ -48,8 +48,8 @@
     const cores = Math.max(1, Number(options.hardwareConcurrency ?? nav.hardwareConcurrency ?? 4));
     const ramGb = Math.max(0, Number(options.deviceMemory ?? nav.deviceMemory ?? 0));
 
-    const isBudgetMobileGpu = /Mali-G5[0-6]|Mali-T\d+|Mali-4|Adreno\s*\(TM\)\s*[345]0[0-9]|Adreno\s*\(TM\)\s*60[0-9]|PowerVR/i.test(gpuText);
-    const isMidMobileGpu = /Mali-G57|Mali-G6[0-8]|Adreno\s*\(TM\)\s*6[1-9][0-9]/i.test(gpuText);
+    const isBudgetMobileGpu = /Mali-G5[0-6]|Mali-T\d+|Mali-4|Adreno\s*\(TM\)\s*(?:[34]\d\d|5[0-3]\d|60[0-9]|61[0-5])|PowerVR|IMG\b|Xclipse\s*5[0-3]\d|SwiftShader/i.test(gpuText);
+    const isMidMobileGpu = /Mali-G57|Mali-G6[0-8]|Adreno\s*\(TM\)\s*(?:540|61[6-9]|6[2-9]\d)/i.test(gpuText);
     const isBudgetDesktopGpu = /Intel.*(HD|UHD)\s*Graphics|SwiftShader|llvmpipe|Microsoft Basic Render/i.test(gpuText)
       && !/Iris\s*Xe|Arc/i.test(gpuText);
 
